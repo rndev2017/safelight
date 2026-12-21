@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dialogs · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<link rel="stylesheet" href="dialogs-v1.css">
+<style>
+:root{
+  color-scheme:dark;
+  --paper:#f4ebdd;--text:#ece7df;--sub:#bdb7ae;--edge:#44413e;--gold:#cdb491;
+  --serif:SafelightNews,Georgia,serif;--mono:Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#171717;color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body:has(dialog[open]){overflow:hidden}
+h1,h3,p{margin:0}
+h1,h3,.brand{font:400 43px/1.1 var(--serif);letter-spacing:-.035em;color:var(--paper)}
+h3,.brand{font-size:28px}
+p,small{color:var(--sub)}
+small{font:12px/1.5 var(--mono)}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-decoration:none;cursor:pointer;color:inherit;background:none;padding:0 14px;height:38px;border-radius:7px;border:0;white-space:nowrap}
+button:hover{background:#343331}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg{display:block}
+main{padding:0 clamp(18px,3vw,48px) 100px}
+header,.row{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{height:74px;border-bottom:1px solid #363433;display:grid;grid-template-columns:1fr auto 1fr}
+header small{text-transform:uppercase;letter-spacing:.09em}
+.bar{margin:28px 0}
+.bar h1{padding-top:6px;margin-right:auto}
+.bar a{height:48px;padding:0 21px;border-radius:5px;background:var(--paper);color:#171717;font-weight:600}
+.bar a:hover{background:white}
+#rolls{display:grid;grid-template-columns:repeat(2,minmax(0,360px));gap:32px 24px}
+article .row{margin:12px 0 4px}
+article h3{padding-top:5px}
+article .row button,#restore{border:1px solid #504c48}
+article p{margin-top:4px}
+.cover{width:100%;aspect-ratio:3/2;border-radius:8px}
+.mono{filter:grayscale(1)}
+#identity{display:flex;gap:16px;align-items:center}
+#identity .cover{width:90px;flex:none;border-radius:6px}
+#identity strong{display:block;font-size:16px;font-weight:600;color:var(--text);margin-bottom:2px}
+#identity span{font-variant-numeric:tabular-nums;color:var(--sub)}
+#consequence span{display:block}
+#confirm p{margin-top:18px;color:#ddd8d0}
+#conflict strong{color:var(--paper);font-weight:500}
+#restoreGroup{position:relative}
+#available{position:absolute;top:calc(100% + 8px);right:0;z-index:1;border:1px solid var(--edge);background:#31302e;border-radius:10px;box-shadow:0 14px 40px #0008;padding:5px;min-width:230px}
+#available button{justify-content:space-between;width:100%}
+#available button:hover{background:#50473b}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);border:1px solid #504c48;padding:8px 16px;background:#31302e;box-shadow:0 6px 24px #0007;color:var(--paper);border-radius:24px;white-space:nowrap}
+#toast button{padding:0 6px;height:28px;text-decoration:underline;text-underline-offset:3px;color:var(--gold);margin:0 -6px 0 10px}
+#examples{position:fixed;inset:auto 0 0;display:flex;align-items:center;justify-content:center;gap:4px;background:#171717;border-top:1px solid #363433;height:60px}
+#examples small{margin-right:20px;letter-spacing:.1em;font-size:11px;text-transform:uppercase;color:var(--gold)}
+#examples button{color:var(--sub);font-size:13px;height:34px;border:1px solid transparent}
+#examples button:disabled{color:#7a7a7a;cursor:default;background:none}
+#examples button[aria-pressed=true]{color:var(--paper);background:#3a342c;border-color:#746144}
+dialog.safelight-dialog{bottom:60px;max-height:calc(100dvh - 92px)}
+@media(max-width:740px){
+  #rolls{grid-template-columns:minmax(0,360px)}
+  #examples small{display:none}
+  header{display:flex;height:62px}
+  .bar{flex-wrap:wrap}
+  .bar h1{width:100%;font-size:36px}
+  #examples button{font-size:12px;padding:0 9px}
+  #identity .cover{width:74px}
+  #identity strong{font-size:15px}
+  #identity span{font-size:12px}
+  #available{left:0;right:auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="brand">Safelight</div><small>Roll archive</small></header>
+  <div class="row bar">
+    <h1>All rolls</h1>
+    <div id="restoreGroup" hidden>
+      <button id="restore" aria-expanded="false" aria-controls="available"></button>
+      <div id="available" hidden></div>
+    </div>
+    <a href="import-v2.html" title="Open the import study"><img src="../../media/safelight/folder.svg" alt="" width="19">Import Roll…</a>
+  </div>
+  <div id="rolls"></div>
+  <p id="empty" hidden>No rolls loaded</p>
+</main>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<nav id="examples" aria-label="Dialog previews">
+  <small>Dialog preview</small>
+  <button data-example="confirm">Unload</button>
+  <button data-example="note">Rejection Note</button>
+  <button data-example="conflict">File Conflict</button>
+</nav>
+<dialog class="safelight-dialog" id="confirm" aria-labelledby="unloadTitle" aria-describedby="identity consequence">
+  <form method="dialog">
+    <h2 id="unloadTitle">Unload this roll?</h2>
+    <div id="identity"><div><strong></strong><span></span></div></div>
+    <p id="consequence">This hides the roll from your archive until you restore it. <span>Your scans, proofs and edits stay on disk.</span></p>
+    <div class="actions"><button type="button" class="quiet" autofocus>Cancel</button><button class="primary">Unload</button></div>
+  </form>
+</dialog>
+<dialog class="safelight-dialog" id="note" aria-labelledby="noteTitle">
+  <form method="dialog">
+    <h2 id="noteTitle">Frame 02</h2>
+    <label>Rejection note<textarea autofocus placeholder="What caught your eye?"></textarea></label>
+    <div class="actions"><button type="button" class="quiet">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog class="safelight-dialog" id="conflict" aria-labelledby="conflictTitle" aria-describedby="details">
+  <form method="dialog">
+    <h2 id="conflictTitle">File already exists</h2>
+    <p id="details">This folder already contains <strong>Safelight-02.jpg</strong>. Choose a different name to save your print.</p>
+    <div class="actions"><button class="primary" autofocus>Close</button></div>
+  </form>
+</dialog>
+<script>
+const $ = id => document.getElementById(id)
+const rolls = [
+  {title:'Seattle HP5',film:'Ilford HP5 Plus',camera:'Leica M6',date:'Nov 2026',count:37,keepers:25,crop:[184,137,2428,1612],mono:true},
+  {title:'Autumn light',film:'Kodak Gold 200',camera:'Nikon FM2',date:'Oct 2026',count:36,keepers:14,crop:[1460,220,1140,760]},
+  {title:'On the waterfront',film:'Ilford FP4 Plus',camera:'Pentax K1000',date:'Sep 2026',count:24,keepers:6,crop:[2515,1862,195,126],mono:true},
+  {title:'Morning walk',film:'Kodak Portra 400',camera:'Leica M6',date:'Jul 2026',count:36,keepers:18,crop:[785,936,750,500]}
+]
+const examples = $('examples')
+let active, chosen, savedNote='', timer
+function cover(roll){
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('class',roll.mono ? 'cover mono' : 'cover')
+  svg.setAttribute('viewBox',roll.crop.join(' '))
+  svg.setAttribute('preserveAspectRatio','xMidYMid slice')
+  svg.setAttribute('aria-hidden','true')
+  svg.innerHTML='<image href="../media/0680.webp" width="3436" height="2078"/>'
+  return svg
+}
+function notify(text, undo){
+  clearTimeout(timer)
+  $('toast').firstElementChild.textContent=text
+  $('undo').hidden=!undo
+  $('undo').onclick=undo
+  $('toast').hidden=false
+  timer=setTimeout(()=>$('toast').hidden=true, undo ? 4500 : 2000)
+}
+function toggleMenu(open){
+  $('available').hidden=!open
+  $('restore').setAttribute('aria-expanded', open)
+}
+function restore(roll){
+  roll.hidden=false
+  render()
+  notify('Roll restored')
+}
+function render(){
+  const hidden=rolls.filter(r=>r.hidden)
+  $('restoreGroup').hidden=!hidden.length
+  $('restore').textContent='Restore ('+hidden.length+')'
+  $('empty').hidden=hidden.length<rolls.length
+  examples.querySelector('[data-example=confirm]').disabled=hidden.length===rolls.length
+  toggleMenu(false)
+  $('available').replaceChildren()
+  $('rolls').replaceChildren()
+  for(const roll of rolls){
+    if(roll.hidden){
+      const button=document.createElement('button')
+      button.innerHTML=roll.title+'<small>'+roll.date+'</small>'
+      button.onclick=()=>restore(roll)
+      $('available').append(button)
+    }else{
+      const card=document.createElement('article')
+      card.innerHTML='<div class="row"><h3>'+roll.title+'</h3><button>Unload…</button></div><small>'+roll.film+' / '+roll.camera+'</small><p>'+roll.count+' frames · '+roll.keepers+' keepers · 0 unreviewed</p>'
+      card.prepend(cover(roll))
+      card.querySelector('button').onclick=()=>openExample('confirm',roll)
+      $('rolls').append(card)
+    }
+  }
+}
+function openExample(id, roll=rolls.find(item=>!item.hidden)){
+  if(active?.open) active.close()
+  $('toast').hidden=true
+  toggleMenu(false)
+  if(id==='confirm'){
+    chosen=roll
+    $('identity').querySelector('.cover')?.remove()
+    $('identity').prepend(cover(roll))
+    $('identity').querySelector('strong').textContent=roll.title
+    $('identity').querySelector('span').textContent=roll.count+' frames · '+roll.keepers+' keepers'
+  }else if(id==='note'){
+    $('note').querySelector('textarea').value=savedNote
+  }
+  active=$(id)
+  active.append(examples)
+  for(const button of examples.querySelectorAll('button')) button.setAttribute('aria-pressed',button.dataset.example===id)
+  active.showModal()
+}
+for(const dialog of document.querySelectorAll('dialog')){
+  const cancel=dialog.querySelector('.quiet')
+  if(cancel) cancel.onclick=()=>dialog.close()
+  dialog.onclose=()=>{
+    if(active!==dialog || active.open) return
+    document.body.append(examples)
+    for(const button of examples.querySelectorAll('button')) button.setAttribute('aria-pressed','false')
+  }
+}
+$('confirm').onsubmit=()=>{
+  const roll=chosen
+  roll.hidden=true
+  render()
+  notify('Roll unloaded',()=>restore(roll))
+}
+$('note').onsubmit=()=>{
+  savedNote=$('note').querySelector('textarea').value.trim()
+  notify(savedNote ? 'Saved note' : 'Cleared note')
+}
+$('restore').onclick=()=>toggleMenu($('available').hidden)
+document.addEventListener('click',e=>{if(!e.target.closest('#restoreGroup')) toggleMenu(false)})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && !$('available').hidden){
+    toggleMenu(false)
+    $('restore').focus()
+  }
+})
+for(const button of examples.querySelectorAll('button')) button.onclick=()=>openExample(button.dataset.example)
+render()
+openExample(['note','conflict'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'confirm')
+</script>
+</body>
+</html>

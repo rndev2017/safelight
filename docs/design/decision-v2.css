@@ -1,0 +1,37 @@
+#reject, #keep {
+  height: 42px;
+  width: 124px;
+  min-width: 0;
+  padding: 0 10px;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  color: var(--text);
+}
+#reject:hover, #keep:hover { background: #302f2d }
+#reject[aria-pressed=true], #keep[aria-pressed=true] {
+  font-weight: 600;
+  background: var(--paper);
+  border-color: var(--paper);
+  color: #201e1b;
+  gap: 8px;
+}
+#reject canvas, #keep canvas { position: static; width: auto; height: 20px; flex: none }
+#reject kbd, #keep kbd {
+  border: 1px solid #ffffff29;
+  border-radius: 4px;
+  height: 20px;
+  min-width: 20px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--sub);
+}
+@media(max-width:1030px) {
+  #reject, #keep { width: 110px; gap: 8px }
+}
+@media(max-width:580px) {
+  #reject, #keep { width: 93px; padding: 0 4px; font-size: 13px }
+  #reject[aria-pressed=true], #keep[aria-pressed=true] { gap: 5px }
+  #reject kbd, #keep kbd { display: none }
+  #reject canvas, #keep canvas { height: 16px }
+}

@@ -1,0 +1,111 @@
+@font-face {
+  font-family: SafelightNews;
+  src: url("../../Newsreader.ttf") format("truetype");
+  font-display: swap;
+}
+dialog.safelight-dialog {
+  --dialog-paper: #f4ebdd;
+  --dialog-text: #ece7df;
+  --dialog-secondary: #bdb7ae;
+  --dialog-border: #44413e;
+  --dialog-focus: #cdb491;
+  --dialog-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  margin: auto;
+  padding: 30px 30px 22px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--dialog-border);
+  border-radius: 15px;
+  background: #1e1e1d;
+  box-shadow: 0 20px 60px #0007;
+  color: var(--dialog-text);
+  font: 14px/1.5 var(--dialog-sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+dialog.safelight-dialog::backdrop {
+  background: #000a;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+dialog.safelight-dialog h2 {
+  font: 400 40px/1.1 SafelightNews, Georgia, serif;
+  color: var(--dialog-paper);
+  letter-spacing: -1px;
+  margin: 0 0 14px;
+}
+dialog.safelight-dialog p {
+  font: 14px/1.55 var(--dialog-sans);
+  margin: 14px 0 0;
+  color: var(--dialog-secondary);
+  text-wrap: pretty;
+}
+dialog.safelight-dialog label {
+  display: block;
+  color: #ddd8d0;
+  font-size: 13px;
+  font-weight: 500;
+}
+dialog.safelight-dialog :is(textarea,input) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  font: 15px/1.45 var(--dialog-sans);
+  border: 1px solid var(--dialog-border);
+  border-radius: 6px;
+  color: var(--dialog-paper);
+  background: #282827;
+  margin: 6px 0 0;
+  padding: 0 12px;
+  height: 40px;
+}
+dialog.safelight-dialog textarea {
+  min-height: 110px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+dialog.safelight-dialog :is(textarea,input)::placeholder {color: var(--dialog-secondary)}
+dialog.safelight-dialog :is(textarea,input):focus {
+  outline: none;
+  border-color: #a08b70;
+}
+dialog.safelight-dialog .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #393835;
+  padding-top: 16px;
+  margin-top: 22px;
+}
+dialog.safelight-dialog .actions button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 7px;
+  color: var(--dialog-text);
+  background: transparent;
+  font: 500 14px/1 var(--dialog-sans);
+  cursor: pointer;
+}
+dialog.safelight-dialog .actions button:hover {background: #343331}
+dialog.safelight-dialog .actions button:focus-visible {outline: 2px solid var(--dialog-focus);outline-offset: 3px}
+dialog.safelight-dialog .actions button.primary {
+  font-weight: 600;
+  color: #171717;
+  background: var(--dialog-paper);
+}
+dialog.safelight-dialog .actions button.primary:hover {background: #fff}
+dialog.safelight-dialog .actions button.primary:active {background: #ddcbb0}
+@media(max-width:520px){
+  dialog.safelight-dialog {padding: 22px 20px 18px}
+  dialog.safelight-dialog h2 {font-size: 32px}
+}

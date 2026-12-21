@@ -6,6 +6,26 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Dialogs · Version 1](dialogs-v1.html)
+
+Check the roll thumbnail before you choose **Unload**. Return and Escape cancel the request by default. Use **Undo** or **Restore** to bring the sample roll back. The preview never changes files.
+
+Compare the [rejection note](dialogs-v1.html#note) and [file conflict](dialogs-v1.html#conflict). These examples share their styles with the review dialogs.
+
+![Unload confirmation with the roll thumbnail and information about the files](previews/dialogs-v1.png)
+
+## [Guided review](review-v2.html) and [contact sheet](contact-sheet-v2.html) · Version 2
+
+Open a [keeper](contact-sheet-v2.html#frame-02) or a [rejected frame](contact-sheet-v2.html#frame-03). The highlighted label shows the decision. Use **Clear Mark** to return a frame to Unreviewed. Choose the other decision to switch directly.
+
+![Reopened keeper with a grease-pencil outline beside Kept](previews/contact-sheet-v2-kept.png)
+
+Hover over a [rejected thumbnail](contact-sheet-v2.html#rejected) to keep it or clear its mark. The eraser clears a mark. A repeated decision leaves the frame and undo history unchanged. The [Unreviewed filter](contact-sheet-v2.html#unreviewed) hides the mark control. Empty lists hide **Select**.
+
+![Actions under a rejected thumbnail](previews/contact-sheet-v2.png)
+
+Both studies use sample images. Choose **Try Local Photos…** in the three-dot menu to try your own previews. The browser keeps your decisions until you replace the roll or reload the page.
+
 ## [Guided review · Version 1](review-v1.html)
 
 Use **K** to keep a frame or **X** to reject it. Press **N** to add a note to the frame you just rejected. Press **Z** to undo a decision. The last decision opens the contact sheet.
