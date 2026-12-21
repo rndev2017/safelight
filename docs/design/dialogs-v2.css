@@ -1,0 +1,101 @@
+/* HTML stand-in for the macOS frame. The desktop app uses the system title bar. */
+.mac-window{
+  --window-width:480px;--inset:30px;--surface:#1e1e1d;--paper:#f4ebdd;--ink:#171717;
+  --edge:#44413e;--rule:#393835;--field:#282827;--secondary:#bdb7ae;--gold:#cdb491;
+  --selected:#3a342c;--menu:#31302e;--highlight:#50473b;--focus:#a08b70;--error:#ff6868;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:Menlo,Consolas,monospace;
+  --title-bg:#f6f5f4;--title-fg:#454545;--inactive:#dedddb;
+  color-scheme:dark;width:min(var(--window-width),100%);min-width:0;box-sizing:border-box;
+  margin:auto;padding:0;overflow:hidden;border-radius:12px;border:1px solid #ffffff26;
+  background:var(--surface);color:var(--paper);font:14px/1.45 var(--sans);text-align:left;
+}
+dialog.mac-window{max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);box-shadow:0 18px 58px #0008}
+dialog.mac-window[open],.mac-window[role=group]{display:flex;flex-direction:column}
+dialog.mac-window::backdrop{background:#0006}
+.mac-window[data-size=form]{--window-width:590px}
+.mac-window[data-size=list]{--window-width:668px}
+.mac-window[data-size=batch]{--window-width:854px}
+.mac-window *{box-sizing:border-box}
+.mac-window [hidden]{display:none!important}
+@media(prefers-color-scheme:dark){
+  :root:not([data-bar=light]) .mac-window{--title-bg:#3d3b3a;--title-fg:#eeeae4;--inactive:#635f5c}
+}
+:root[data-bar=dark] .mac-window{--title-bg:#3d3b3a;--title-fg:#eeeae4;--inactive:#635f5c}
+.mac-title{flex:none;position:relative;display:grid;align-items:center;text-align:center;
+  color:var(--title-fg);background:var(--title-bg);border-bottom:1px solid #0008;
+  min-height:29px;padding:4px 71px;font:600 13px/20px var(--sans)}
+.mac-title span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mac-window .mac-close{position:absolute;left:2px;top:50%;translate:0 -50%;display:grid;place-items:center;
+  width:24px;height:24px;min-height:0;cursor:pointer;border:none;background:none;padding:0}
+.mac-close:before{content:"";width:12px;height:12px;border-radius:50%;background:#ff6059;
+  box-shadow:inset 0 0 0 1px #0001,20px 0 var(--inactive),40px 0 var(--inactive)}
+.mac-close:is(:hover,:focus-visible):after{content:"";position:absolute;width:7px;height:7px;
+  background:linear-gradient(45deg,transparent 43%,#6a1918 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#6a1918 43% 57%,transparent 57%)}
+.mac-window .mac-close:focus-visible{outline:2px solid var(--focus);outline-offset:-4px;border-radius:50%}
+.mac-body{padding:24px var(--inset) 20px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#57544e transparent}
+.mac-body p{margin:0;color:var(--secondary);overflow-wrap:anywhere}
+.mac-body p+p{margin-top:12px}
+.mac-window .actions{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;
+  margin:0 var(--inset);padding:16px 0 22px;border-top:1px solid var(--rule)}
+.mac-window :is(.cta,.quiet,.danger){display:inline-flex;align-items:center;justify-content:center;
+  font:500 14px var(--sans);border-radius:7px;border:1px solid transparent;cursor:pointer;
+  height:38px;padding:0 15px;background:transparent;color:var(--paper)}
+.mac-window .cta{color:var(--ink);background:var(--paper);font-weight:600}
+.mac-window .cta:disabled{background:#373737;color:#999;cursor:default}
+.mac-window .cta:enabled:hover{background:white}
+.mac-window .quiet:hover{background:#343331}
+.mac-window .danger{border-color:currentColor;color:var(--error);font-weight:600}
+.mac-window .danger:hover{background:#ff68681a}
+.mac-window :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mac-window label{display:block;min-width:0;color:#ddd8d0;font:500 13px/18px var(--sans)}
+.mac-window .folder{font:12px/18px var(--mono);overflow-wrap:anywhere}
+.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:20px 0}
+.films button{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border:1px solid var(--edge);background:#262625;border-radius:7px;font-size:14px;font-weight:500}
+.films button:enabled:hover{border-color:#847c70}
+.films [aria-pressed=true]{background:var(--selected);border-color:var(--gold)}
+.films button:disabled{color:var(--secondary)}
+.chip{width:30px;height:22px;border:3px solid #101010;border-radius:3px;background:linear-gradient(90deg,#e6ae62 33%,#995339 33% 66%,#4e322c 66%)}
+.bw{background:linear-gradient(90deg,#b4b4b4 33%,#606060 33% 66%,#383838 66%)}
+.fields{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,20fr);gap:15px}
+.full{grid-column:1/-1}
+input:not([type=range]),textarea{display:block;width:100%;min-width:0;margin-top:6px;height:40px;padding:0 12px;border-radius:6px;border:1px solid var(--edge);background:var(--field);color:var(--paper);font:400 15px var(--sans)}
+textarea{height:84px;padding:10px 12px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#aaa69e}
+input:focus,textarea:focus{border-color:var(--focus)}
+.combo{position:relative;min-width:0}
+.combo input:not([type=range]){background:var(--field) url(../../media/safelight/chevron.svg) no-repeat right 12px center;padding-right:34px;text-overflow:ellipsis}
+.options{position:absolute;top:100%;z-index:3;left:0;min-width:100%;width:max-content;max-width:min(460px,80vw);max-height:274px;overflow:auto;background:var(--menu);border:1px solid var(--edge);box-shadow:0 10px 24px #0006}
+.full .options{width:100%;max-width:100%}
+#lensList{left:auto;right:0}
+.options div{height:34px;padding:8px 12px;font:14px/18px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.options [aria-selected=true],.options div:hover{background:var(--highlight)}
+.toggle{display:flex;align-items:center;gap:10px;height:30px;margin-top:13px;font-size:13px;text-align:left}
+.toggle i{width:29px;height:18px;flex:none;border-radius:10px;background:#777571;padding:3px}
+.toggle i:after{content:"";display:block;width:12px;height:12px;background:#222;border-radius:50%}
+.toggle[aria-checked=true] i{background:var(--paper)}
+.toggle[aria-checked=true] i:after{transform:translateX(11px)}
+
+@media(max-width:520px){.fields{grid-template-columns:1fr}#lensList{right:auto;left:0}}
+.mac-window .toggle{color:var(--paper)}
+.mac-window .toggle:focus-visible{outline:none}
+.mac-window .toggle:focus-visible i{outline:2px solid var(--gold);outline-offset:3px}
+.mac-window .options{border-radius:8px;padding:5px;scrollbar-width:thin}
+.mac-window .options div{border-radius:5px}
+.mac-window .roll-summary{display:flex;align-items:center;gap:18px;padding:20px 0}
+.mac-window .roll-summary+.roll-summary{border-top:1px solid var(--rule)}
+.roll-summary svg{display:block;width:96px;height:64px;flex:none;border-radius:4px;background:#171717}
+.roll-summary div{min-width:0;flex:1}
+.roll-summary strong{display:block;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.roll-summary p{margin-top:6px;font-size:13px}
+.mac-window .trash{padding:0;width:38px;margin-left:-12px}
+.mac-window .trash:hover{background:#ff68681a}
+.mac-window .roll-list{padding-block:4px}
+.mac-window .roll-confirm{padding-top:0}
+.roll-confirm .roll-summary{margin-bottom:18px;border-bottom:1px solid var(--rule)}
+@media(max-width:560px){
+  .mac-window{--inset:18px}
+  .mac-window .roll-summary{flex-wrap:wrap;gap:12px}
+  .roll-summary svg{width:78px;height:52px}
+  .roll-summary div{min-width:calc(100% - 90px)}
+  .roll-summary .cta{margin-left:90px}
+}

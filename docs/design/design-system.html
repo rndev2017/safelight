@@ -114,34 +114,6 @@ details p{margin-top:12px;font-size:14px}
 .bubble:hover{background:#373737}
 .actions{justify-content:flex-end;margin-top:15px;border-top:1px solid #393835;padding-top:16px}
 .fixture{margin:28px 0 0;display:grid;grid-template-columns:minmax(0,590px) minmax(190px,1fr);align-items:start;gap:30px}
-.sheet{width:min(100%,590px);padding:26px 30px 22px;border:1px solid var(--edge);background:var(--surface);border-radius:15px;margin:auto;min-width:0}
-.sheet h3{font:40px/1.1 var(--serif);letter-spacing:-1px}
-.sheet p{font:12px/18px var(--mono);margin-top:4px;overflow-wrap:anywhere}
-.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:20px 0}
-.films button{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border:1px solid var(--edge);background:#262625;border-radius:7px;font-size:14px;font-weight:500}
-.films button:enabled:hover{border-color:#847c70}
-.films [aria-pressed=true]{background:var(--selected);border-color:var(--gold)}
-.films button:disabled{color:var(--secondary)}
-.chip{width:30px;height:22px;border:3px solid #101010;border-radius:3px;background:linear-gradient(90deg,#e6ae62 33%,#995339 33% 66%,#4e322c 66%)}
-.bw{background:linear-gradient(90deg,#b4b4b4 33%,#606060 33% 66%,#383838 66%)}
-.fields{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,20fr);gap:15px}
-.full{grid-column:1/-1}
-input:not([type=range]),textarea{display:block;width:100%;min-width:0;margin-top:6px;height:40px;padding:0 12px;border-radius:6px;border:1px solid var(--edge);background:var(--field);color:var(--paper);font:400 15px var(--sans)}
-textarea{height:84px;padding:10px 12px;resize:vertical}
-input::placeholder,textarea::placeholder{color:#aaa69e}
-input:focus,textarea:focus{border-color:var(--focus)}
-.combo{position:relative;min-width:0}
-.combo input:not([type=range]){background:var(--field) url(../../media/safelight/chevron.svg) no-repeat right 12px center;padding-right:34px;text-overflow:ellipsis}
-.options{position:absolute;top:100%;z-index:3;left:0;min-width:100%;width:max-content;max-width:min(460px,80vw);max-height:274px;overflow:auto;background:var(--menu);border:1px solid var(--edge);box-shadow:0 10px 24px #0006}
-.full .options{width:100%;max-width:100%}
-#lensList{left:auto;right:0}
-.options div{height:34px;padding:8px 12px;font:14px/18px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-.options [aria-selected=true],.options div:hover{background:var(--highlight)}
-.toggle{display:flex;align-items:center;gap:10px;height:30px;margin-top:13px;font-size:13px;text-align:left}
-.toggle i{width:29px;height:18px;flex:none;border-radius:10px;background:#777571;padding:3px}
-.toggle i:after{content:"";display:block;width:12px;height:12px;background:#222;border-radius:50%}
-.toggle[aria-checked=true] i{background:var(--paper)}
-.toggle[aria-checked=true] i:after{transform:translateX(11px)}
 .description h4:not(:first-child){margin-top:20px}
 @media(min-width:1191px){.fixture .description>div+div{margin-top:22px}}
 input[type=range]{width:100%;accent-color:var(--paper);height:24px;cursor:pointer;margin:0;appearance:none}
@@ -152,9 +124,6 @@ progress::-webkit-progress-bar{background:#36332f}
 progress::-webkit-progress-value{background:var(--paper)}
 progress::-moz-progress-bar{background:var(--paper)}
 .toast{position:fixed;z-index:20;bottom:22px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:14px;font-weight:500;border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 5px 24px #0009;max-width:90vw}
-dialog{padding:24px;background:var(--surface);color:var(--body);border:1px solid var(--edge);border-radius:15px;width:min(480px,94vw)}
-dialog::backdrop{background:#000a}
-dialog p{margin:14px 0}
 .sketch{position:relative}
 .sketch img{border-radius:6px;width:100%}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -192,10 +161,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   header h1{font-size:clamp(42px,13vw,64px);margin:28px 0 16px}
   header p{font-size:15px}
   .hero{position:absolute;width:min(36%,146px);right:0;top:58px}
-  .sheet,.example{padding:18px 14px}
-  .sheet h3{font-size:34px}
-  .films button{flex-direction:column;gap:4px;font-size:12px;height:62px}
-  .actions{gap:6px}
+  .example{padding:18px 14px}
   #lensList{right:auto;left:0}
   .examples{gap:14px}
   .ruler{gap:12px}
@@ -208,6 +174,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   .columns,.example,.sheet,figure,.type-row,.spec-row{break-inside:avoid}
 }
 </style>
+<link rel="stylesheet" href="dialogs-v2.css">
 </head>
 <body>
 <a href="#overview" class="skip">Skip to overview</a>
@@ -224,17 +191,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
     <div class="micro">Components</div>
     <a href="#actions"><span>05</span>Actions</a>
     <a href="#controls"><span>06</span>Forms &amp; controls</a>
-    <a href="#patterns"><span>07</span>States &amp; feedback</a>
+    <a href="#dialogs"><span>07</span>Dialogs</a>
+    <a href="#patterns"><span>08</span>States &amp; feedback</a>
     <div class="micro">Guidance</div>
-    <a href="#writing"><span>08</span>Writing</a>
-    <a href="#access"><span>09</span>Accessibility</a>
-    <a href="#source"><span>10</span>Implementation</a>
+    <a href="#writing"><span>09</span>Writing</a>
+    <a href="#access"><span>10</span>Accessibility</a>
+    <a href="#source"><span>11</span>Implementation</a>
   </nav>
-  <footer><a href="archive-v2.html">Archive study ↗</a><a href="import-v2.html">Import study ↗</a></footer>
+  <footer><a href="archive-v2.html">Archive study ↗</a><a href="import-v3.html">Import study ↗</a></footer>
 </aside>
 <main><article>
 <header id="overview">
-  <div><div class="eyebrow">Mac app &nbsp; / &nbsp; Edition 01</div>
+  <div><div class="eyebrow">Mac app &nbsp; / &nbsp; Edition 02</div>
   <h1>Design<br>system</h1>
   <p>A reference for building Safelight, from the first roll to the final print.</p></div>
   <div class="hero"><img src="../../media/safelight/enlarger.svg" alt="A pixel art enlarger projects warm light onto a sheet of paper."></div>
@@ -258,11 +226,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 </section>
 <section id="type">
   <h2><span class="num">03</span>Typography</h2>
-  <p>Use Newsreader for titles, the Mac system font for controls and Menlo for technical details. Keep numbers aligned as progress changes.</p>
+  <p>Use Newsreader for page headings, the Mac system font for window titles and controls, and Menlo for technical details. Keep numbers aligned as progress changes.</p>
   <div class="block">
     <div class="type-row"><span class="display">First roll.</span><code>Display · Newsreader<br>7% of width, max 83 px</code></div>
     <div class="type-row"><span style="font:43px var(--serif)">All rolls</span><code>Page · Newsreader<br>43 px · Regular</code></div>
-    <div class="type-row"><span style="font:40px var(--serif)">Import a roll</span><code>Dialog · Newsreader<br>40 px · Regular</code></div>
+    <div class="type-row"><span style="font:600 13px var(--sans)">Import Roll</span><code>Window title · System<br>Native macOS size</code></div>
     <div class="type-row"><span style="font:28px var(--serif)">Point Lobos</span><code>Card · Newsreader<br>28 px · Regular</code></div>
     <div class="type-row"><span>Kodak Ektar 100</span><code>Input · System<br>15 px · Regular</code></div>
     <div class="type-row"><span style="font-size:14px">Choose a folder of scanned negatives.</span><code>Body · System<br>14 px · Regular</code></div>
@@ -275,12 +243,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   <p>Align headings and their first control to the same edge. Keep field labels above their inputs. Reserve a clear area for the floating feedback button.</p>
   <div class="columns">
     <figure><div class="layout"><b>Safelight &nbsp; / &nbsp; Roll archive</b><div><span>Title &amp; action<br>53%</span><span>Enlarger<br>47%</span></div></div><figcaption>First import. Inset the content by 5.5% on each side. Limit the enlarger to 420 px.</figcaption></figure>
-    <div><h3>Spacing scale</h3><div class="ruler" id="spaces"></div><p class="note">Use 6 px from label to field, 8 px between film choices and 16 px above the dialog actions.</p></div>
+    <div><h3>Spacing scale</h3><div class="ruler" id="spaces"></div><p class="note">Leave 6 px from label to field, 8 px between film choices and 16 px above dialog actions.</p></div>
   </div>
   <dl class="block">
     <div class="spec-row"><dt>Main window</dt><dd>Start at 1260 × 860. At the 900 × 650 minimum, keep the toolbar visible and scroll the content.</dd></div>
     <div class="spec-row"><dt>Roll archive</dt><dd>Use two columns of 360 px cards with a 24 px gap. Keep the title and counts below the image.</dd></div>
-    <div class="spec-row"><dt>Import dialog</dt><dd>Use a 590 px width with 31 px side insets. Split paired fields 29 to 20 with a 15 px gap.</dd></div>
+    <div class="spec-row"><dt>Import dialog</dt><dd>Use a 590 px width with 30 px side insets. Split paired fields 29 to 20 with a 15 px gap.</dd></div>
     <div class="spec-row"><dt>Depth &amp; corners</dt><dd>Separate surfaces with a 1 px rule. Round fields by 6 px, film tiles by 7 px and roll previews by 8 px. Menus float above fields.</dd></div>
   </dl>
 </section>
@@ -296,7 +264,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   </div>
   <p class="note">Try each example. Import jumps to the form. The other buttons open sample dialogs. All examples use local sample data.</p>
   <div class="three">
-    <div><h4>Primary</h4><p>Use a 48 px button for import. In dialogs, use 38 px and place Cancel before the default action.</p></div>
+    <div><h4>Primary</h4><p>Use a 48 px button for import. In dialogs, use 38 px and place Cancel before the action.</p></div>
     <div><h4>Secondary</h4><p>Keep optional actions quiet. Confirm an unload and explain which files stay on disk.</p></div>
     <div><h4>Floating</h4><p>Center a 21 px speech bubble in a 44 px circle. Inset it 22 px from the lower right corner.</p></div>
   </div>
@@ -309,24 +277,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 </section>
 <section id="controls">
   <h2><span class="num">06</span>Forms &amp; controls</h2>
-  <p>Try the <a href="import-v2.html">batch import form</a>. Choose B&amp;W and type <code>tm</code> in Film stock. Compare the suggestions with the list under the chevron.</p>
+  <p>Try the <a href="import-v3.html">batch import form</a>. Choose B&amp;W and type <code>tm</code> in Film stock. Compare the suggestions with the list under the chevron.</p>
   <div class="fixture">
-    <form class="sheet" id="roll" autocomplete="off">
-      <h3>Import a roll</h3>
-      <p>20260803_PointLobos_Ektar100_LeicaM6</p>
-      <div class="films" role="group" aria-label="Film type">
-        <button type="button" aria-pressed="true" data-kind="color"><i class="chip"></i>Color</button>
-        <button type="button" aria-pressed="false" data-kind="bw"><i class="chip bw"></i>B&amp;W</button>
-      </div>
-      <div class="fields">
-        <label>Title<input value="Point Lobos"></label>
-        <label>Date shot<input type="date" value="2026-08-03"></label>
-        <div class="combo full"><label for="film">Film stock</label><input id="film" value="Kodak Ektar 100" placeholder="Search or enter a film stock"></div>
-        <div class="combo"><label for="camera">Camera</label><input id="camera" value="Leica M6" placeholder="Search or enter a camera"></div>
-        <div class="combo"><label for="lens">Lens</label><input id="lens" placeholder="Search or enter a lens"></div>
-        <label class="full">Notes<input placeholder="Optional"></label>
-      </div>
-      <button type="button" class="toggle" role="switch" aria-checked="true" id="edge"><i></i>Detect frame edges automatically</button>
+    <form class="mac-window sheet" data-size="form" data-window="Import Roll" role="group" id="roll" autocomplete="off">
+      <div class="mac-body"><p class="folder">20260803_PointLobos_Ektar100_LeicaM6</p></div>
       <div class="actions"><button type="reset" class="quiet">Cancel</button><button class="cta">Prepare Proofs</button></div>
     </form>
     <div class="description">
@@ -341,8 +295,36 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
     <div><h4>Adjustment sliders</h4><p>Show the current value during a drag. Apply the edit on release. Put each adjustment on its own row.</p></div>
   </div>
 </section>
+<section id="dialogs">
+  <h2><span class="num">07</span>Dialogs</h2>
+  <p>Use one native macOS title bar for each Safelight dialog. Show the task name once. Start the body with the content.</p>
+  <div class="example block row">
+    <a class="cta" href="dialogs-v2.html#import">Import Roll…</a>
+    <a class="outline" href="dialogs-v2.html#unloaded">Unloaded Rolls…</a>
+    <a class="outline" href="dialogs-v2.html#delete">Delete Roll…</a>
+  </div>
+  <p class="note">Compare the same window in light and dark macOS appearances. The appearance selector belongs to the preview only.</p>
+  <details class="block"><summary>Try the window examples here</summary>
+    <iframe loading="lazy" title="Interactive Safelight dialogs" src="dialogs-v2.html#unloaded" style="width:100%;height:clamp(480px,85vh,760px);margin-top:16px;border:1px solid var(--edge);border-radius:12px"></iframe>
+  </details>
+  <div class="three">
+    <div><h4>Form</h4><p>Show the folder name first. Keep Cancel and the action visible while the fields scroll.</p></div>
+    <div><h4>List</h4><p>Place Restore and the trash button on each roll. Use the system close button. Omit the footer.</p></div>
+    <div><h4>Confirmation</h4><p>Identify the roll. Say what stays on disk. Make Cancel the default and outline Delete Roll in red.</p></div>
+  </div>
+  <dl class="block">
+    <div class="spec-row"><dt>Window</dt><dd>Use the standard title, border, shadow and close control. Let macOS draw them. Keep the Safelight body dark in both appearances.</dd></div>
+    <div class="spec-row"><dt>Type</dt><dd>Use the system title font. Reserve Newsreader for page headings. Use 16 px semibold for roll names and 13 px for details.</dd></div>
+    <div class="spec-row"><dt>Content</dt><dd>Use 480 px for confirmations, 590 px for forms and 668 px for lists. Use 854 px for a batch with a sidebar.</dd></div>
+    <div class="spec-row"><dt>Spacing</dt><dd>Inset content 30 px on both sides. Start a form 24 px below the title bar. Give each list row 20 px above and below.</dd></div>
+    <div class="spec-row"><dt>Actions</dt><dd>Separate the footer with a thin rule. Use 16 px above the buttons and 22 px below. Keep buttons 38 px tall and 10 px apart.</dd></div>
+    <div class="spec-row"><dt>Keyboard</dt><dd>Escape dismisses a menu first. Escape or the system close button then cancels the dialog. Return never deletes a roll. Restore focus to the caller.</dd></div>
+    <div class="spec-row"><dt>Scope</dt><dd>Apply the shared frame to import, roll information, unloaded rolls, notes, feedback, shortcuts and confirmations. Keep system file and print panels native.</dd></div>
+    <div class="spec-row"><dt>Reuse</dt><dd>Use one Qt dialog base for the frame, margins and footer. Supply only the content and actions. The HTML examples share <a href="dialogs-v2.css">dialog styles</a> and <a href="dialogs-v2.js">controls</a>.</dd></div>
+  </dl>
+</section>
 <section id="patterns">
-  <h2><span class="num">07</span>States &amp; feedback</h2>
+  <h2><span class="num">08</span>States &amp; feedback</h2>
   <p>Show work where it happens. Keep progress on the roll card. Use a brief toast when a task finishes without further input.</p>
   <div class="columns">
     <div class="example" id="proof">
@@ -353,7 +335,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
     </div>
     <div class="description">
       <h4>First import</h4><p>Show the enlarger and a single invitation. Replace this view with the first roll card when work begins.</p>
-      <h4>Batch import</h4><p>The <a href="import-v2.html">import form</a> shows two equal tiles for Color and B&amp;W. It keeps Import Roll… available while proofing. Import Subfolders… creates a roll for each scan folder. Waiting rolls show Queued.</p>
+      <h4>Batch import</h4><p>The <a href="import-v3.html">import form</a> shows two equal tiles for Color and B&amp;W. It keeps Import Roll… available while proofing. Import Subfolders… creates a roll for each scan folder. Waiting rolls show Queued.</p>
     </div>
     <div class="description"><h4>Progress</h4><p>Show Checking scans before the first proof. Count completed files during proofing. Keep the title stationary.</p>
     <h4>Recovery</h4><p>Keep failures visible. Identify the affected frame and offer a retry. Open Unloaded Rolls to restore a roll. Confirm permanent deletion with Cancel as the default.</p></div>
@@ -363,7 +345,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   </div>
 </section>
 <section id="writing">
-  <h2><span class="num">08</span>Writing</h2>
+  <h2><span class="num">09</span>Writing</h2>
   <p>Write for a photographer. Use the same noun for the same object throughout the archive, review and darkroom.</p>
   <dl class="block">
     <div class="spec-row"><dt>Roll and frame</dt><dd>Call the imported collection a roll. A frame is one exposure. A proof is the positive preview of a frame.</dd></div>
@@ -374,7 +356,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   </dl>
 </section>
 <section id="access">
-  <h2><span class="num">09</span>Accessibility</h2>
+  <h2><span class="num">10</span>Accessibility</h2>
   <p>Pair color with a visible label or shape. Give controls a clear focus outline. Keep keyboard focus inside a modal until it closes.</p>
   <div class="columns">
     <div class="description">
@@ -399,7 +381,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   </div>
 </section>
 <section id="source">
-  <h2><span class="num">10</span>Implementation</h2>
+  <h2><span class="num">11</span>Implementation</h2>
   <p>Keep Safelight controls in the desktop layer. Use the NegPy catalog for gear names and the processing engine for proofs.</p>
   <div class="example block">
     <h3>Before any app change</h3>
@@ -409,7 +391,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
       <li>Share that version with the user.</li>
       <li>Wait for explicit user approval of that version before changing app code.</li>
     </ol>
-    <a href="import-v2.html">Import</a> · <a href="review-v4.html">Guided review</a> · <a href="contact-sheet-v5.html#continue">Contact sheet</a> · <a href="print-v3.html">Print</a> · <a href="dialogs-v1.html">Dialogs</a>
+    <a href="import-v3.html">Import</a> · <a href="review-v4.html">Guided review</a> · <a href="contact-sheet-v5.html#continue">Contact sheet</a> · <a href="print-v3.html">Print</a> · <a href="dialogs-v2.html">Dialogs</a>
   </div>
   <dl class="block">
     <div class="spec-row"><dt>Brand &amp; actions</dt><dd><a href="../../safelight_view.py">safelight_view.py</a> · Archive, artwork and paper buttons. <a href="../../Newsreader-OFL.txt">Newsreader license</a></dd></div>
@@ -423,27 +405,31 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   <details class="block"><summary>Review checklist</summary><ul>
     <li>Compare the Mac window with the approved HTML at normal and Retina resolution.</li>
     <li>Check empty, pending, successful and failed states with sample rolls.</li>
+    <li>Check each <a href="#dialogs">dialog</a> for a single system title and close control. Test Escape, Return and keyboard focus.</li>
     <li>Try keyboard navigation, long names and translated labels at the minimum window size.</li>
     <li>Update the guide, translations and control tests with each new action.</li>
   </ul></details>
   <div class="foot between"><small>Safelight &nbsp; / &nbsp; Mac</small><a href="#overview">Back to top ↑</a></div>
 </section>
 </article></main>
-<dialog id="confirm" aria-labelledby="confirmTitle">
-  <h3 id="confirmTitle">Unload “Point Lobos”?</h3><p>This removes the roll from Safelight. Your scans, proofs and edits stay on disk.</p>
+<dialog id="confirm" class="mac-window" data-window="Unload Roll">
+  <div class="mac-body">
+    <p>Unload “Point Lobos” from the archive? Your scans, proofs and edits stay on disk.</p>
+  </div>
   <form method="dialog" class="actions"><button class="quiet" autofocus>Cancel</button><button value="unload" class="cta">Unload</button></form>
 </dialog>
-<dialog id="feedback" aria-labelledby="feedbackTitle">
-  <h3 id="feedbackTitle">Feedback</h3><p>Draw on the sample or enter a note. This preview saves nothing.</p>
-  <form method="dialog">
-    <div class="sketch"><img src="previews/archive-v2.png" alt="Sample archive screen"><canvas width="972" height="583" aria-label="Draw on this preview"></canvas></div>
+<dialog id="feedback" class="mac-window" data-window="Feedback" data-size="form">
+  <div class="mac-body">
+    <p>Draw on the sample or enter a note. This preview saves nothing.</p>
+    <div class="sketch" style="margin-top:14px"><img src="previews/archive-v2.png" alt="Sample archive screen"><canvas width="972" height="583" aria-label="Draw on this preview"></canvas></div>
     <button type="button" class="quiet" id="undo" disabled>Undo Mark</button>
     <label>What went wrong?<textarea id="comment" autofocus></textarea></label>
-    <div class="actions"><button class="quiet">Cancel</button><button id="save" value="save" disabled class="cta">Save</button></div>
-  </form>
+  </div>
+  <form method="dialog" class="actions"><button class="quiet">Cancel</button><button id="save" value="save" disabled class="cta">Save</button></form>
 </dialog>
 <div class="toast" role="status" hidden id="toast"></div>
 <script src="gear-v1.js"></script>
+<script src="dialogs-v2.js"></script>
 <script>
 const $=id=>document.getElementById(id), all=q=>[...document.querySelectorAll(q)]
 let timeout
@@ -502,93 +488,6 @@ function luminance(key){
 for(const [key,bg,label] of [['paper','ink','Paper on canvas'],['secondary','surface','Secondary on dialog'],['label','field','Label on input']]){
   const ratio=((luminance(key)+.05)/(luminance(bg)+.05)).toFixed(1)
   $('contrast').insertAdjacentHTML('beforeend','<div class="between" style="padding:10px;color:'+hex(key)+';background:'+hex(bg)+'">'+label+'<code>'+ratio+' to 1</code></div>')
-}
-let kind='color',stocks={color:'Kodak Ektar 100',bw:''}
-const films=all('[data-kind]')
-function choose(kindName){
-  stocks[kind]=$('film').value
-  kind=kindName
-  $('film').value=stocks[kind]
-  films.forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind))
-}
-for(const b of films){
-  b.onclick=()=>choose(b.dataset.kind)
-  b.onkeydown=e=>{
-    if(!['ArrowLeft','ArrowRight'].includes(e.key))return
-    const next=films[e.key==='ArrowLeft'?0:1]
-    next.focus()
-    next.click()
-  }
-}
-$('edge').onclick=()=>$('edge').setAttribute('aria-checked',$('edge').getAttribute('aria-checked')!=='true')
-$('roll').onreset=()=>{
-  choose('color')
-  stocks={color:'Kodak Ektar 100',bw:''}
-  $('edge').setAttribute('aria-checked',true)
-}
-for(const key of ['film','camera','lens']){
-  const field=$(key),list=document.createElement('div')
-  list.className='options'
-  list.hidden=true
-  list.id=key+'List'
-  list.setAttribute('role','listbox')
-  field.after(list)
-  field.setAttribute('role','combobox')
-  field.setAttribute('aria-controls',list.id)
-  field.setAttribute('aria-expanded',false)
-  field.setAttribute('aria-autocomplete','list')
-  let index=-1
-  function close(){
-    list.hidden=true
-    field.setAttribute('aria-expanded',false)
-    field.removeAttribute('aria-activedescendant')
-  }
-  function show(query=''){
-    close()
-    index=-1
-    list.replaceChildren()
-    const names=gear[key].filter(([name,type])=>(key!=='film'||type===kind)&&name.toLowerCase().includes(query.toLowerCase())).map(row=>row[0]).sort()
-    for(const name of names){
-      const row=document.createElement('div')
-      row.id=key+'-'+list.childElementCount
-      row.setAttribute('role','option')
-      row.textContent=row.title=name
-      row.onmousedown=e=>e.preventDefault()
-      row.onclick=()=>{field.value=name;close()}
-      list.append(row)
-    }
-    if(!names.length)return
-    list.hidden=false
-    list.scrollTop=0
-    list.style.top='100%'
-    list.style.bottom='auto'
-    if(list.getBoundingClientRect().bottom>innerHeight && field.getBoundingClientRect().top>list.offsetHeight+64){
-      list.style.top='auto'
-      list.style.bottom='40px'
-    }
-    field.setAttribute('aria-expanded',true)
-  }
-  field.onfocus=()=>{field.select();show()}
-  field.onclick=()=>{if(list.hidden)show()}
-  field.onblur=close
-  field.oninput=()=>show(field.value)
-  field.onkeydown=e=>{
-    if(e.key==='Escape'){close();return}
-    if(e.key==='Enter'&&!list.hidden){
-      e.preventDefault()
-      if(index>=0)list.children[index].click()
-      close()
-      return
-    }
-    if(!['ArrowUp','ArrowDown'].includes(e.key))return
-    e.preventDefault()
-    if(list.hidden)show()
-    if(!list.childElementCount)return
-    index=Math.max(0,Math.min(list.childElementCount-1,index+(e.key==='ArrowUp'?-1:1)))
-    Array.from(list.children).forEach((row,i)=>row.setAttribute('aria-selected',i===index))
-    field.setAttribute('aria-activedescendant',list.children[index].id)
-    list.children[index].scrollIntoView({block:'nearest'})
-  }
 }
 $('density').oninput=()=>$('value').textContent=$('density').value
 let proofTimer

@@ -6,6 +6,12 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Mac dialogs](dialogs-v2.html) · Version 2
+
+Compare [Import Roll](dialogs-v2.html#import), [Unloaded Rolls](dialogs-v2.html#unloaded) and [Delete Roll](dialogs-v2.html#delete).
+Switch the title bar between light and dark. Reset restores the sample data.
+The [dialog standard](design-system.html#dialogs) covers the shared frame and actions.
+
 ## Roll archive and review
 
 - [Roll storage](storage-v1.html) shows an unreadable roll, a damaged list of unloaded rolls and a failed proof. Try Retry twice.

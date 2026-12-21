@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safelight · Mac dialogs</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+:root{color-scheme:dark;background:#171717;color:#f4ebdd;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;height:100dvh;display:flex;flex-direction:column}
+nav,div,label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{padding:12px 20px;border-bottom:1px solid #393835;justify-content:space-between;background:#1e1e1d}
+div{gap:3px}
+nav a,select,button{padding:8px 12px;border-radius:7px;font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  text-decoration:none;color:#bdb7ae;background:transparent;border:1px solid transparent;cursor:pointer}
+nav a:hover,button:hover{color:#f4ebdd;background:#302f2d}
+nav [aria-current]{color:#f4ebdd;background:#3a342c;border-color:#806848}
+label{color:#bdb7ae;font-size:13px}
+select{background:#282827;color:#f4ebdd;border-color:#47443f}
+:focus-visible{outline:2px solid #cdb491;outline-offset:2px}
+iframe{flex:1;width:100%;min-height:0;border:0}
+@media(max-width:690px){nav{padding:8px;justify-content:center}nav a,button,select{padding:6px 8px;font-size:12px}}
+</style>
+</head>
+<body>
+<nav aria-label="Dialog examples">
+  <div><a href="#import">Import Roll</a><a href="#unloaded">Unloaded Rolls</a><a href="#delete">Delete Roll</a></div>
+  <div><label>Title bar <select><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button>Reset</button></div>
+</nav>
+<iframe title="Safelight sample archive"></iframe>
+<script>
+const frame=document.querySelector('iframe'), bar=document.querySelector('select')
+const links=[...document.querySelectorAll('nav a')]
+let revision=0
+function preview(){
+  const current=links.find(link=>link.hash===location.hash)||links[0]
+  for(const link of links){
+    if(link===current)link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  frame.src='dialog-stage-v2.html?bar='+bar.value+'&view='+(++revision)+current.hash
+}
+bar.onchange=()=>frame.contentWindow.postMessage({bar:bar.value},'*')
+frame.onload=bar.onchange
+document.querySelector('button').onclick=preview
+for(const link of links)link.onclick=()=>{if(location.hash===link.hash)preview()}
+addEventListener('hashchange',preview)
+preview()
+</script>
+</body>
+</html>
