@@ -1,14 +1,30 @@
 # Safelight design archive
 
-Open a local HTML file to try a design. The previews use the bundled Newsreader font. They do not read scans or save reports.
+Open a local HTML file to try a design. The previews use the bundled Newsreader font. They do not save reports or change your library.
 
 ## [Safelight design system](design-system.html)
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Guided review · Version 1](review-v1.html)
+
+Use **K** to keep a frame or **X** to reject it. Press **N** to add a note to the frame you just rejected. Press **Z** to undo a decision. The last decision opens the contact sheet.
+
+Use the arrow keys to browse. Press **Space** to enlarge the proof. Open the three-dot menu to [preview the white editing surround](review-v1.html#edit). The proof stays the same.
+
+![One proof with the roll title and a single row of controls](previews/review-v1.png)
+
+## [Contact sheet · Version 1](contact-sheet-v1.html)
+
+The sheet opens with a sample roll of 37 frames. Filter the sheet or use **Hide Marks** to inspect the images. Open a frame to change its mark. Use **Select** to turn several frames together. Choose **Guided Review** from the three-dot menu to continue with the same roll.
+
+![Contact sheet with hand-drawn keeper outlines and rejection marks](previews/contact-sheet-v1.png)
+
+Both studies use crops of the [bundled sample](../media/0680.webp). For a different roll, choose **Try Local Photos…** and select JPEG, PNG or WebP previews. Images and decisions stay in the tab until you reload it or replace the roll. The studies do not process negatives.
+
 ## [App icon padding · Version 1](icon-padding-v1.html)
 
-Compare the current icon with two smaller enlargers on the same tile. Switch backgrounds and try each Dock size. Option B uses 90% of the original artwork size. Option C uses 80%.
+Compare three enlargers on the same tile. Switch backgrounds and try each Dock size. The Mac app uses option B at 90% of the original artwork size. Option C uses 80%.
 
 ![Three enlargers with different spacing](previews/icon-padding-v1.png)
 
