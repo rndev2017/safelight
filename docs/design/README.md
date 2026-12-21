@@ -6,6 +6,11 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## Roll archive and review
+
+- [Unloaded Rolls](restore-v1.html) shows two sample rolls. Try Restore or the trash icon. Reload the preview to reset both rolls.
+- [Rejected frame](review-rejected-v1.html) opens the narrow Guided Review layout from version 7. Add Note and Clear Mark sit above the photo.
+
 ## [Review and import previews](review-set-v1.html) · Version 1
 
 Choose a preview at the top. Reset restores its sample data.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rejected Frame · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+  body { background:#101010; margin:0 }
+  iframe { display:block; width:min(100%,856px); height:100dvh; margin:auto; border:0 }
+  [hidden] { display:none }
+  section { background:#171717; color:#f4ebdd; padding:32px; max-width:792px; min-height:90vh; margin:auto }
+  h1 { margin:0 0 20px; font:36px Georgia,serif }
+  button { cursor:pointer; background:none; color:inherit; border:none; text-align:left; font:22px Georgia,serif }
+  svg { display:block; width:min(340px,70vw); margin-bottom:14px }
+</style>
+<section hidden><h1>All rolls</h1><button>
+  <svg viewBox="184 137 2428 1612" aria-hidden="true"><image href="../media/0680.webp" width="3436" height="2078"/></svg>
+  <span>Seattle HP5</span>
+</button></section>
+<iframe title="Seattle HP5"></iframe>
+<script>
+const preview = document.querySelector('iframe')
+const archive = document.querySelector('section')
+const crops = [[184,137,2428,1612],[795,810,650,900],[1550,170,1050,700]]
+let roll = {
+  type:'review', title:'Seattle HP5', current:0, lastRejected:0, undoStack:[],
+  frames:crops.map((crop,i) => ({i,crop,angle:0,x:1,y:1,status:i ? 'keep' : 'reject',note:''}))
+}
+window.addEventListener('message', event => {
+  if (event.source !== preview.contentWindow || event.origin !== window.origin) return
+  const data = event.data
+  if (data?.type === 'reviewReady' || data?.type === 'sheetReady') {
+    preview.contentWindow.postMessage(roll,'*')
+    preview.focus()
+  } else if (data?.type === 'loadSheet' || data?.type === 'review') {
+    roll = data
+    preview.src = data.type === 'loadSheet' ? 'contact-sheet-v8.html' : 'review-v7.html'
+  } else if (data?.type === 'archive') {
+    roll = {...data,type:'review'}
+    preview.hidden = true
+    archive.hidden = false
+    archive.querySelector('span').textContent = roll.title
+    archive.querySelector('button').focus()
+  }
+})
+archive.querySelector('button').onclick = () => {
+  archive.hidden = true
+  preview.hidden = false
+  preview.src = 'review-v7.html'
+}
+preview.src = 'review-v7.html'
+</script>
+</html>

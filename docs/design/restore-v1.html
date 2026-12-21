@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unloaded Rolls · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<link rel="stylesheet" href="dialogs-v1.css">
+<style>
+:root { color-scheme:dark; --paper:#f4ebdd; --sub:#bdb7ae; --line:#393835; --focus:#cdb491; --error:#ff6868 }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:#171717; color:var(--paper); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased }
+header, .bar, .roll, .buttons { display:flex; align-items:center; gap:12px }
+header, .bar { justify-content:space-between; flex-wrap:wrap }
+header { border-bottom:1px solid var(--line); padding:18px 3vw; font:30px SafelightNews,Georgia,serif }
+header small { color:var(--sub); font:12px Menlo,monospace; text-transform:uppercase }
+main { padding:32px 3vw }
+h1 { font:40px/1.1 SafelightNews,Georgia,serif; margin:0 }
+button { display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:0 15px; min-height:38px; line-height:1; font-family:inherit; font-size:14px; font-weight:500; color:inherit; border-radius:7px; border:1px solid #47443f; background:#242422; cursor:pointer; white-space:nowrap }
+button:hover { background:#343331 }
+button:focus-visible { outline:2px solid var(--focus); outline-offset:3px }
+button svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+button.primary { background:var(--paper); color:#171717; border-color:transparent; font-weight:600 }
+button.primary:hover { background:white }
+button.quiet { border-color:transparent; background:transparent; color:var(--sub); padding:0 10px }
+button.quiet:hover { background:#343331; color:var(--paper) }
+button.trash:hover { color:var(--error) }
+dialog.safelight-dialog#list { width:min(668px,calc(100% - 32px)); padding-bottom:14px }
+#list h2 { margin-bottom:0 }
+#list .bar { margin-bottom:20px; flex-wrap:nowrap }
+#list .bar button { margin-right:-8px }
+.roll { padding:20px 0; border-top:1px solid var(--line); gap:18px }
+.cover { display:block; width:96px; aspect-ratio:3/2; background:#171717; border-radius:4px; overflow:hidden; flex:none }
+.details { flex:1; min-width:0 }
+.details strong { display:block; font-size:16px; font-weight:550; color:var(--paper); line-height:1.35; text-wrap:pretty }
+.details span { display:block; font-size:13px; margin-top:6px; color:var(--sub) }
+.buttons { gap:6px }
+#confirm .roll { margin-top:20px; border-bottom:1px solid var(--line) }
+#confirm .actions .delete { color:var(--error); border:1px solid currentColor; font-weight:600 }
+#confirm .actions .delete:hover { background:#ff68681a }
+#cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr)); gap:32px; margin-top:32px }
+#cards .cover { width:100%; margin-bottom:14px }
+#cards .roll { display:block; padding:0; border:0 }
+#cards .bar { flex-wrap:nowrap }
+#empty { color:var(--sub) }
+#toast { position:fixed; bottom:26px; left:50%; translate:-50% 0; background:#302f2d; border:1px solid #47443f; border-radius:9px; padding:11px 18px; box-shadow:0 6px 24px #0005; white-space:nowrap }
+@media(max-width:600px) {
+  .roll { flex-wrap:wrap; gap:12px }
+  .cover { width:78px }
+  .buttons { width:100%; padding-left:90px }
+  #list h2 { font-size:31px }
+}
+</style>
+</head>
+<body>
+<header>Safelight <small>Roll archive</small></header>
+<main>
+  <div class="bar"><h1>All rolls</h1>
+    <button id="manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM2 3h20v4H2zM9 11h6"/></svg>Unloaded Rolls <span id="count"></span></button>
+  </div>
+  <div id="cards"></div>
+  <p id="empty">No rolls loaded</p>
+</main>
+<dialog id="list" class="safelight-dialog" aria-labelledby="heading">
+  <div class="bar"><h2 id="heading">Unloaded Rolls</h2>
+    <button class="quiet" id="close" aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+  </div>
+  <div id="rows"></div>
+</dialog>
+<dialog id="confirm" class="safelight-dialog" aria-labelledby="question" aria-describedby="consequence">
+  <h2 id="question">Delete this roll?</h2>
+  <div id="target"></div>
+  <div id="consequence">
+    <p>Safelight permanently deletes this roll’s proofs, marks, notes and edit history. You cannot restore the roll.</p>
+    <p>Your original scans and exported photos stay on disk.</p>
+  </div>
+  <div class="actions"><button id="cancel" autofocus>Cancel</button><button class="delete" id="remove">Delete Roll</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const $ = id => document.getElementById(id)
+const samples = [
+  {title:'Seattle Bainbridge Ferry Fomapan400+1', date:'Jun 6, 2026', frames:36, crop:'1460 940 1050 704'},
+  {title:'Seattle HP5', date:'Apr 22, 2026', frames:37, crop:'184 137 2428 1612'}
+]
+let rolls = samples.map(item => ({...item, loaded:false}))
+let pending = null, timer
+function card(roll) {
+  const item = document.createElement('article')
+  item.className = 'roll'
+  item.innerHTML = `<svg class="cover" viewBox="${roll.crop}" aria-hidden="true">
+      <image href="../media/0680.webp" width="3436" height="2078"/></svg>
+    <div class="details"><strong></strong><span></span></div>`
+  item.querySelector('strong').textContent = roll.title
+  item.querySelector('span').textContent = roll.date + ' · ' + roll.frames + ' frames'
+  return item
+}
+function refresh() {
+  const unloaded = rolls.filter(roll => !roll.loaded)
+  $('count').textContent = '(' + unloaded.length + ')'
+  $('manage').hidden = !unloaded.length
+  $('empty').hidden = rolls.length !== unloaded.length
+  $('rows').replaceChildren()
+  $('cards').replaceChildren()
+  for (const roll of rolls) {
+    const item = card(roll)
+    if (roll.loaded) {
+      const bar = document.createElement('div')
+      bar.className = 'bar'
+      const unload = document.createElement('button')
+      unload.className = 'quiet'
+      unload.textContent = 'Unload'
+      unload.onclick = () => { roll.loaded = false; refresh(); showList() }
+      bar.append(item.querySelector('.details'), unload)
+      item.append(bar)
+      $('cards').append(item)
+    } else {
+      const actions = document.createElement('div')
+      actions.className = 'buttons'
+      actions.innerHTML = `<button class="primary">Restore</button>
+        <button class="quiet trash" title="Delete Roll…" aria-label="Delete Roll…">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+        </button>`
+      const [restore, trash] = actions.children
+      restore.setAttribute('aria-label', 'Restore ' + roll.title)
+      trash.setAttribute('aria-label', 'Delete ' + roll.title + '…')
+      restore.onclick = () => { roll.loaded = true; finish('Roll restored') }
+      trash.onclick = () => {
+        pending = roll
+        $('target').replaceChildren(card(roll))
+        $('list').close()
+        $('confirm').showModal()
+        $('cancel').focus()
+      }
+      item.append(actions)
+      $('rows').append(item)
+    }
+  }
+}
+function finish(message) {
+  $('list').close()
+  refresh()
+  $('toast').textContent = message
+  $('toast').hidden = false
+  clearTimeout(timer)
+  timer = setTimeout(() => $('toast').hidden = true, 3000)
+}
+function showList() {
+  $('toast').hidden = true
+  $('list').showModal()
+}
+$('cancel').onclick = () => $('confirm').close()
+$('confirm').onclose = () => {
+  if (pending) {
+    const index = rolls.filter(roll => !roll.loaded).indexOf(pending)
+    pending = null
+    showList()
+    $('rows').querySelectorAll('.trash')[index].focus()
+  }
+}
+$('remove').onclick = () => {
+  rolls = rolls.filter(roll => roll !== pending)
+  pending = null
+  $('confirm').close()
+  finish('Roll deleted from Safelight')
+}
+$('manage').onclick = showList
+$('close').onclick = () => $('list').close()
+refresh()
+showList()
+</script>
+</body>
+</html>
