@@ -6,6 +6,15 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Guided review](review-v5.html) · Version 5 and [contact sheet](contact-sheet-v6.html) · Version 6
+
+Use ← and → to browse. Rotate with [ and ]. Press H to flip horizontally or V to flip vertically.
+Press ? to see the [shortcuts](review-v5.html#shortcuts). The same orientation keys work on a [selection](contact-sheet-v6.html) or a single frame.
+Open the [three-dot menu](contact-sheet-v6.html#menu) and use the arrow keys to move through the actions.
+
+Try marking the screenshot in [Feedback](review-v5.html#feedback). Save simulates a confirmation. The preview writes nothing to disk.
+The footer sits 22 px below the text box. Each menu icon has a 16 px inset and a 10 px gap before its label.
+
 ## [Print Sheet](print-v3.html) · Version 3
 
 Keepers always print clean. All remembers the grease marks setting.

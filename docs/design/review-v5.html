@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seattle HP5 · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+@font-face{font-family:News;src:url(../../Newsreader.ttf);font-display:swap}
+:root{color-scheme:dark;--ink:#171717;--paper:#f4ebdd;--text:#ece7df;--sub:#bdb7ae;--rule:#363433;--edge:#47443f;--panel:#222220;--accent:#cdb491;--mark:#ff593c;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:Menlo,Consolas,monospace;--pad:clamp(18px,2.6vw,48px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{background:none;color:inherit;font:inherit;border:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:500;white-space:nowrap;cursor:pointer;padding:0 12px;height:38px;border:1px solid transparent;border-radius:7px;transition:background .12s,color .12s}
+button:disabled{color:#787672;cursor:default}
+button:enabled:hover{background:#ffffff0d;color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:active:enabled{transform:translateY(1px)}
+button svg{width:18px;height:18px;flex:none}
+svg{stroke-width:1.65;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;display:block}
+svg.defs{position:absolute;height:0;width:0}
+button.icon{padding:0;width:37px;color:var(--sub)}
+button.icon svg{width:19px;height:19px}
+button.primary{color:#201e1b;background:var(--paper);font-weight:600;padding:0 18px}
+button.primary:enabled:hover{color:#171717;background:white}
+button.primary:disabled{opacity:.4}
+button.outline{border-color:var(--edge);background:#242422}
+button.quiet{color:var(--sub)}
+header,footer,.decisions,.tools,.stats,.end,.counts,.line{display:flex;align-items:center}
+header{flex:none;padding:0 var(--pad);height:74px;border-bottom:1px solid var(--rule);gap:12px}
+.spacer{flex:1}
+header h1{font:400 31px/1.1 News,Georgia,serif;letter-spacing:-.85px;padding:6px 0 0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--paper)}
+#back{padding:0 6px 0 0;gap:4px;margin-left:-4px;color:var(--sub);font-size:14px}
+#back:hover{background:transparent;color:white}
+header .rule{margin:0 6px;height:22px}
+.rule{width:1px;height:18px;background:var(--edge);flex:none}
+#sheetButton{padding:0 11px;gap:9px}
+#more{margin-right:-6px}
+#more svg{width:22px;height:22px}
+#more[aria-expanded=true]{background:#343230}
+#menu{position:absolute;top:58px;right:var(--pad);z-index:12;background:#2c2b29;border:1px solid #4a4845;border-radius:11px;box-shadow:0 14px 44px #0007;padding:5px;width:min(272px,90vw)}
+#menu button{width:100%;justify-content:flex-start;height:36px;gap:12px}
+#menu button:hover{background:#50473b}
+#menu button svg{color:var(--sub);width:17px}
+small,.eyebrow{font:11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sub)}
+#menu kbd{margin-left:auto}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:auto;display:grid;min-height:0;min-width:0;place-items:center;isolation:isolate}
+#space{position:absolute;inset:clamp(16px,3.3vh,40px) clamp(64px,7.2vw,124px);display:grid;place-items:center}
+#photo{position:absolute;padding:0;border:none;overflow:hidden;cursor:zoom-in;border-radius:0;background:none;display:block}
+#photo:active{transform:none}
+.frame{display:block;position:absolute;top:50%;left:50%;overflow:hidden;transform-origin:center}
+.frame>svg,.frame>img{width:100%;height:100%;display:block;object-fit:contain;stroke:none}
+.sample{filter:grayscale(1)}
+#stage .nav{position:absolute;color:#a6a29b;background:transparent;width:44px;height:56px;padding:0;top:calc(50% - 28px)}
+#stage .nav:hover{color:var(--paper);background:#ffffff09}
+#stage .nav svg{width:25px;height:25px;stroke-width:1.5}
+#prev{left:calc(var(--pad) - 6px)}#next{right:calc(var(--pad) - 6px)}
+#flag{color:var(--sub);display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px}
+#stage.zoom #space{inset:3px 52px}
+#stage.zoom #photo{cursor:zoom-out}
+body.zoom>header,body.zoom>footer,body.zoom #flag,body.zoom #feedback{display:none}
+#exitZoom{position:absolute;right:14px;top:12px}
+#stage.white{background:#fff}
+#stage.white #space{inset:clamp(38px,7vh,78px) 7%}
+body.white #photo{cursor:default}
+body.white #flag,body.white .nav,body.white #sheetButton,body.white #more,body.white #feedback{display:none}
+#matteText{color:var(--sub);font-size:13px}
+footer{flex:none;background:#1b1b1a;border-top:1px solid var(--rule);padding:0 var(--pad);min-height:90px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
+.stats{align-items:flex-start;flex-direction:column;gap:4px;min-width:0}
+#frameIndex{font-size:15px;font-weight:550;font-variant-numeric:tabular-nums;color:var(--paper)}
+#frameIndex span{color:var(--sub);font-weight:400}
+.counts{gap:8px;color:var(--sub);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.counts span+span:before{content:'·';padding-right:8px;color:#89847e}
+.decisions{gap:9px}
+.decisions button{height:42px;padding:0 17px;min-width:104px;font-size:14px;gap:17px}
+kbd{font:12px/1 var(--mono);color:var(--sub)}
+#skip{min-width:0;gap:9px;padding:0 12px}
+#skip svg{width:16px}
+#undo{min-width:0;padding:0 9px;color:var(--sub);gap:7px}
+#undo:disabled{color:#77736e}
+#undo svg{width:17px}
+.end{justify-content:flex-end;gap:19px}
+.tools{gap:2px}
+.tools .rule{margin:0 4px}
+#feedback{width:44px;height:44px;border-radius:50%;border-color:#4c4c4c;background:#2b2a28;padding:0;box-shadow:0 2px 9px #0003}
+#feedback svg{width:21px;height:21px}
+#feedback:hover{background:#393834}
+#tip{pointer-events:none;position:fixed;z-index:25;border:1px solid #4d4a45;background:#302f2d;color:var(--paper);font-size:12px;padding:6px 10px;border-radius:6px;box-shadow:0 4px 12px #0004}
+#notice{position:fixed;top:15px;white-space:nowrap;left:50%;transform:translateX(-50%);background:var(--paper);color:#201e1b;font-weight:500;border-radius:24px;padding:8px 16px;box-shadow:0 3px 15px #0005;z-index:11;max-width:95%;text-align:center}
+#lastNote{height:28px;font-size:12px;padding:0 8px;margin:0 -6px 0 8px;color:#47341a;text-decoration:underline;text-underline-offset:3px}
+#lastNote:hover{background:#0001}
+#archive{overflow:auto;flex:1;padding:32px var(--pad) 48px}
+h2,h3{font:400 36px/1.12 News,Georgia,serif;letter-spacing:-.8px;margin:0;color:var(--paper)}
+h3{font-size:26px}
+p{font-size:14px;color:var(--sub);line-height:1.55;margin:9px 0}
+#rollCard{display:block;height:auto;padding:0;text-align:left;border-radius:1px}
+#rollCard:hover{background:none}
+.thumbnail{display:block;position:relative;aspect-ratio:3/2;background:#101010;overflow:hidden}
+#rollCard:hover .thumbnail{outline:2px solid var(--accent);outline-offset:2px}
+#rollCard{width:min(340px,100%);margin-top:22px}
+#rollCard h3{margin-top:16px}
+dialog .line{justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:9px 0}
+dialog .line span:first-child{color:var(--sub)}
+@media(max-width:1030px){.decisions button{min-width:88px;padding:0 12px;gap:12px}#skip{padding:0 8px}#undo{font-size:0;gap:0;padding:0 8px}.end{gap:12px}.tools .icon{width:32px}.tools .rule{margin:0}.counts{gap:6px;font-size:12px}.counts span+span:before{padding-right:6px}}
+@media(max-width:860px){
+  header{height:64px;gap:6px}header h1{font-size:26px}
+  footer{min-height:0;padding:9px var(--pad) 14px;grid-template-columns:1fr auto;gap:9px}
+  .decisions{grid-row:2;grid-column:1/-1;justify-content:center}
+  .end{grid-area:1/2}
+  #feedback{width:36px;height:36px}#feedback svg{width:18px}
+  .tools .icon{width:34px}
+  .counts{font-size:11px}#frameIndex{font-size:14px}
+  #space{inset:12px 45px}
+  #stage .nav{width:32px}#prev{left:6px}#next{right:6px}
+}
+@media(max-width:580px){
+  :root{--pad:12px}
+  #back,#sheetButton{font-size:0;gap:0;padding:0 6px}
+  header .rule{margin:0 3px}
+  header h1{font-size:25px}
+  #more{width:32px}
+  .decisions{gap:4px}.decisions button{min-width:0;padding:0 12px;gap:8px}
+  #skip{padding:0 9px}.decisions kbd{display:none}
+  .tools .icon{width:29px}.tools .icon svg{width:17px}
+  .end{gap:5px}
+  .counts{white-space:normal;gap:4px;flex-wrap:wrap}.counts span+span:before{padding-right:4px}
+  #space{inset:10px 32px}
+  #stage .nav{width:25px}
+  #matteText{font-size:11px}
+}
+@media(max-height:580px) and (min-width:861px){header{height:54px}footer{min-height:64px}#space{inset:12px 54px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#sheet{width:100%;flex:1;border:none}
+#flag button{height:30px;font-size:12px;padding:0 7px;color:var(--paper);text-decoration:underline;text-underline-offset:3px}
+body:has(#notice:not([hidden])) #title{max-width:calc(50vw - 305px)}
+body:has(#notice:not([hidden])) #flag{visibility:hidden}
+@media(max-width:960px){#flag{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:1;background:#242422;padding:0 10px;border-radius:6px}
+  body:not(.zoom):has(#flag:not([hidden])) #space{top:36px}
+  #notice{top:9px}
+}
+@media(max-width:760px){body:has(#notice:not([hidden])) header>*{visibility:hidden}}
+
+</style>
+<link rel="stylesheet" href="decision-v2.css">
+<link rel="stylesheet" href="dialogs-v1.css">
+<link rel="stylesheet" href="review-controls-v1.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M3 9h5M3 9V4m.5 4.7a9 9 0 1 1 .4 7.6"/><rect x="9.5" y="9.5" width="5" height="5" rx=".7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><use href="#i-left" transform="translate(24 0) scale(-1 1)"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 2v3m0 5v4m0 5v3M8 5 2.5 18H8zM16 5l5.5 13H16z"/></symbol>
+<symbol id="i-vertical" viewBox="0 0 24 24"><use href="#i-flip" transform="rotate(90 12 12)"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 6 6v3"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M7 18H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4z"/><path stroke-width="2.5" d="M7.5 11h.01M12 11h.01M16.5 11h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></symbol>
+<symbol id="i-matte" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="M6 8h12v8H6z"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.3" cy="8.7" r="1.6"/><path d="m3 17 5-4 4 3 5-6 5 6"/></symbol>
+</defs>
+</svg>
+<header>
+  <button id="back" aria-label="All rolls"><svg><use href="#i-back"/></svg><span>All rolls</span></button>
+  <div class="rule"></div>
+  <h1 id="title">Seattle HP5</h1>
+  <div class="spacer"></div>
+  <div id="flag" hidden></div>
+  <span id="matteText" hidden>Editing surround · #FFFFFF</span>
+  <button id="sheetButton" aria-label="Contact sheet"><svg><use href="#i-grid"/></svg>Contact Sheet</button>
+  <button id="more" class="icon" aria-expanded="false" aria-label="More options" aria-controls="menu"><svg><use href="#i-more"/></svg></button>
+  <div id="menu" hidden>
+    <button id="info"><svg><use href="#i-info"/></svg>Roll Information…</button>
+    <button id="keys"><svg><use href="#i-keys"/></svg>Keyboard Shortcuts<kbd>?</kbd></button>
+  </div>
+</header>
+<main>
+  <section id="stage" aria-label="Frame viewer">
+    <div id="space"><button id="photo" aria-label="Enlarge the proof" aria-keyshortcuts="Space"></button></div>
+    <button class="nav" id="prev" aria-label="Previous frame" data-tip="Previous frame  ←"><svg><use href="#i-back"/></svg></button>
+    <button class="nav" id="next" aria-label="Next frame" data-tip="Next frame  →"><svg><use href="#i-next"/></svg></button>
+    <button id="exitZoom" class="icon" aria-label="Close loupe" hidden><svg><use href="#i-x"/></svg></button>
+
+  </section>
+  <iframe id="sheet" title="Contact sheet" hidden></iframe>
+  <section id="archive" hidden><h2>All rolls</h2><button id="rollCard"></button></section>
+</main>
+<footer>
+  <div class="stats" aria-live="polite"><div id="frameIndex"></div><div class="counts" id="counts"></div></div>
+  <div class="decisions" role="group" aria-label="Frame decision">
+    <button id="undo" aria-label="Undo decision" data-tip="Undo decision  Z" disabled><svg><use href="#i-undo"/></svg>Undo</button>
+    <button id="reject" class="outline">Reject <kbd>X</kbd></button>
+    <button id="keep" class="outline">Keep <kbd>K</kbd></button>
+    <button id="skip" class="quiet">Skip <svg><use href="#i-arrow"/></svg></button>
+  </div>
+  <div class="end">
+    <div class="tools" aria-label="Orientation" role="group">
+      <button class="icon" id="left" aria-label="Rotate left" data-tip="Rotate left  ["><svg><use href="#i-left"/></svg></button>
+      <button class="icon" id="right" aria-label="Rotate right" data-tip="Rotate right  ]"><svg><use href="#i-right"/></svg></button>
+      <div class="rule"></div>
+      <button class="icon" id="flipH" aria-label="Flip horizontally" data-tip="Flip horizontally  H" aria-keyshortcuts="H"><svg><use href="#i-flip"/></svg></button>
+      <button class="icon" id="flipV" aria-label="Flip vertically" data-tip="Flip vertically  V" aria-keyshortcuts="V"><svg><use href="#i-vertical"/></svg></button>
+    </div>
+    <button id="feedback" aria-label="New feedback" data-tip="New feedback  ⌥⌘F"><svg><use href="#i-chat"/></svg></button>
+  </div>
+</footer>
+<div id="notice" role="status" hidden><span></span><button id="lastNote" hidden>Add Note…</button></div>
+<div id="tip" role="tooltip" hidden></div>
+<dialog class="safelight-dialog" id="dialog" aria-labelledby="dialogTitle">
+  <form id="form"><h2 id="dialogTitle"></h2><div id="body"></div>
+  <div class="actions"><button type="button" id="cancel" class="quiet">Cancel</button><button type="submit" class="primary" id="submit">Save</button></div></form>
+</dialog>
+<script src="grease-v2.js"></script>
+<script src="decision-v2.js"></script>
+<script>
+const $ = id => document.getElementById(id)
+const number = i => String(i + 1).padStart(2, '0')
+const crops = [
+  [184,137,2428,1612], [795,810,650,900], [1550,170,1050,700],
+  [1460,940,1050,704], [220,750,900,600], [640,555,1780,1187]
+]
+const frame = (crop,i) => ({i,crop,angle:0,x:1,y:1,status:'new',note:''})
+let frames = crops.map(frame), current = 0, lastRejected = null, undoStack = []
+let mode = 'review', zoom = false, noticeTimer, tipTimer
+let title = 'Seattle HP5'
+function setMenu(open) {
+  $('menu').hidden = !open
+  $('more').setAttribute('aria-expanded', open)
+}
+function notify(text, i = null) {
+  clearTimeout(noticeTimer)
+  $('notice').hidden = !text
+  $('notice').firstElementChild.textContent = text
+  $('lastNote').hidden = i === null
+  $('lastNote').textContent = frames[i]?.note ? 'Edit Note…' : 'Add Note…'
+  $('lastNote').onclick = () => note(i)
+  if (text) noticeTimer = setTimeout(() => notify(''), 4400)
+}
+function showDialog(name, content, onSave) {
+  notify('')
+  setMenu(false)
+  $('dialogTitle').textContent = name
+  $('body').innerHTML = content
+  $('cancel').hidden = !onSave
+  $('submit').textContent = onSave ? 'Save' : 'Close'
+  $('form').onsubmit = e => {
+    e.preventDefault()
+    $('dialog').close()
+    if (onSave) onSave()
+  }
+  $('dialog').showModal()
+}
+$('cancel').onclick = () => $('dialog').close()
+function note(i) {
+  const f = frames[i]
+  if (f?.status !== 'reject') return
+  showDialog('Frame ' + number(i), '<label>Rejection note<textarea id="entry" autofocus placeholder="What caught your eye?"></textarea></label>', () => {
+    f.note = $('entry').value.trim()
+    render()
+    notify(f.note ? 'Saved note' : 'Note cleared')
+  })
+  $('entry').value = f.note
+}
+function fit(host, f) {
+  const [,,w,h] = f.crop
+  const turned = f.angle % 180 !== 0
+  const scale = Math.min(host.clientWidth / (turned ? h : w), host.clientHeight / (turned ? w : h))
+  const el = host.querySelector('.frame')
+  el.style.width = w*scale+'px'
+  el.style.height = h*scale+'px'
+  el.style.transform = 'translate(-50%,-50%) scale('+f.x+','+f.y+') rotate('+f.angle+'deg)'
+  if (host === $('space')) {
+    $('photo').style.width = (turned ? h : w)*scale+'px'
+    $('photo').style.height = (turned ? w : h)*scale+'px'
+  }
+}
+function picture(target, f) {
+  const span = document.createElement('span')
+  span.className = 'frame'
+  if (f.file) {
+    const image = new Image()
+    image.alt = 'Frame '+number(f.i)
+    image.src = f.url ||= URL.createObjectURL(f.file)
+    span.append(image)
+  } else {
+    span.innerHTML = '<svg class="sample" viewBox="'+f.crop.join(' ')+'" overflow="hidden"><image href="../media/0680.webp" width="3436" height="2078"/></svg>'
+  }
+  target.replaceChildren(span)
+}
+function size() {
+  if (mode === 'archive') fit($('cover'), frames[0])
+  else if (mode !== 'sheet') fit($('space'), frames[current])
+}
+function render() {
+  const edit = mode === 'edit', archive = mode === 'archive', sheet = mode === 'sheet'
+  const f = frames[current]
+  const count = status => frames.filter(a => a.status === status).length
+  document.title = (archive ? 'All rolls' : title)+' · Safelight'
+  $('title').textContent = archive ? 'Safelight' : title
+  $('back').hidden = document.querySelector('header .rule').hidden = archive
+  $('back').lastElementChild.textContent = edit ? 'Review' : 'All rolls'
+  $('back').setAttribute('aria-label', $('back').textContent)
+  document.querySelector('header').hidden = sheet
+  document.querySelector('footer').hidden = mode !== 'review'
+  $('more').hidden = archive
+  $('sheetButton').hidden = mode !== 'review'
+  $('matteText').hidden = !edit
+  $('archive').hidden = !archive
+  $('sheet').hidden = !sheet
+  $('stage').hidden = archive || sheet
+  for (const node of [document.body,$('stage')]) {
+    node.classList.toggle('zoom', zoom)
+    node.classList.toggle('white', edit)
+  }
+  $('exitZoom').hidden = !zoom
+  $('flag').hidden = mode !== 'review' || f.status === 'new'
+  if (sheet) return
+  if (archive) {
+    $('rollCard').innerHTML = '<span class="thumbnail" id="cover"></span><h3></h3><p></p>'
+    $('rollCard').querySelector('h3').textContent = title
+    $('rollCard').querySelector('p').textContent = count('new') ? count('new')+' left to review' : 'Review complete'
+    picture($('cover'), frames[0])
+  } else {
+    $('photo').setAttribute('aria-label', edit ? 'Editing surround' : zoom ? 'Close loupe' : 'Enlarge the proof')
+    $('photo').disabled = edit
+    picture($('photo'), f)
+    $('frameIndex').innerHTML = 'Frame '+number(current)+' <span>of '+frames.length+'</span>'
+    $('counts').innerHTML = '<span>'+count('keep')+' kept</span><span>'+count('reject')+' rejected</span><span>'+count('new')+' left</span>'
+    displayDecision(f.status)
+    $('undo').disabled = !undoStack.length
+    $('prev').disabled = $('next').disabled = frames.length < 2
+    if (f.status !== 'new') {
+      $('flag').innerHTML = (f.status === 'keep' ? '' : '<button id="editNote">'+(f.note ? 'Edit Note…' : 'Add Note…')+'</button>')+'<button id="clear">Clear Mark</button>'
+      $('clear').onclick = () => decide('new')
+      if ($('editNote')) $('editNote').onclick = () => note(current)
+    }
+  }
+  size()
+}
+function show(next = 'review') {
+  notify('')
+  setMenu(false)
+  zoom = false
+  mode = next
+  if (location.hash === '#edit' && next !== 'edit') location.hash = 'review'
+  render()
+}
+function move(delta) {
+  notify('')
+  current = (current+delta+frames.length)%frames.length
+  render()
+}
+function orient(direction) {
+  const f = frames[current]
+  if (direction === 'x' || direction === 'y') f[direction] *= -1
+  else f.angle = (f.angle+direction*f.x*f.y+360)%360
+  size()
+}
+function nextNew(start) {
+  for (let step=1; step<=frames.length; step++) {
+    const i = (start+step)%frames.length
+    if (frames[i].status === 'new') return i
+  }
+  return -1
+}
+function skip() {
+  const next = nextNew(current)
+  if (next < 0 || next === current) return openSheet()
+  move(next-current)
+}
+function decide(status) {
+  const f = frames[current]
+  if (!canMark(f,status)) return
+  notify('')
+  undoStack.push({i:current,status:f.status})
+  f.status = status
+  lastRejected = status === 'reject' ? current : null
+  if (status !== 'new') {
+    const next = nextNew(current)
+    if (next < 0) return openSheet(status === 'reject')
+    current = next
+  }
+  render()
+  if (status === 'reject') notify('Frame '+number(f.i)+' rejected', f.i)
+}
+function undo() {
+  const prior = undoStack.pop()
+  if (!prior) return
+  frames[prior.i].status = prior.status
+  current = prior.i
+  lastRejected = null
+  notify('')
+  render()
+}
+function release() {
+  for (const f of frames) if (f.url) URL.revokeObjectURL(f.url)
+}
+let finalReject = false
+let hosted = false
+function openSheet(rejected = false) {
+  finalReject = rejected
+  if (hosted) return parent.postMessage(sheetData(), '*')
+  show('sheet')
+  $('sheet').src = 'contact-sheet-v6.html'
+  $('sheet').focus()
+}
+function sheetData() {
+  return {
+    type:'loadSheet', frames:frames.map(({url,...f})=>f),
+    current, title, lastRejected, undoStack, finalReject
+  }
+}
+window.addEventListener('message', e => {
+  if (e.origin !== window.origin || !e.data) return
+  const sheet = $('sheet')
+  const fromParent = window !== parent && e.source === parent && e.data?.type === 'review'
+  if (!fromParent && (mode !== 'sheet' || e.source !== sheet.contentWindow)) return
+  const data = e.data
+  if (data.type === 'sheetReady') {
+    sheet.contentWindow.postMessage(sheetData(), '*')
+    sheet.focus()
+  } else if (['review','archive'].includes(data.type)) {
+    hosted = fromParent
+    release()
+    frames = data.frames
+    current = data.current
+    title = data.title
+    lastRejected = data.lastRejected
+    undoStack = data.undoStack
+    if (frames[current].status !== 'new') {
+      const next = nextNew(current)
+      if (next >= 0) current = next
+    }
+    sheet.removeAttribute('src')
+    show(data.type)
+    window.focus()
+  }
+})
+$('sheetButton').onclick = () => openSheet()
+$('back').onclick = () => show(mode === 'edit' ? 'review' : 'archive')
+$('rollCard').onclick = () => {
+  if (nextNew(current) < 0) return openSheet()
+  if (frames[current].status !== 'new') current = nextNew(current)
+  show()
+}
+$('prev').onclick = () => move(-1)
+$('next').onclick = () => move(1)
+$('keep').onclick = () => decide('keep')
+$('reject').onclick = () => decide('reject')
+$('undo').onclick = undo
+$('skip').onclick = skip
+$('left').onclick = () => orient(-90)
+$('right').onclick = () => orient(90)
+$('flipH').onclick = () => orient('x')
+$('flipV').onclick = () => orient('y')
+$('photo').onclick = $('exitZoom').onclick = () => {
+  zoom = !zoom
+  notify('')
+  render()
+}
+$('more').onclick = () => setMenu($('menu').hidden)
+document.addEventListener('click', e => {
+  if (!e.target.closest('#more')) setMenu(false)
+  hideTip()
+})
+$('keys').onclick = () => {
+  const rows = [['Keep','K'],['Reject','X'],['Note for the last rejection','N'],['Undo decision','Z'],['Browse frames','←  →'],['Rotate left or right','[  ]'],['Flip horizontally','H'],['Flip vertically','V'],['Toggle loupe','Space'],['Contact sheet','Esc']]
+  showDialog('Keyboard Shortcuts',rows.map(([name,key]) => '<div class="line"><span>'+name+'</span><kbd>'+key+'</kbd></div>').join(''))
+}
+$('info').onclick = () => {
+  showDialog('Roll Information','<label>Title<input id="rollTitle" required maxlength="70"></label><p>This preview keeps your changes until you reload the page.</p>', () => {
+    title = $('rollTitle').value.trim() || title
+    render()
+  })
+  $('rollTitle').value = title
+}
+
+function hideTip() {
+  clearTimeout(tipTimer)
+  $('tip').hidden = true
+}
+for (const button of document.querySelectorAll('[data-tip]')) {
+  button.onmouseenter = () => {
+    if (button.disabled) return
+    tipTimer = setTimeout(() => {
+      const tip = $('tip'), rect = button.getBoundingClientRect()
+      tip.textContent = button.dataset.tip
+      tip.hidden = false
+      tip.style.left = Math.max(8, Math.min(innerWidth-tip.offsetWidth-8,rect.left+(rect.width-tip.offsetWidth)/2))+'px'
+      tip.style.top = rect.top-tip.offsetHeight-8+'px'
+    }, 450)
+  }
+  button.onmouseleave = hideTip
+}
+document.addEventListener('keydown',e => {
+  if (document.querySelector('dialog[open]') || mode === 'sheet' || mode === 'archive') return
+  const key = e.key.toLowerCase()
+  if (mode === 'edit') {
+    if (key === 'escape') show()
+    return
+  }
+  if (!$('menu').hidden) {
+    if (key === 'escape') { setMenu(false); $('more').focus() }
+    return
+  }
+  if ((e.metaKey||e.ctrlKey) && e.altKey && key === 'f') {
+    e.preventDefault()
+    $('feedback').click()
+    return
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.repeat && !key.startsWith('arrow'))) return
+  const actions = {
+    arrowleft:'prev',arrowright:'next',k:'keep',x:'reject',z:'undo',
+    '[':'left',']':'right',h:'flipH',v:'flipV',' ':'photo','?':'keys',escape:zoom?'exitZoom':'sheetButton'
+  }
+  if (key === 'n') note(lastRejected ?? current)
+  if (actions[key]) {
+    e.preventDefault()
+    $(actions[key]).click()
+  }
+})
+new ResizeObserver(size).observe($('space'))
+window.addEventListener('resize',size)
+show('review')
+if (parent !== window) parent.postMessage({type:'reviewReady'}, '*')
+</script>
+<script src="review-controls-v1.js"></script>
+</body>
+</html>
