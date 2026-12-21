@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safelight · Archive · v2</title>
+<style>
+@font-face{font-family:News;src:url(../../Newsreader.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f4ebdd;--muted:#bdb7ae;--rule:#363433;--red:#ff654b}
+body{margin:0;color:var(--paper);background:#282827;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+button,textarea{font:inherit;color:inherit}button{border:0;cursor:pointer;background:transparent;border-radius:5px;padding:9px 14px;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+button:hover{background:#ffffff0d}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+[hidden]{display:none!important}
+nav,header,.row,.switch{display:flex;align-items:center;gap:12px}
+nav{max-width:1312px;margin:auto;padding:16px 26px;justify-content:space-between;flex-wrap:wrap}
+small,nav strong,figcaption{font:11px/1.5 'SF Mono',Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+nav strong{color:#e1dace}
+.switch{gap:3px;padding:3px;background:#171716;border-radius:8px}
+.switch button{color:var(--muted);font-size:13px;padding:7px 15px}
+.switch [aria-pressed=true]{background:#454441;color:white;box-shadow:0 1px 3px #0004}
+main{max-width:1260px;margin:0 auto 32px;width:calc(100% - 52px)}
+.window{position:relative;background:#171717;border:1px solid #484745;box-shadow:0 16px 44px #0003;border-radius:13px;overflow:hidden;container-type:inline-size}
+header{height:76px;border-bottom:1px solid var(--rule);padding:0 5%;display:grid;grid-template-columns:1fr auto 1fr}
+.brand{justify-self:start;font:30px/1 News,Georgia,serif;letter-spacing:-1.1px;padding:7px 0 0;gap:13px}
+.brand:hover{color:white;background:none}
+
+nav a{color:#cbc5ba;text-decoration:none;font-size:13px}nav a:hover{text-decoration:underline}
+.float{position:absolute;right:22px;bottom:21px;z-index:1}
+.feedback{padding:0;width:44px;height:44px;border-radius:50%;background:#2b2a28;color:#e6dfd5;border:1px solid #4c4946;box-shadow:0 3px 12px #0005}
+.feedback:hover,.feedback:focus-visible{background:#393734;color:white}
+.tip{display:none;position:absolute;right:52px;top:5px;background:#343230;color:var(--paper);padding:7px 10px;font-size:13px;white-space:nowrap;border-radius:5px;box-shadow:0 4px 10px #0003}
+.tip kbd{margin-left:12px;color:#ccc5ba;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.float:focus-within .tip,.float:hover .tip{display:block}
+#preview .tip{display:none}
+.stage{min-height:clamp(440px,52cqw,678px);display:grid;align-items:center;position:relative}
+p{color:var(--muted);margin:0;max-width:39ch;font-size:clamp(15px,1.52cqw,19px);line-height:1.55;text-wrap:pretty}
+h1,h2{font-family:News,Georgia,serif;font-weight:420;margin:0;letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+h1{font-size:clamp(42px,6.35cqw,83px);margin-bottom:17px}
+h2{font-size:36px}
+.primary{color:#211c19;background:var(--paper);font-weight:570;padding:13px 21px;min-height:48px;gap:12px}
+.primary:hover{background:#fff}
+.a{display:grid;grid-template-columns:53% 47%;align-items:center;padding:6% 10% 7%;position:relative}
+.a .primary{margin-top:30px}
+.hero{margin:auto;width:100%;max-width:420px;position:relative;isolation:isolate}
+.hero:before{content:'';position:absolute;inset:-22%;background:radial-gradient(ellipse at 50% 64%,#ffdd981b,transparent 63%);z-index:-1;pointer-events:none}
+.art{display:block;width:100%;height:auto}
+.icons{text-align:center;padding:5%}
+.icons h1{font-size:clamp(32px,4.4cqw,56px)}
+.icons .row{justify-content:center;align-items:baseline;gap:4cqw;margin:3cqw 0 0;flex-wrap:wrap}
+figure{margin:0;max-width:55cqw}figure svg{filter:drop-shadow(0 4px 4px #0006)}figcaption{margin-top:14px}
+dialog{border:1px solid #4c4947;border-radius:14px;padding:24px;background:#201f1e;color:var(--paper);width:min(860px,94vw);box-shadow:0 20px 90px #0009}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:30px}dialog small{font-size:10px}
+dialog .row{justify-content:space-between}
+dialog p{font-size:15px;max-width:none;margin:10px 0 16px}
+#preview{position:relative;margin:12px auto;overflow:hidden;outline:1px solid #575451;border-radius:6px}
+#preview .window{position:absolute;transform-origin:0 0;pointer-events:none}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+textarea{display:block;width:100%;resize:vertical;background:#171717;padding:12px;border-radius:6px;border:1px solid #55524e;margin:16px 0;min-height:68px}
+textarea::placeholder{color:#aaa69e}
+#files{width:min(480px,94vw)}dialog .primary{padding:8px 18px;min-height:38px}
+#notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--paper);color:#24211e;border-radius:6px;padding:12px 20px;box-shadow:0 2px 12px #0004}
+@container(max-width:690px){
+header{grid-template-columns:1fr auto;height:64px}header small{display:none}.brand{font-size:25px}
+.a{grid-template-columns:1fr;padding:5% 8% 10%}.hero{grid-row:1;width:54%;margin:0 auto 4%}
+.a h1 br{display:none}.a h1{font-size:9cqw}.a .primary{margin-top:20px}.float{bottom:14px;right:14px}
+.icons .row{align-items:center}
+}
+@media(max-width:650px){main{width:96%}nav{justify-content:center;padding:14px 0}.switch button{font-size:12px;padding:7px 9px}dialog{padding:16px}dialog small{display:none}}
+</style>
+<nav aria-label="Design studies">
+<div class="row"><strong>Safelight &nbsp; / &nbsp; v2</strong><a href="archive.html">Compare v1 ↗</a></div>
+<div class="switch">
+<button aria-pressed="true" data-view="a">Archive</button>
+<button aria-pressed="false" data-view="icons">App icon</button>
+</div>
+</nav>
+<main>
+<div class="window">
+<header>
+<button class="brand" aria-label="Safelight archive">Safelight</button>
+<small>Roll archive</small>
+</header>
+<div class="stage">
+<section class="a">
+<div><h1>Develop your<br> first roll.</h1>
+<p>Choose a folder of scanned negatives. Safelight turns each frame into a positive so you can pick your keepers.</p>
+<button class="primary import">Import Roll…</button></div>
+<div class="hero"></div>
+</section>
+<section class="icons" hidden><h1>The enlarger</h1><div class="row"></div></section>
+</div>
+<div class="float">
+<button class="feedback" aria-label="Feedback" aria-keyshortcuts="Alt+Meta+F" aria-haspopup="dialog" aria-describedby="shortcut">
+<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4z"/><path stroke-width="2.2" d="M7.5 10.6h.01M12 10.6h.01M16.5 10.6h.01"/></svg>
+</button>
+<span role="tooltip" class="tip" id="shortcut">Feedback<kbd>⌥⌘F</kbd></span>
+</div>
+</div>
+</main>
+<dialog id="files"><h2>Import Roll</h2><p>The Mac folder picker opens here in Safelight. This preview leaves your files alone.</p><form method="dialog"><button class="primary">Close</button></form></dialog>
+<dialog id="report">
+<div class="row"><h2>Feedback</h2><small>Local · feedback.json</small><button id="undo" disabled>Undo Mark</button></div>
+<p>Draw on the screenshot to point out the problem.</p>
+<div id="preview"><canvas aria-label="Draw on the Safelight window"></canvas></div>
+<textarea rows="2" placeholder="What went wrong?" aria-label="Describe the problem"></textarea>
+<div class="row"><small>Preview only · Nothing is saved</small><div><button id="cancel">Cancel</button> <button id="save" class="primary" disabled>Save</button></div></div>
+</dialog>
+<output id="notice" hidden>Preview complete. No report was saved.</output>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+function enlarger(tile=false,compact=false){
+ const colors={k:'#19191a',d:'#363538',s:'#625e59',m:'#948b7d',t:'#c2b7a6',p:'#e9ddc7',w:'#fffbea',r:'#424345',o:'#696968',a:'#98978e',y:'#d6cfbd',b:'#242425',edge:'#948165',beam:'#e9d5a7',light:'#fff5d4'};
+ let parts=[];
+ function block(c,x,y,w,h){parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+colors[c]+'"/>')}
+ if(compact){
+   block('t',11,2,2,11);block('w',11,2,1,11);block('m',8,5,4,2);
+   block('o',3,3,6,4);block('a',4,2,4,1);block('r',3,6,6,1);
+   block('p',2,7,8,1);block('s',4,8,4,1);block('w',5,9,2,1);
+   block('light',5,10,2,1);block('beam',4,11,4,1);block('light',3,12,6,1);
+   block('p',2,13,12,1);
+ }else{
+   // Column, carriage, crank and easel.
+   block('d',29,3,4,32);block('t',29,4,3,30);block('p',29,4,1,30);block('s',31,5,1,28);
+   for(let y=6;y<33;y+=3)block('k',31,y,1,1);
+   block('m',28,3,5,2);block('p',28,3,4,1);
+   block('s',21,11,12,4);block('t',22,11,9,1);block('d',22,14,11,1);
+   block('m',28,9,5,8);block('p',28,9,4,1);block('d',29,11,5,5);
+   block('k',30,12,5,3);block('t',31,11,3,5);block('t',30,12,5,3);block('p',31,11,2,1);block('s',32,13,2,2);
+   block('s',26,32,9,2);block('t',27,32,6,1);
+   block('d',5,34,31,3);block('m',5,34,30,2);block('p',5,34,29,1);block('s',7,36,3,1);block('s',31,36,3,1);
+   // Lamp housing, vents and negative carrier.
+   block('m',13,3,7,2);block('p',13,3,6,1);block('s',15,2,3,1);
+   block('r',11,5,11,2);block('o',12,5,8,2);block('a',12,5,7,1);
+   block('r',9,7,15,8);block('o',9,7,12,7);block('a',9,7,2,7);block('y',10,7,10,1);
+   block('d',23,8,1,7);block('r',11,13,10,1);block('m',9,14,14,1);
+   for(let x=12;x<20;x+=2)block('b',x,9,1,2);
+   block('d',9,15,15,2);block('k',6,16,21,2);block('m',6,16,20,1);block('p',6,16,16,1);
+   block('t',5,15,3,2);block('w',5,15,2,1);block('p',9,18,14,1);
+   // Bellows and lens.
+   block('k',11,19,11,5);
+   for(let n=0;n<3;n++){block('s',10+n,19+2*n,13-2*n,1);block('t',10+n,19+2*n,8-n,1)}
+   block('d',13,24,7,2);block('m',13,24,1,2);block('t',15,24,1,2);
+   block('p',14,26,5,1);block('w',15,26,3,1);
+   block('s',23,19,2,2);block('p',24,19,1,1);
+   // Light falls on a single sheet of paper.
+   for(let n=0;n<6;n++){
+     block('edge',14-n,27+n,5+2*n,1);
+     block('beam',15-n,27+n,3+2*n,1);
+     block('light',15-Math.floor(n*.65),27+n,3+2*Math.floor(n*.65),1)
+   }
+   block('light',8,33,17,1);block('w',10,33,13,1);
+ }
+ const size=compact?16:40;
+ const bg=tile?'<rect x=".3" y=".3" width="'+(size-.6)+'" height="'+(size-.6)+'" rx="'+size*.225+'" fill="#272421" stroke="#57524a" stroke-width=".5"/>':'';
+ return '<svg class="art" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="Pixel art enlarger with a graphite housing and warm white light on photographic paper">'+bg+'<g shape-rendering="crispEdges">'+parts.join('')+'</g></svg>';
+}
+$('.hero').innerHTML=enlarger();
+$('.icons .row').innerHTML=[256,128,64,32,16].map(n=>'<figure style="width:'+n+'px">'+enlarger(true,n<48)+'<figcaption>'+n+'</figcaption></figure>').join('');
+let archive='a';
+function select(name){
+ if(name!=='icons')archive=name;
+ $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
+ $$('.stage>section').forEach(el=>el.hidden=!el.classList.contains(name));
+}
+$$('[data-view]').forEach(b=>b.onclick=()=>select(b.dataset.view));
+$('.brand').onclick=()=>select(archive);
+$$('.import').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg width="19" height="17" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1.5 4Q1.5 2 3 2H8L10 5H17Q18.5 5 18.5 7V15Q18.5 16 17 16H3Q1.5 16 1.5 14Z"/></svg>');b.onclick=()=>$('#files').showModal()});
+const dlg=$('#report'),box=$('#preview'),canvas=$('canvas'),pen=canvas.getContext('2d'),note=$('textarea');
+let marks=[],drawing=false;
+function fit(){
+ const w=canvas.width,h=canvas.height,scale=Math.min((dlg.clientWidth-52)/w,innerHeight*.47/h,1);
+ box.style.width=w*scale+'px';box.style.height=h*scale+'px';
+ box.firstElementChild.style.transform='scale('+scale+')';
+}
+function repaint(){
+ pen.clearRect(0,0,canvas.width,canvas.height);
+ pen.lineCap=pen.lineJoin='round';pen.strokeStyle='#ff593c';pen.lineWidth=4;
+ for(const path of marks){pen.beginPath();pen.moveTo(...path[0]);for(const p of path)pen.lineTo(...p);pen.stroke()}
+ $('#undo').disabled=!marks.length;$('#save').disabled=!marks.length&&!note.value.trim();
+}
+document.addEventListener('keydown', e=>{
+ if((e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code==='KeyF'){
+  e.preventDefault();
+  if(!e.repeat && !dlg.open) $('.feedback').click();
+ }
+});
+$('.feedback').onclick=()=>{
+ const original=$('main .window'),copy=original.cloneNode(true);
+ copy.inert=true;
+ copy.querySelector('.tip').remove();
+ if($('#files').open){
+   const modal=$('#files').cloneNode(true);
+   modal.removeAttribute('id');
+   modal.style.cssText='position:absolute;inset:0;margin:auto;width:min(480px,90%);box-shadow:0 0 0 100vmax #000a;z-index:2';
+   copy.appendChild(modal);
+ }
+canvas.width=original.offsetWidth;canvas.height=original.offsetHeight;
+ copy.style.width=canvas.width+'px';copy.style.height=canvas.height+'px';
+ box.prepend(copy);marks=[];note.value='';dlg.showModal();fit();repaint();note.focus();
+};
+window.addEventListener('resize',()=>{if(dlg.open)fit()});
+const point=e=>[e.offsetX*canvas.width/canvas.clientWidth,e.offsetY*canvas.height/canvas.clientHeight];
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drawing=true;marks.push([point(e)]);repaint()};
+canvas.onpointermove=e=>{if(drawing){marks.at(-1).push(point(e));repaint()}};
+canvas.onlostpointercapture=()=>drawing=false;
+$('#undo').onclick=()=>{marks.pop();repaint()};
+note.oninput=repaint;
+$('#cancel').onclick=()=>dlg.close();
+dlg.onclose=()=>{box.querySelector('.window')?.remove();$('.feedback').blur()};
+$('#save').onclick=()=>{dlg.close();$('#notice').hidden=false;setTimeout(()=>$('#notice').hidden=true,2800)};
+</script>
+</html>
