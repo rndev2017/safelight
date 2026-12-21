@@ -55,7 +55,7 @@ with TemporaryDirectory() as temp:
             w.grab().save("/tmp/" + s + ".png")
 
     index = Path(temp) / "feedback.json"
-    from PyQt6.QtWidgets import QLabel
+    from PyQt6.QtWidgets import QLabel, QPlainTextEdit
 
     def annotate():
         dialog = app.activeModalWidget()
@@ -113,7 +113,7 @@ with TemporaryDirectory() as temp:
         "Leica M6",
         "",
     )
-    assert not example.process.is_choice_enabled(2)
+    assert len(example.process._segments()) == 2
     example.process.setCurrentIndex(1)
     assert example.fields["film"].findText("Ilford HP5 Plus") >= 0 and example.fields["film"].findText("Kodak Ektar 100") == -1
     example.process.setCurrentIndex(0)
@@ -147,6 +147,9 @@ with TemporaryDirectory() as temp:
     wait()
     assert progress == [0, 1, 2, 3]
     assert w.r["lens"] == "Custom lens"
+    w.sheet()
+    w.page.findChild(QPushButton, "guided").click()
+    assert w.mode == "Review" and w.i == 0
     shot("review")
     QTimer.singleShot(0, annotate)
     w.feedback.click()
@@ -172,6 +175,46 @@ with TemporaryDirectory() as temp:
         wait()
     assert [v["status"] for v in w.rows] == ["keep", "reject", "keep"]
     shot("sheet")
+    assert not w.page.findChild(QPushButton, "resume")
+    assert not w.page.findChild(QPushButton, "guided")
+    for i, expected in enumerate(("reject", "keep")):
+        tile = w.sheet_area.tiles[i]
+        assert tile.photo.width() > 150
+        assert [b.objectName() for b in tile.actions][-3:] == [expected, "clear", "edit"]
+    w.open_frame(1)
+    before = len(w.undo)
+    w.decide("reject")
+    assert len(w.undo) == before
+    w.decide("")
+    w.decide("reject")
+    assert w.mode == "Loupe" and w.i == 2 and w.recent == 1
+    w.sheet()
+    w.decide("", 1)
+    w.page.findChild(QPushButton, "resume").click()
+    assert w.mode == "Review" and w.i == 1
+    assert [f["status"] for f in w.rows] == ["keep", "", "keep"]
+    w.sheet()
+    w.filter_by("Unreviewed")
+    assert not w.page.findChild(QPushButton, "marks")
+    w.open_frame(1)
+    w.decide("reject")
+    assert not w.visible and w.mode == "Contact sheet" and w.recent == 1
+    assert not w.page.findChild(QPushButton, "marks")
+
+    def write_note():
+        dialog = app.activeModalWidget()
+        for char in "X K Z blurred":
+            QTest.keyClick(dialog.findChild(QPlainTextEdit), char)
+        dialog.accept()
+
+    QTimer.singleShot(0, write_note)
+    QTest.keyClick(w, Qt.Key.Key_N)
+    assert [f["note"] for f in w.rows] == ["", "X K Z blurred", ""]
+    QTest.keyClick(w, Qt.Key.Key_Z)
+    assert w.visible == [1] and not w.rows[1]["status"]
+    w.decide("reject", 1)
+    w.filter_by("All")
+
     w.filter_by("Keepers")
     assert w.visible == [0, 2]
     w.filter_by("Rejected")
@@ -185,6 +228,24 @@ with TemporaryDirectory() as temp:
     assert len(w.rows[1]["history"]) == 2
     assert pdf(w.r, [0, 1, 2], True).startswith(b"%PDF")
     assert pdf(w.r, [0, 2], False).startswith(b"%PDF")
+    from safelight_print_ui import PrintDialog
+
+    def inspect_print():
+        dialog = app.activeModalWidget()
+        assert isinstance(dialog, PrintDialog)
+        dialog.marks.click()
+        assert dialog.job.marks and dialog.job.count == 3
+        dialog.frames.setCurrentIndex(1)
+        assert dialog.marks.isHidden() and not dialog.job.marks
+        assert dialog.job.indices == [0, 2]
+        dialog.sizes.setCurrentIndex(dialog.sizes.findData("letter"))
+        dialog.frames.setCurrentIndex(0)
+        assert dialog.job.marks and dialog.job.paper.width == 215.9
+        dialog.reject()
+
+    QTimer.singleShot(0, inspect_print)
+    w.export()
+    wait()
     w.edit(0, [0, 2])
     wait()
     shot("editor")
@@ -214,12 +275,12 @@ with TemporaryDirectory() as temp:
 
     def confirm_unload():
         dialog = app.activeModalWidget()
-        for b in dialog.buttons():
-            if dialog.buttonRole(b) == QMessageBox.ButtonRole.AcceptRole:
-                b.click()
-                return
-        raise AssertionError("Missing Unload action")
+        assert dialog.windowTitle() == "Unload this roll?"
+        dialog.findChild(QPushButton, "done").click()
 
+    QTimer.singleShot(0, lambda: QTest.keyClick(app.activeModalWidget(), Qt.Key.Key_Return))
+    next(b for b in w.page.findChildren(QPushButton) if b.text() == "Unload…").click()
+    assert w.page.findChild(QPushButton, "tile") and saved == roll_files()
     QTimer.singleShot(0, confirm_unload)
     next(b for b in w.page.findChildren(QPushButton) if b.text() == "Unload…").click()
     wait()
@@ -240,7 +301,30 @@ with TemporaryDirectory() as temp:
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
     assert w.r["key"] == key and len(w.rows[0]["history"]) == 3
+    assert w.rows[1]["note"] == "X K Z blurred"
     assert original == digest()
-    print(
-        "PASS · feedback history, markup, import progress, unload, restore, K/X, batch rotation, PDF, density, proof toggle, JPEG, archive reload, source preservation"
-    )
+    from safelight_archive import scan_subfolders
+
+    w.archive()
+    w.proof_progress = original_progress
+    batch = Path(temp) / "batch"
+    for name in ("first", "second", "third"):
+        target = batch / name
+        target.mkdir(parents=True)
+        (target / "1.tif").write_bytes((folder / "1.tif").read_bytes())
+    folders = scan_subfolders(batch)
+    assert len(folders) == 3
+    dialog = RollDialog(w, next(iter(folders)), {}, batch=folders)
+    items = dialog.pending_rolls()
+    dialog.deleteLater()
+    w.enqueue(items[:2])
+    assert w.busy
+    buttons = [b for b in w.page.findChildren(QPushButton) if "Import" in b.text()]
+    assert len(buttons) == 2 and all(b.isEnabled() for b in buttons)
+    w.enqueue(items[2:])
+    assert len(w.imports) == 3
+    wait()
+    assert w.mode == "Archive" and not w.imports
+    assert len(list((Path(temp) / "rolls").glob("*/roll.json"))) == 4
+    assert original == digest()
+    print("PASS · feedback, queued imports, unload and restore, review marks, notes, print preview, PDFs, JPEG and source preservation")

@@ -58,7 +58,7 @@ echo "2/5   Copying Safelight source"
 mkdir -p "$build/source"
 tar --exclude='__pycache__' --exclude='negpy_core/target' -cf - \
   negpy negpy_core pyproject.toml uv.lock VERSION README.md LICENSE NOTICE.md media gear icc crosstalk docs \
-  safelight_desktop.py safelight_archive.py safelight_import.py safelight_engine.py safelight_feedback.py safelight_view.py check_engine.py check_desktop.py Newsreader.ttf Newsreader-OFL.txt \
+  safelight_desktop.py safelight_review.py safelight_marks.py safelight_print.py safelight_print_ui.py safelight_archive.py safelight_import.py safelight_engine.py safelight_feedback.py safelight_view.py check_engine.py check_desktop.py Newsreader.ttf Newsreader-OFL.txt \
   | tar -xf - -C "$build/source"
 cd "$build/source"
 echo "3/5   Building NegPy with Python 3.13 and Rust. This may take several minutes."

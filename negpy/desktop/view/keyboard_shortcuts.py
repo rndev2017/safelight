@@ -21,6 +21,7 @@ from negpy.desktop.view.widgets.granular_settings_dialog import open_paste_dialo
 from negpy.desktop.view.widgets.rgb_triplet_dialog import open_triplet_dialog
 from negpy.desktop.view.shortcut_registry import (
     REGISTRY,
+    SAFELIGHT_ACTIONS,
     key_for,
     tooltip_with_shortcut,
     load_bindings,
@@ -36,6 +37,17 @@ from negpy.desktop.view.sidecar_action import load_edit_from_sidecar
 from negpy.desktop.view.file_actions import move_selected_to_trash, show_current_in_folder
 from negpy.desktop.view.slider_targets import slider_widget_map
 from negpy.desktop.view.widgets.collapsible import hidden_by_gating
+
+
+def safelight_shortcut(event: QKeyEvent) -> str | None:
+    if event.isAutoRepeat() and event.key() not in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Down, Qt.Key.Key_Up):
+        return None
+    sequence = QKeySequence(event.keyCombination())
+    if event.text() == "?" and key_for("safelight_keys") == "?":
+        return "keys"
+    return next(
+        (name.removeprefix("safelight_") for name in SAFELIGHT_ACTIONS if key_for(name) and QKeySequence(key_for(name)) == sequence), None
+    )
 
 
 def bind_safelight_actions(actions: dict) -> None:

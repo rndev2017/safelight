@@ -16,6 +16,11 @@ Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 *   **Markierung zurücknehmen** entfernt die letzte Markierung.
 *   **Speichern** legt den Bericht in `feedback.json` und das Bildschirmfoto im Ordner `feedback` ab. Beides bleibt in `~/Library/Application Support/Safelight`.
 *   **Abbrechen** verwirft den Bericht und das Bildschirmfoto.
+*   **Unterordner importieren…** erstellt pro Ordner mit Scans eine Rolle. Prüfe jede Rolle. **Aus Stapel entfernen** lässt den Ordner auf der Festplatte. Füge während der Verarbeitung weitere Ordner hinzu.
+*   **Sichtung starten** öffnet das erste ungesichtete Bild. **Sichtung fortsetzen** behält die Markierungen. Drücke K zum Behalten und X zum Verwerfen. Mit N ergänzt du eine private Notiz zum letzten verworfenen Bild. Z macht die Entscheidung rückgängig.
+*   **Kontaktbogen** filtert nach Entscheidung. Öffne ein Bild mit der Leertaste. Blättere mit den Pfeiltasten. Ändere die Entscheidung oder entferne die Markierung mit dem Radierer. **Markierungen ausblenden** verbirgt die Striche. Mit **Auswählen** drehst du mehrere Bilder zusammen.
+*   **Favoriten bearbeiten** öffnet die behaltenen Bilder. Der Pfeil unter einem Bild öffnet es einzeln.
+*   **Kontaktbogen drucken…** im Dreipunktmenü zeigt die Proben auf dunklem Papier. Bei allen Bildern sind Fettstiftmarkierungen optional. Favoriten behalten ihre Nummern und bleiben unmarkiert. Wähle in beiden Dialogen dasselbe Papierformat. Prüfe jede Seite vor dem Drucken oder Speichern als PDF.
 
 <!-- panel:library src:97062c46 -->
 ### Bibliothek

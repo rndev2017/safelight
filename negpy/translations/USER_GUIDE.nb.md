@@ -16,6 +16,11 @@ Arkivet i Safelight inneholder rullene dine med skannede negativer.
 *   **Angre markering** fjerner den siste markeringen.
 *   **Lagre** legger rapporten i `feedback.json` og skjermbildet i mappen `feedback`. Begge ligger i `~/Library/Application Support/Safelight`.
 *   **Avbryt** forkaster rapporten og skjermbildet.
+*   **Importer undermapper…** lager én rull per mappe med skanninger. Kontroller hver rull. **Fjern fra gruppen** lar mappen ligge på disken. Legg til flere mapper mens prøvebildene blir klare.
+*   **Start gjennomgang** åpner det første bildet uten merke. **Fortsett gjennomgang** beholder merkene. Trykk K for å beholde eller X for å forkaste. N legger et privat notat til det siste forkastede bildet. Z angrer valget.
+*   **Kontaktark** filtrerer etter valg. Åpne et bilde med mellomrom. Bla med piltastene. Endre valget eller fjern merket med viskelæret. **Skjul merker** skjuler strekene. Bruk **Velg** for å rotere flere bilder samtidig.
+*   **Rediger favoritter** åpner bildene du har beholdt. Pilen under miniatyren åpner ett bilde.
+*   **Skriv ut kontaktark…** i menyen med tre prikker viser prøvene på mørkt papir. Fettstiftmerker er valgfrie for hele rullen. Favoritter beholder numrene og skrives ut uten merker. Velg samme papirstørrelse i begge dialogene. Kontroller sidene før utskrift eller lagring som PDF.
 
 <!-- panel:library src:97062c46 -->
 ### Bibliotek

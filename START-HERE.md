@@ -12,12 +12,14 @@ Open the extracted folder and double-click **Install.command**. This developer b
 ## First roll
 
 - Use a copy of a small folder of consecutive negative scans, ideally 3–6 CR3 or TIFF files from one film stock. Exclude positives, unrelated images, and existing exports. Originals remain linked at their current path. Existing NegPy edits are not imported.
-- Choose **Import Roll…** and check the title and date. Choose **Color** or **B&W**. Safelight does not process slides.
-- Search for the film stock, camera and lens. You can enter a name that is missing from the list.
-- Turn off **Detect frame edges automatically** to keep the full scan. Click **Prepare Proofs**. The archive shows the first proof and counts the completed proofs.
-- Click **Unload…** on a roll to hide it. Safelight records its ID in `unloaded.json` and leaves all files in place. Choose **Restore** in the archive to bring it back with its edits. Importing the folder again creates a separate roll.
-- Review with K or X. Press N after X for a note, Z to undo, and [ or ] to rotate. Use the contact sheet at any time. Checkboxes select a batch for orientation changes. The light outline marks the active frame for review and single-image export.
-- Choose **Edit keepers**. Adjustments render after slider release. Density and contrast are relative control values, not calibrated stops. Use Show proof and History & compare before saving a full-size JPEG. Export also makes marked or clean US Letter PDF sheets.
+- Choose **Import Roll…** for one folder or **Import Subfolders…** for a group of rolls. Check the title and date. Select Color or B&W for each roll.
+- Search for a film stock, camera or lens. Type a name if it is missing. **Remove from Batch** skips a folder without changing its files.
+- Turn off **Detect frame edges automatically** to keep the full scan. Click **Prepare Proofs**. You can add folders while Safelight prepares the rolls in order.
+- Click **Unload…** to hide a roll. Safelight keeps all files in place. Click **Undo** immediately or **Restore** later to bring it back. A new import creates a separate roll.
+- Use **Start Guided Review** or **Continue Guided Review** to review undecided frames. Press K to keep or X to reject. Press N after X to add a private note. Press Z to undo the last decision.
+- Open **Contact Sheet** to filter the roll. Hover over a marked frame to change its decision, clear the mark or edit that frame. Press Space to inspect it. Press [ or ] to rotate. Use **Select** to turn several frames together.
+- Open **Print Sheet…** in the three-dot menu. All can include grease marks. Keepers always prints clean and preserves the frame numbers. The preview uses 35 mm film strips on dark paper. Choose the same paper size in Safelight and the print dialog. Check each page, then print or save a PDF. With no printer, Safelight opens a PDF save dialog.
+- Choose **Edit Keepers**. Release a slider to see the adjustment. Density and contrast use relative values. Check **Show proof** and **History & compare** before saving a full-size JPEG.
 - Metadata, decisions, history and cached proofs are in `~/Library/Application Support/Safelight/rolls`. Keep the scans in place to edit and export. Back up both. Removing the launcher leaves this data alone.
 
 ## Report a problem

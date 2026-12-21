@@ -188,6 +188,20 @@ Actions with no default key are not listed; every one of them can still be bound
 ## Safelight
 | Key | Action |
 |-----|--------|
+| `K` | Keep |
+| `X` | Reject |
+| `Z` | Undo |
+| `N` | Rejection note |
+| `Left` | Previous frame |
+| `Right` | Next frame |
+| `[` | Rotate left |
+| `]` | Rotate right |
+| `Space` | Loupe |
+| `Ctrl + A` | Select All |
+| `?` | Keyboard Shortcuts |
+| `Esc` | Back |
+| `Up` | Previous row |
+| `Down` | Next row |
 | `Ctrl + Alt + F` | Report a problem with a screenshot of this window. |
 <!-- shortcuts:end -->
 

@@ -53,3 +53,26 @@ def test_failed_restore_keeps_previous_index(tmp_path, monkeypatch):
         set_unloaded(tmp_path, "a", False)
     assert unloaded_keys(tmp_path) == {"a"}
     assert list(tmp_path.iterdir()) == [tmp_path / "unloaded.json"]
+
+
+def test_choose_roll_folders_skips_exports_and_nested_results(tmp_path):
+    from safelight_archive import files_at, scan_subfolders
+
+    for relative in (
+        "cover.tif",
+        "A/2.tif",
+        "A/10.tif",
+        "A/2_IR.tif",
+        "A/.hidden.tif",
+        "A/results/out.jpg",
+        "B/roll/2.dng",
+        "C/note.txt",
+        ".hidden/1.tif",
+        "Exports/1.jpg",
+    ):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    assert scan_subfolders(tmp_path) == {tmp_path / "A": 2, tmp_path / "B" / "roll": 1}
+    assert [p.name for p in files_at(tmp_path / "A")] == ["2.tif", "10.tif"]
+    assert [p.name for p in files_at(tmp_path)] == ["cover.tif"]

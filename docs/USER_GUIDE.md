@@ -10,7 +10,7 @@ For the math behind each step, read [PIPELINE.md](PIPELINE.md).
 
 The Safelight archive holds your rolls of scanned negatives.
 
-*   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W. Slide is unavailable.
+*   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W.
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
 *   **Prepare Proofs** starts the import. The archive card shows the first proof and counts completed proofs.
 *   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
@@ -20,6 +20,11 @@ The Safelight archive holds your rolls of scanned negatives.
 *   **Undo Mark** removes the last mark from the screenshot.
 *   **Save** stores the report in `feedback.json` and the marked screenshot in the `feedback` folder. Both stay in `~/Library/Application Support/Safelight`.
 *   **Cancel** discards the report and screenshot.
+*   **Import Subfolders…** creates one roll per folder with scans. Check each roll. **Remove from Batch** leaves the folder on disk. Add more folders during proofing.
+*   **Start Guided Review** opens the first unreviewed frame. **Continue Guided Review** resumes without changing marks. Press K to keep or X to reject. Press N to add a private note to the last rejection. Press Z to undo a decision.
+*   **Contact Sheet** filters the roll by decision. Open a frame with Space. Use the arrows to browse. Change the decision or clear the mark with the eraser. **Hide Marks** hides the pencil strokes. Use **Select** to turn several frames together.
+*   **Edit Keepers** opens the kept frames. To edit one frame, use the arrow below its thumbnail.
+*   **Print Sheet…** in the three-dot menu shows the proofs on dark paper. **All** offers optional grease marks. **Keepers** prints clean and keeps the frame numbers. Choose the same paper size in both dialogs. Check each page before printing or saving a PDF.
 
 ## 1. The Big Picture
 

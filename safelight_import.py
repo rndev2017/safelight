@@ -5,7 +5,7 @@ from datetime import datetime
 
 import qtawesome as qta
 
-from PyQt6.QtCore import Qt, QRectF, QSize, QDate
+from PyQt6.QtCore import Qt, QRectF, QSize, QDate, QSignalBlocker
 from PyQt6.QtGui import QFont, QPainter, QPen, QColor, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QCalendarWidget,
@@ -16,6 +16,11 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QStyledItemDelegate,
+    QStyle,
+    QWidget,
     QSizePolicy,
     QVBoxLayout,
 )
@@ -27,12 +32,12 @@ from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 from negpy.features.metadata.gear_models import FilmColorType
 from negpy.kernel.system.i18n import tr
 from negpy.services.assets.gear import GearProfiles
+from safelight_archive import PendingRoll
 from safelight_view import ART, PAPER, SECONDARY, paper_button
 
 NEGATIVES = (FilmColorType.COLOR_NEGATIVE, FilmColorType.BW_NEGATIVE)
 MENU_STYLE = f"""
-    QAbstractItemView {{color:{PAPER};background:#31302e;selection-background-color:#50473b;selection-color:{PAPER};outline:none}}
-    QAbstractItemView::item {{min-height:30px;padding:2px 8px}}
+    QAbstractItemView {{font-size:{THEME.font_size_header}px;color:{PAPER};background:#31302e;selection-background-color:#50473b;selection-color:{PAPER};outline:none;border:1px solid #44413e}}
 """
 
 
@@ -40,14 +45,19 @@ def compact(name):
     return re.sub(r"[\W_]+", "", name.casefold())
 
 
-def folder_info(name, library):
-    """Only remove complete, recognized parts from the suggested title."""
+def gear_index(library):
     cameras = {compact(c.resolved_display_name): c.resolved_display_name for c in library.cameras}
     films = {}
     for stock in library.film_stocks:
         for alias in (stock.resolved_display_name, stock.stock_name, stock.id.removeprefix("film-")):
             if alias:
                 films[compact(alias)] = stock
+    return cameras, films
+
+
+def folder_info(name, library, *, index=None):
+    """Only remove complete, recognized parts from the suggested title."""
+    cameras, films = index or gear_index(library)
     fields = dict(camera="", film="", lens="", notes="", date="", bw=False)
     title = []
     for part in name.split("_"):
@@ -84,32 +94,26 @@ class FilmChoice(SegmentedChoice):
     """Use the shared choice interactions with Safelight film samples."""
 
     def __init__(self):
-        super().__init__((("", tr("Color")), ("", tr("B&W")), ("", tr("Slide"))), tr("Choose the type of negative."))
+        super().__init__((("", tr("Color")), ("", tr("B&W"))), tr("Choose the type of negative."))
         self.setFixedHeight(48)
-        self.set_choice_enabled(2, False)
-        self.set_choice_tooltip(2, tr("Safelight cannot process slides yet."))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def _segments(self):
         gap = THEME.space_lg
-        width = (self.width() - gap * 2) / 3
+        width = (self.width() - gap) / 2
         return [
             QRectF(round(i * (width + gap)), 0, round((i + 1) * (width + gap)) - round(i * (width + gap)) - gap, self.height())
-            for i in range(3)
+            for i in range(2)
         ]
 
     @staticmethod
     def sample(p, i, x, y):
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#d7d1c4" if i == 2 else "#101010"))
+        p.setBrush(QColor("#101010"))
         p.drawRoundedRect(QRectF(x, y, 30, 22), 3, 3)
-        if i == 2:
-            for offset, height, color in ((4, 6, "#98baca"), (10, 4, "#58695d"), (14, 4, "#283638")):
-                p.fillRect(x + 4, y + offset, 22, height, QColor(color))
-        else:
-            colors = ("#e6ae62", "#995339", "#4e322c") if i == 0 else ("#b4b4b4", "#606060", "#383838")
-            for j, color in enumerate(colors):
-                p.fillRect(x + 3 + 8 * j, y + 3, 8, 16, QColor(color))
+        colors = ("#e6ae62", "#995339", "#4e322c") if i == 0 else ("#b4b4b4", "#606060", "#383838")
+        for j, color in enumerate(colors):
+            p.fillRect(x + 3 + 8 * j, y + 3, 8, 16, QColor(color))
 
     def paintEvent(self, event):
         with QPainter(self) as p:
@@ -191,6 +195,24 @@ def calendar_for(field):
     calendar.activated.connect(choose)
 
 
+class SuggestionRow(QStyledItemDelegate):
+    """The editable combo and its separate completion popup share one row geometry."""
+
+    def sizeHint(self, option, index):
+        return QSize(option.fontMetrics.horizontalAdvance(index.data()) + 24, 34)
+
+    def paint(self, painter, option, index):
+        active = option.state & (QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_MouseOver)
+        painter.save()
+        painter.fillRect(option.rect, QColor("#50473b" if active else "#31302e"))
+        painter.setPen(QColor(PAPER))
+        painter.setFont(option.font)
+        rect = option.rect.adjusted(12, 0, -12, 0)
+        value = option.fontMetrics.elidedText(index.data(), Qt.TextElideMode.ElideRight, rect.width())
+        painter.drawText(rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, value)
+        painter.restore()
+
+
 def gear_field():
     box = QComboBox()
     box.setEditable(True)
@@ -204,7 +226,13 @@ def gear_field():
     """)
     box.completer().setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
     # The completion popup is a separate window and does not inherit the dialog style.
-    box.completer().popup().setStyleSheet(MENU_STYLE)
+    box.views = (box.view(), box.completer().popup())
+    for view in box.views:
+        view.delegate = SuggestionRow(view)
+        view.setItemDelegate(view.delegate)
+        view.setStyleSheet(MENU_STYLE)
+        view.setMouseTracking(True)
+        view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     box.completer().setFilterMode(Qt.MatchFlag.MatchContains)
     box.completer().setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
     box.setMaxVisibleItems(8)
@@ -213,9 +241,12 @@ def gear_field():
 
 
 class RollDialog(QDialog):
-    def __init__(self, parent, path, roll):
+    def __init__(self, parent, path, roll, *, batch=None):
         super().__init__(parent)
-        self.setFixedWidth(590)
+        self.sources = dict(batch or {})
+        self.drafts = {}
+        self.folder = path
+        self.setFixedWidth(854 if len(self.sources) > 1 else 590)
         self.setStyleSheet(f"""
             QDialog, QLabel {{background:#1e1e1d;color:{PAPER}}}
             QLabel {{font-size:{THEME.font_size_base}px;font-weight:500;color:#ddd8d0}}
@@ -227,22 +258,35 @@ class RollDialog(QDialog):
         """)
         self.setWindowTitle(tr("Import Roll") if path else tr("Roll Information"))
         self.library = GearProfiles.load_library()
-        data = folder_info(path.name, self.library) if path else roll
+        self.index = gear_index(self.library)
+        self.slides = {
+            compact(s.resolved_display_name)
+            for s in self.library.film_stocks
+            if s.color_type in (FilmColorType.COLOR_SLIDE, FilmColorType.BW_SLIDE)
+        }
+        data = folder_info(path.name, self.library, index=self.index) if path else roll
         self.fallback = path.name if path else roll["title"]
         self.mode = int(data["bw"])
         self.stocks = ["", ""]
         self.stocks[self.mode] = data["film"]
-        body = QVBoxLayout(self)
+        columns = QHBoxLayout(self)
+        columns.setSpacing(0)
+        columns.setContentsMargins(0, 0, 0, 0)
+        if len(self.sources) > 1:
+            self.build_sidebar()
+            columns.addWidget(self.sidebar)
+        body = QVBoxLayout()
+        columns.addLayout(body, 1)
         body.setContentsMargins(31, 27, 31, 23)
         body.setSpacing(0)
-        title = QLabel(tr("Import a roll") if path else tr("Roll information"))
+        self.heading = title = QLabel(tr("Import a roll") if path else tr("Roll information"))
         title.setObjectName("title")
         title.setIndent(0)
         title.setFixedHeight(44)
         body.addWidget(title)
         body.addSpacing(4)
         if path:
-            source = QLabel()
+            self.source = source = QLabel()
             source.setTextFormat(Qt.TextFormat.PlainText)
             source.setText(source.fontMetrics().elidedText(path.name, Qt.TextElideMode.ElideMiddle, 510))
             source.setToolTip(path.name)
@@ -323,6 +367,7 @@ class RollDialog(QDialog):
         body.addWidget(rule)
         body.addSpacing(16)
         footer = QHBoxLayout()
+        footer.setSpacing(10)
         body.addLayout(footer)
         footer.addStretch()
         cancel = templates.labeled_action("", tr("Cancel"), tr("Cancel"))
@@ -343,15 +388,129 @@ class RollDialog(QDialog):
         self.submit.setStyleSheet(
             self.submit.styleSheet() + "QPushButton {padding:0 15px;border-radius:7px} QPushButton:focus {border:1px solid #ddcbb0}"
         )
+        if len(self.sources) > 1:
+            self.load_list()
+            self.check_stock()
+            self.fields["title"].textChanged.connect(self.refresh_item)
+            self.fields["film"].currentTextChanged.connect(self.refresh_item)
+            self.process.currentChanged.connect(self.refresh_item)
+            self.rolls.currentRowChanged.connect(self.select_item)
+        self.setFixedHeight(self.sizeHint().height())
         self.submit.setFocus()
+
+    def build_sidebar(self):
+        self.sidebar = QWidget()
+        self.sidebar.setFixedWidth(264)
+        self.sidebar.setObjectName("batch")
+        self.sidebar.setStyleSheet(f"""
+            QWidget#batch {{background:#191918;border-right:1px solid #44413e}}
+            QLabel {{background:transparent;padding:8px 12px;font-weight:600}}
+            QListWidget {{background:transparent;border:none;outline:none;color:{PAPER}}}
+            QListWidget::item {{padding:10px 12px;border:1px solid transparent;border-radius:7px;margin:2px 0}}
+            QListWidget::item:hover {{background:#262625}}
+            QListWidget::item:selected {{background:#3a342c;border-color:#cdb491;color:{PAPER}}}
+            QPushButton {{background:transparent;border:none;padding:0 12px;color:{PAPER}}}
+            QPushButton:hover {{background:#343331}}
+        """)
+        layout = QVBoxLayout(self.sidebar)
+        layout.setContentsMargins(14, 24, 14, 24)
+        layout.setSpacing(6)
+        self.total = QLabel()
+        layout.addWidget(self.total)
+        self.rolls = QListWidget()
+        self.rolls.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.rolls.setTextElideMode(Qt.TextElideMode.ElideRight)
+        layout.addWidget(self.rolls, 1)
+        self.remove = templates.labeled_action("", tr("Remove from Batch"), tr("Remove from Batch"))
+        self.remove.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.remove.setFixedHeight(38)
+        bind_safelight_actions({"safelight_remove_batch": (self.remove, self.remove_item)})
+        layout.addWidget(self.remove)
+
+    def load_list(self):
+        self.heading.setText(tr("Import rolls") if len(self.sources) > 1 else tr("Import a roll"))
+        self.total.setText(tr("{count} rolls", count=len(self.sources)))
+        with QSignalBlocker(self.rolls):
+            self.rolls.clear()
+            for folder in self.sources:
+                if folder not in self.drafts:
+                    data = folder_info(folder.name, self.library, index=self.index)
+                    data["crop"] = True
+                    stocks = ["", ""]
+                    stocks[int(data["bw"])] = data["film"]
+                    self.drafts[folder] = (data, stocks)
+                item = QListWidgetItem(self.rolls)
+                item.setToolTip(str(folder))
+                item.setData(Qt.ItemDataRole.UserRole, folder)
+                self.set_caption(item, self.drafts[folder][0])
+            self.rolls.setCurrentRow(0)
+
+    def set_caption(self, item, data):
+        folder = item.data(Qt.ItemDataRole.UserRole)
+        title = data["title"] or folder.name
+        kind = tr("B&W") if data["bw"] else tr("Color")
+        count = tr("{count} frames", count=self.sources[folder])
+        title = self.rolls.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, 188)
+        if compact(data["film"]) in self.slides:
+            kind = tr("Safelight cannot process slides yet.")
+        item.setText(f"{title}\n{count} · {kind}")
+
+    def refresh_item(self):
+        if self.rolls.currentItem() is not None:
+            self.set_caption(self.rolls.currentItem(), self.values())
+
+    def select_item(self, index):
+        if index < 0:
+            return
+        if self.folder in self.sources:
+            self.drafts[self.folder] = (self.values(), self.stocks)
+        self.folder = self.rolls.item(index).data(Qt.ItemDataRole.UserRole)
+        self.fallback = self.folder.name
+        self.source.setText(self.source.fontMetrics().elidedText(self.fallback, Qt.TextElideMode.ElideMiddle, 510))
+        self.source.setToolTip(str(self.folder))
+        data, self.stocks = self.drafts[self.folder]
+        self.mode = int(data["bw"])
+        with QSignalBlocker(self.process):
+            self.process.setCurrentIndex(self.mode)
+        self.stocks[self.mode] = data["film"]
+        self.fill_film()
+        for key in ("camera", "lens"):
+            self.fields[key].setEditText(data[key])
+        for key in ("title", "notes", "date"):
+            value = data[key]
+            if key == "date":
+                date = QDate.fromString(value, Qt.DateFormat.ISODate)
+                if date.isValid():
+                    value = date.toString("MM/dd/yyyy")
+            self.fields[key].setText(value)
+        self.crop.setChecked(data["crop"])
+        self.sync_crop(data["crop"])
+        self.check_stock()
+        self.refresh_item()
+
+    def remove_item(self):
+        if len(self.sources) <= 1:
+            return
+        del self.sources[self.folder]
+        self.load_list()
+        self.select_item(0)
+        if len(self.sources) == 1:
+            self.sidebar.hide()
+            self.setFixedWidth(590)
+            self.move(self.x() + 132, self.y())
+
+    def pending_rolls(self):
+        self.drafts[self.folder] = (self.values(), self.stocks)
+        return [PendingRoll(folder, count, self.drafts[folder][0]) for folder, count in self.sources.items()]
 
     def sync_crop(self, checked):
         self.crop.setAccessibleDescription(tr("On") if checked else tr("Off"))
 
     def check_stock(self):
         name = compact(self.fields["film"].currentText())
-        stock = next((s for s in self.library.film_stocks if compact(s.resolved_display_name) == name), None)
-        slide = stock and stock.color_type in (FilmColorType.COLOR_SLIDE, FilmColorType.BW_SLIDE)
+        slide = name in self.slides or any(
+            compact(data["film"]) in self.slides for p, (data, _) in self.drafts.items() if p != self.folder and p in self.sources
+        )
         self.submit.setEnabled(not slide)
         self.submit.setToolTip(tr("Safelight cannot process slides yet.") if slide else tr("Prepare the proofs for this roll."))
 

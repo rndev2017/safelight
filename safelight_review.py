@@ -1,0 +1,612 @@
+"""Safelight contact sheet, viewer and review controls."""
+
+from functools import partial
+
+from PyQt6.QtCore import QEvent, QSize, Qt, QTimer
+from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPlainTextEdit,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+from PIL.ImageQt import ImageQt
+
+from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, key_for, display_key, tooltip_with_shortcut
+from negpy.desktop.view.styles import templates
+from negpy.kernel.system.i18n import tr
+from safelight_view import ART, INK, PAPER, RULE, SECONDARY
+from safelight_marks import pencil
+
+CENTER = Qt.AlignmentFlag.AlignCenter
+FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject"}
+DECISIONS = {"": ("reject", "keep"), "keep": ("reject", ""), "reject": ("keep", "")}
+SYMBOLS = {"keep": ("keep", "check"), "reject": ("reject", "x"), "": ("clear", "erase")}
+ORIENTATION = (("left", -1), ("right", 1), ("flip", 0), ("vertical", 2))
+PANEL = "#222220"
+EDGE = "#47443f"
+FOCUS = "#cdb491"
+
+
+def description(action):
+    return SAFELIGHT_ACTIONS["safelight_" + action].description
+
+
+def key(action):
+    return key_for("safelight_" + action)
+
+
+def icon(name):
+    return QIcon(str(ART / "review" / f"{name}.svg"))
+
+
+def text(value, style=""):
+    widget = QLabel(value)
+    widget.setTextFormat(Qt.TextFormat.PlainText)
+    widget.setIndent(0)
+    if style:
+        widget.setStyleSheet(style)
+    return widget
+
+
+def row(parent=None, gap=8):
+    layout = QHBoxLayout(parent)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(gap)
+    return layout
+
+
+def separator(vertical=False):
+    rule = QFrame()
+    if vertical:
+        rule.setFixedSize(1, 20)
+    else:
+        rule.setFixedHeight(1)
+    rule.setStyleSheet(f"background:{RULE}")
+    return rule
+
+
+def control(action, callback, *, glyph="", caption=None, primary=False, compact=False):
+    label = description(action) if caption is None else caption
+    tip = tooltip_with_shortcut(description(action), "safelight_" + action)
+    btn = templates.labeled_action("", label, tip)
+    btn.setObjectName(action)
+    btn.setAccessibleName(label or description(action))
+    btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    btn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+    btn.setToolTip(tip)
+    btn.setFixedHeight(28 if compact else 38)
+    if glyph:
+        btn.setIcon(icon(glyph))
+        btn.setIconSize(QSize(16, 16) if compact else QSize(19, 19))
+    if not label and action != "loupe":
+        btn.setFixedWidth(29 if compact else 37)
+    bg, fg = (PAPER, INK) if primary else ("transparent", SECONDARY if not label else PAPER)
+    btn.setStyleSheet(f"""
+        QPushButton {{background:{bg};color:{fg};padding:0 {15 if primary else 10 if label else 0}px;
+        font-weight:{600 if primary else 500};border:1px solid transparent;border-radius:7px}}
+        QPushButton:hover {{background:{"white" if primary else "#302f2d"}}}
+        QPushButton:focus {{border-color:{FOCUS}}}
+        QPushButton:disabled {{color:#78746f;background:transparent}}
+    """)
+    btn.clicked.connect(lambda: callback())
+    return btn
+
+
+def symbol(action, callback, glyph="", compact=False):
+    return control(action, callback, glyph=glyph or action, caption="", compact=compact)
+
+
+def orient(layout, window, enabled=True):
+    for action, n in ORIENTATION:
+        if n == 0:
+            layout.addWidget(separator(True))
+        btn = symbol(action, partial(window.turn, n))
+        btn.setEnabled(enabled)
+        layout.addWidget(btn)
+
+
+def decision_button(window, status):
+    selected = window.row["status"] == status
+    label = (tr("Kept") if status == "keep" else tr("Rejected")) if selected else description(status)
+    btn = control(status, partial(window.decide, status), caption=label)
+    btn.setFixedSize(110 if window.width() < 1030 else 124, 42)
+    btn.setText("")
+    inside = row(btn)
+    inside.setAlignment(CENTER)
+    if selected:
+        stamp = pencil((54 if status == "keep" else 42, 42), status, 1)
+        pix = QPixmap.fromImage(ImageQt(stamp))
+        pix.setDevicePixelRatio(2)
+        mark = text("")
+        mark.setPixmap(pix)
+        inside.addWidget(mark)
+        btn.setEnabled(False)
+    inside.addWidget(text(label))
+    if not selected:
+        cap = text(display_key(key(status)), f"color:{SECONDARY};font:12px Menlo;border:1px solid {EDGE};border-radius:4px")
+        cap.setFixedSize(21, 21)
+        cap.setAlignment(CENTER)
+        inside.addWidget(cap)
+    btn.setStyleSheet(f"""
+        QPushButton{{background:{PANEL};border:1px solid {EDGE};border-radius:7px;padding:0}}
+        QPushButton:hover{{background:#302f2d}}
+        QPushButton:focus{{border-color:{FOCUS}}}
+        QPushButton:disabled{{background:{PAPER};border-color:{PAPER}}}
+        QLabel{{background:transparent;color:{INK if selected else PAPER};font-weight:{600 if selected else 500}}}
+    """)
+    return btn
+
+
+class ReviewDialog(QDialog):
+    def __init__(self, parent, title):
+        super().__init__(parent, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
+        self.setWindowTitle(title)
+        self.setFixedWidth(480)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        panel = QFrame()
+        panel.setObjectName("panel")
+        panel.setStyleSheet(f"""
+            QFrame#panel {{background:#1e1e1d;border:1px solid {EDGE};border-radius:15px}}
+            QLabel {{background:transparent}}
+            QPlainTextEdit {{background:#282827;border:1px solid {EDGE};border-radius:6px;padding:10px}}
+            QPlainTextEdit:focus {{border-color:{FOCUS}}}
+        """)
+        box.addWidget(panel)
+        self.body = QVBoxLayout(panel)
+        self.body.setContentsMargins(30, 30, 30, 22)
+        self.body.setSpacing(14)
+        self.body.addWidget(text(title, f"font:40px 'Newsreader';color:{PAPER}"))
+
+    def run(self, verb=None, *, safe_cancel=False):
+        self.body.addSpacing(8)
+        self.body.addWidget(separator())
+        actions = row()
+        self.body.addLayout(actions)
+        actions.addStretch()
+        ok = control("done", self.accept, caption=verb or tr("Close"), primary=True)
+        ok.setToolTip(ok.text())
+        if verb:
+            cancel = control("escape", self.reject, caption=tr("Cancel"))
+            actions.addWidget(cancel)
+            templates.pin_dialog_default(cancel, ok) if safe_cancel else templates.pin_dialog_default(ok, cancel)
+            if safe_cancel:
+                cancel.setFocus()
+        else:
+            templates.pin_dialog_default(ok)
+        actions.addWidget(ok)
+        self.setFixedHeight(self.sizeHint().height())
+        parent = self.parentWidget()
+        shade = QWidget(parent)
+        shade.setGeometry(parent.rect())
+        shade.setStyleSheet("background:rgba(0,0,0,155)")
+        shade.show()
+        self.move(parent.mapToGlobal(parent.rect().center()) - self.rect().center())
+        try:
+            return self.exec()
+        finally:
+            shade.hide()
+            shade.deleteLater()
+            self.deleteLater()
+
+
+def confirm_unload(window, roll, thumb):
+    dialog = ReviewDialog(window, tr("Unload this roll?"))
+    identity = row(gap=16)
+    if thumb is not None:
+        cover = text("")
+        cover.setPixmap(thumb.scaled(90, 60, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        identity.addWidget(cover)
+    details = QVBoxLayout()
+    details.setSpacing(2)
+    title = text(roll["title"], "font-size:16px;font-weight:600")
+    title.setWordWrap(True)
+    title.setMaximumHeight(48)
+    title.setToolTip(roll["title"])
+    details.addWidget(title)
+    frames = roll["frames"]
+    counts = tr("{total} frames · {kept} keepers", total=len(frames), kept=sum(f["status"] == "keep" for f in frames))
+    details.addWidget(text(counts, f"color:{SECONDARY}"))
+    identity.addLayout(details, 1)
+    dialog.body.addLayout(identity)
+    body = text(
+        tr("This hides the roll from your archive until you restore it.") + "\n" + tr("Your scans, proofs and edits stay on disk."),
+        f"color:{SECONDARY}",
+    )
+    body.setWordWrap(True)
+    dialog.body.addWidget(body)
+    return dialog.run(tr("Unload"), safe_cancel=True)
+
+
+def file_conflict(window, name):
+    dialog = ReviewDialog(window, tr("File already exists"))
+    body = text(tr("This folder already contains {name}. Choose a different name to save your print.", name=name))
+    body.setWordWrap(True)
+    dialog.body.addWidget(body)
+    dialog.run()
+
+
+def rejection_note(window, index):
+    frame = window.rows[index]
+    dialog = ReviewDialog(window, tr("Frame {number}", number=f"{index + 1:02}"))
+    fields = QVBoxLayout()
+    fields.setSpacing(6)
+    fields.addWidget(text(tr("Rejection note")))
+    note = QPlainTextEdit()
+    note.setPlaceholderText(tr("What caught your eye?"))
+    note.setPlainText(frame["note"])
+    note.setFixedHeight(110)
+    fields.addWidget(note)
+    dialog.body.addLayout(fields)
+    note.setFocus()
+    if dialog.run(tr("Save")):
+        return note.toPlainText().strip()
+    return None
+
+
+def shortcuts(window):
+    dialog = ReviewDialog(window, description("keys"))
+    for action in ("prev", "next", "keep", "reject", "note", "undo", "left", "right", "loupe", "all", "escape"):
+        pair = row()
+        pair.addWidget(text(description(action)))
+        pair.addStretch()
+        pair.addWidget(text(display_key(key(action)), f"color:{SECONDARY};font:13px Menlo"))
+        dialog.body.addLayout(pair)
+    dialog.run()
+
+
+def more(window, button):
+    menu = QMenu(window)
+    menu.setStyleSheet(f"""
+        QMenu{{background:#2c2b29;border:1px solid {EDGE};border-radius:10px;padding:5px}}
+        QMenu::item{{padding:9px 28px 9px 30px;border-radius:6px}}
+        QMenu::item:selected{{background:#50473b}}
+    """)
+
+    def item(action, glyph, callback):
+        menu.addAction(icon(glyph), description(action)).triggered.connect(lambda: callback())
+
+    item("info", "info", partial(window.metadata, None))
+    if window.mode == "Contact sheet":
+        item("print", "print", window.export)
+    item("keys", "keys", partial(shortcuts, window))
+    pos = button.mapToGlobal(button.rect().bottomRight())
+    pos.setX(pos.x() - menu.sizeHint().width())
+    menu.exec(pos)
+    menu.deleteLater()
+
+
+def header(window, loupe=False):
+    top = QWidget()
+    top.setFixedHeight(74)
+    bar = row(top, 12)
+    bar.setContentsMargins(26, 0, 28, 0)
+    bar.addWidget(control("sheet" if loupe else "rolls", window.sheet if loupe else window.archive, glyph="back"))
+    bar.addWidget(separator(True))
+    if loupe:
+        bar.addWidget(text(frame_count(window)))
+        bar.addStretch()
+        orient(bar, window)
+    else:
+        title = text(window.r["title"], f"font:31px 'Newsreader';color:{PAPER};padding:5px 0 0")
+        title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        title.setToolTip(window.r["title"])
+        bar.addWidget(title, 1)
+        if window.mode == "Review":
+            if window.row["status"] == "reject":
+                bar.addWidget(note_button(window))
+            if window.row["status"]:
+                bar.addWidget(control("clear", partial(window.decide, "")))
+            bar.addWidget(control("sheet", window.sheet, glyph="grid"))
+        elif not window.selecting:
+            keep = [i for i, f in enumerate(window.rows) if f["status"] == "keep" and "error" not in f]
+            remaining = window.remaining()
+            if keep:
+                btn = control("keepers", partial(window.edit, keep[0], keep), primary=not remaining)
+                bar.addWidget(btn)
+            if remaining:
+                action = "resume" if any(f["status"] for f in window.rows) else "guided"
+                btn = control(action, window.review, primary=True)
+                bar.addWidget(btn)
+            if keep or remaining:
+                btn.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+                btn.setIcon(icon("arrow-dark"))
+                btn.setIconSize(QSize(19, 19))
+        options = symbol("more", lambda: more(window, options))
+        bar.addWidget(options)
+    window.content.addWidget(top)
+    window.content.addWidget(separator())
+
+
+def frame_count(w):
+    return tr("Frame {number} of {total}", number=f"{w.i + 1:02}", total=len(w.rows))
+
+
+def note_button(w):
+    return control("note", partial(w.note, w.i), caption=tr("Edit Note…") if w.row["note"] else tr("Add Note…"))
+
+
+def viewer(w, photo):
+    loupe = w.mode == "Loupe"
+    if not w.zoom:
+        header(w, loupe)
+    stage = row(gap=18)
+    stage.setContentsMargins(24, 22 if not w.zoom else 4, 24, 22 if not w.zoom else 4)
+    w.content.addLayout(stage, 1)
+    for action, glyph, step in (("prev", "back", -1), ("next", "next", 1)):
+        btn = symbol(action, partial(w.browse, step), glyph)
+        btn.setIconSize(QSize(25, 25))
+        btn.setFixedSize(44, 56)
+        btn.setEnabled(w.can_browse(step))
+        if step == 1:
+            stage.addWidget(photo, 1)
+        stage.addWidget(btn)
+    if w.zoom:
+        return
+    w.content.addWidget(separator())
+    footer = QWidget()
+    footer.setFixedHeight(86)
+    footer.setObjectName("reviewFooter")
+    footer.setStyleSheet("QWidget#reviewFooter{background:#1b1b1a} QLabel{background:transparent}")
+    w.content.addWidget(footer)
+    bar = row(footer, 8)
+    bar.setContentsMargins(30, 0, 30, 0)
+    left = row(gap=4)
+    right = row(gap=3)
+    bar.addLayout(left, 1)
+    if loupe:
+        left.addStretch()
+        if w.row["status"]:
+            left.addWidget(control("clear", partial(w.decide, "")))
+        if w.row["status"] == "reject":
+            right.addWidget(note_button(w))
+        right.addStretch()
+    else:
+        info = QVBoxLayout()
+        info.setSpacing(4)
+        info.setAlignment(CENTER)
+        info.addWidget(text(frame_count(w), f"font-weight:600;color:{PAPER}"))
+        counts = tr(
+            "{kept} kept · {rejected} rejected · {left} left",
+            kept=sum(f["status"] == "keep" for f in w.rows),
+            rejected=sum(f["status"] == "reject" for f in w.rows),
+            left=len(w.remaining()),
+        )
+        info.addWidget(text(counts, f"color:{SECONDARY};font-size:12px"))
+        left.addLayout(info)
+        left.addStretch()
+        undo = control("undo", w.revert, glyph="undo", caption="" if w.width() < 1030 else tr("Undo"))
+        undo.setEnabled(bool(w.undo))
+        bar.addWidget(undo)
+        right.addStretch()
+        orient(right, w)
+        right.addSpacing(56)
+    for status in ("reject", "keep"):
+        bar.addWidget(decision_button(w, status))
+    if not loupe:
+        skip = control("skip", w.skip, glyph="arrow")
+        skip.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        bar.addWidget(skip)
+    bar.addLayout(right, 1)
+
+
+class Tile(QWidget):
+    def __init__(self, w, i):
+        super().__init__()
+        self.index = i
+        self.owner = w
+        frame = w.rows[i]
+        status = frame["status"]
+        failed = "error" in frame
+        title = tr("Frame {number}", number=f"{i + 1:02}")
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(4)
+        btn = control("loupe", partial(w.open_frame, i), caption="")
+        self.photo = btn
+        btn.setAccessibleName(
+            title + " · " + (tr("Failed") if failed else {"": tr("Unreviewed"), "keep": tr("Kept"), "reject": tr("Rejected")}[status])
+        )
+        btn.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        btn.setToolTip(frame["asset"]["name"])
+        btn.setStyleSheet(f"""
+            QPushButton{{padding:0;border:2px solid {PAPER if i in w.selected else "transparent"};background:transparent}}
+            QPushButton:focus{{border-color:{FOCUS}}}
+        """)
+        if not failed:
+            btn.setIcon(QIcon(w.thumbnail(i)))
+        else:
+            btn.setText(tr("Failed") + " · " + frame["asset"]["name"])
+        if w.selecting and not failed:
+            chosen = i in w.selected
+            tick = text("✓" if chosen else "")
+            tick.setParent(btn)
+            tick.setFixedSize(20, 20)
+            tick.move(10, 10)
+            tick.setAlignment(CENTER)
+            tick.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            tick.setStyleSheet(f"background:{PAPER if chosen else INK};color:{INK};border:1px solid {PAPER};border-radius:5px")
+        box.addWidget(btn)
+        cap = row(gap=2)
+        box.addLayout(cap)
+        index = text(f"{i + 1:02}", f"font:12px Menlo;color:{SECONDARY}")
+        index.setFixedHeight(30)
+        cap.addWidget(index)
+        self.actions = []
+        if status == "reject" and not w.selecting:
+            note = symbol("note", partial(w.note, i), compact=True)
+            cap.addWidget(note)
+            if frame["note"]:
+                note.setToolTip(frame["note"])
+            else:
+                self.actions.append(note)
+        cap.addStretch()
+        if failed:
+            cap.addWidget(control("retry", partial(w.retry, i), compact=True))
+        elif not w.selecting:
+            for target in DECISIONS[status]:
+                action, glyph = SYMBOLS[target]
+                action_btn = symbol(action, partial(w.decide, target, i), glyph, True)
+                self.actions.append(action_btn)
+                cap.addWidget(action_btn)
+            edit = symbol("edit", partial(w.edit, i), "arrow", True)
+            self.actions.append(edit)
+            cap.addWidget(edit)
+        for action_btn in self.actions:
+            action_btn.hide()
+            action_btn.installEventFilter(self)
+        btn.installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.FocusIn:
+            if self.owner.i != self.index:
+                self.owner.recent = None
+                self.owner.dismiss_notice()
+                self.owner.i = self.index
+            self.refresh(True)
+        elif event.type() == QEvent.Type.FocusOut:
+            QTimer.singleShot(0, self.update_actions)
+        return False
+
+    def refresh(self, show):
+        for btn in self.actions:
+            btn.setVisible(show)
+
+    def enterEvent(self, event):
+        self.refresh(True)
+
+    def update_actions(self):
+        self.refresh(self.underMouse() or self.photo.hasFocus() or any(b.hasFocus() for b in self.actions))
+
+    def leaveEvent(self, event):
+        self.update_actions()
+
+
+class SheetArea(QScrollArea):
+    def __init__(self, window):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setStyleSheet("""
+            QScrollArea{border:0}
+            QScrollBar:vertical{background:transparent;width:7px;margin:0}
+            QScrollBar::handle:vertical{background:#57544e;border-radius:3px;min-height:28px}
+            QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0}
+            QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent}
+        """)
+        canvas = QWidget()
+        self.setWidget(canvas)
+        self.grid = QGridLayout(canvas)
+        self.grid.setContentsMargins(32, 4, 32, 76)
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.grid.setHorizontalSpacing(22)
+        self.grid.setVerticalSpacing(15)
+        self.tiles = {i: Tile(window, i) for i in window.visible}
+        self.columns = 0
+        self.reflow(window.width())
+
+    def reflow(self, width):
+        columns = 3 if width <= 985 else 5 if width >= 1720 else 4
+        gap = self.grid.horizontalSpacing()
+        tile_width = max(90, (width - 64 - gap * (columns - 1)) // columns)
+        if columns != self.columns:
+            for tile in self.tiles.values():
+                self.grid.removeWidget(tile)
+            for col in range(max(columns, self.columns)):
+                self.grid.setColumnStretch(col, int(col < columns))
+            for j, tile in enumerate(self.tiles.values()):
+                self.grid.addWidget(tile, j // columns, j % columns)
+            self.columns = columns
+        for tile in self.tiles.values():
+            tile.photo.setFixedHeight(tile_width * 2 // 3)
+            tile.photo.setIconSize(QSize(tile_width - 6, tile_width * 2 // 3 - 6))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.reflow(self.viewport().width())
+
+
+def sheet(w):
+    header(w)
+    controls = QWidget()
+    controls.setFixedHeight(78)
+    bar = row(controls, 6)
+    bar.setContentsMargins(32, 0, 32, 0)
+    w.content.addWidget(controls)
+    if w.selecting:
+        all_selected = len(w.selected) == len(w.valid_visible())
+        bar.addWidget(control("reset" if all_selected else "all", w.deselect if all_selected else w.select_all))
+        bar.addWidget(text(tr("{count} selected", count=len(w.selected)) if w.selected else tr("Select frames")))
+        bar.addStretch()
+        orient(bar, w, bool(w.selected))
+        bar.addWidget(separator(True))
+        bar.addWidget(control("done", w.clear_selection))
+    else:
+        for (name, status), label in zip(FILTERS.items(), (tr("All"), tr("Unreviewed"), tr("Keepers"), tr("Rejected")), strict=True):
+            count = sum(status is None or f["status"] == status for f in w.rows)
+            btn = control("filter", partial(w.filter_by, name), caption=f"{label}   {count}")
+            btn.setToolTip(label)
+            btn.setFixedHeight(34)
+            btn.setCheckable(True)
+            btn.setChecked(w.filter == name)
+            btn.setStyleSheet(
+                btn.styleSheet()
+                + f"QPushButton{{color:{SECONDARY}}} QPushButton:checked{{background:#3a342c;border-color:#715f48;color:{PAPER}}}"
+            )
+            bar.addWidget(btn)
+        bar.addStretch()
+        if w.undo:
+            bar.addWidget(symbol("undo", w.revert))
+        if any(w.rows[i]["status"] for i in w.visible):
+            bar.addWidget(control("marks" if w.show_marks else "show", w.toggle_marks, glyph="eye"))
+            bar.addWidget(separator(True))
+        if w.valid_visible():
+            bar.addWidget(control("select", w.begin_selection))
+    if w.visible:
+        w.sheet_area = SheetArea(w)
+        w.content.addWidget(w.sheet_area, 1)
+    else:
+        empty = {"Unreviewed": tr("Every frame has a mark."), "Keepers": tr("No keepers yet."), "Rejected": tr("No rejected frames.")}
+        w.content.addStretch(2)
+        w.content.addWidget(text(empty[w.filter], f"font:36px 'Newsreader';color:{PAPER}"), 0, CENTER)
+        w.content.addSpacing(18)
+        w.content.addWidget(control("rolls", partial(w.filter_by, "All"), caption=tr("Show All Frames")), 0, CENTER)
+        w.content.addStretch(4)
+
+
+def notice(window, message, actions):
+    window.dismiss_notice()
+    toast = QFrame(window)
+    toast.setObjectName("reviewNotice")
+    window.notice = toast
+    toast.setStyleSheet(f"""
+        QFrame#reviewNotice{{background:{PAPER};border-radius:21px}}
+        QLabel{{background:transparent;color:{INK};font-weight:500}}
+    """)
+    content = row(toast, 6)
+    content.setContentsMargins(16, 6, 12, 6)
+    content.addWidget(text(message))
+    for title, callback in actions:
+        btn = templates.labeled_action("", title, title)
+        btn.setStyleSheet(f"background:transparent;color:{INK};text-decoration:underline;padding:0 6px;font-size:13px")
+        btn.setFixedHeight(30)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.clicked.connect(lambda checked=False, fn=callback: fn())
+        content.addWidget(btn)
+    toast.adjustSize()
+    toast.move((window.width() - toast.width()) // 2, 16 if window.mode in ("Review", "Loupe") else window.height() - 68)
+    toast.show()
+    timer = QTimer(toast)
+    timer.setSingleShot(True)
+    timer.timeout.connect(toast.hide)
+    timer.start(4700)

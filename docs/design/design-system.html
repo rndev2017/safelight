@@ -117,7 +117,7 @@ details p{margin-top:12px;font-size:14px}
 .sheet{width:min(100%,590px);padding:26px 30px 22px;border:1px solid var(--edge);background:var(--surface);border-radius:15px;margin:auto;min-width:0}
 .sheet h3{font:40px/1.1 var(--serif);letter-spacing:-1px}
 .sheet p{font:12px/18px var(--mono);margin-top:4px;overflow-wrap:anywhere}
-.films{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0}
+.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:20px 0}
 .films button{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border:1px solid var(--edge);background:#262625;border-radius:7px;font-size:14px;font-weight:500}
 .films button:enabled:hover{border-color:#847c70}
 .films [aria-pressed=true]{background:var(--selected);border-color:var(--gold)}
@@ -144,7 +144,6 @@ input:focus,textarea:focus{border-color:var(--focus)}
 .toggle[aria-checked=true] i:after{transform:translateX(11px)}
 .description h4:not(:first-child){margin-top:20px}
 @media(min-width:1191px){.fixture .description>div+div{margin-top:22px}}
-.slide{border:4px solid #d7d1c4;background:linear-gradient(#98baca 43%,#58695d 43% 71%,#283638 71%)}
 input[type=range]{width:100%;accent-color:var(--paper);height:24px;cursor:pointer;margin:0;appearance:none}
 input[type=range]::-webkit-slider-runnable-track{height:3px;background:#605d55}
 input[type=range]::-webkit-slider-thumb{appearance:none;border-radius:50%;width:13px;height:13px;background:#ede7dc;margin-top:-5px}
@@ -231,7 +230,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
     <a href="#access"><span>09</span>Accessibility</a>
     <a href="#source"><span>10</span>Implementation</a>
   </nav>
-  <footer><a href="archive-v2.html">Archive study ↗</a><a href="import-v1.html#a">Import study ↗</a></footer>
+  <footer><a href="archive-v2.html">Archive study ↗</a><a href="import-v2.html">Import study ↗</a></footer>
 </aside>
 <main><article>
 <header id="overview">
@@ -310,7 +309,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 </section>
 <section id="controls">
   <h2><span class="num">06</span>Forms &amp; controls</h2>
-  <p>Try the <a href="import-v1.html#a">current simple form, v1</a>. Choose B&amp;W and type <code>tm</code> in Film stock. Compare the suggestions with the list under the chevron.</p>
+  <p>Try the <a href="import-v2.html">batch import form</a>. Choose B&amp;W and type <code>tm</code> in Film stock. Compare the suggestions with the list under the chevron.</p>
   <div class="fixture">
     <form class="sheet" id="roll" autocomplete="off">
       <h3>Import a roll</h3>
@@ -318,7 +317,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
       <div class="films" role="group" aria-label="Film type">
         <button type="button" aria-pressed="true" data-kind="color"><i class="chip"></i>Color</button>
         <button type="button" aria-pressed="false" data-kind="bw"><i class="chip bw"></i>B&amp;W</button>
-        <button type="button" disabled title="Safelight cannot process slides yet."><i class="chip slide"></i>Slide</button>
       </div>
       <div class="fields">
         <label>Title<input value="Point Lobos"></label>
@@ -332,7 +330,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
       <div class="actions"><button type="reset" class="quiet">Cancel</button><button class="cta">Prepare Proofs</button></div>
     </form>
     <div class="description">
-      <div><h4>Film choice · Current v1</h4><p>Use three equal tiles. Slide is unavailable in v1. Set the height to 48 px. Pair the name with a 30 × 22 px sample.</p></div>
+      <div><h4>Film choice</h4><p>Use two equal tiles. Set the height to 48 px. Pair the name with a 30 × 22 px sample.</p></div>
       <div><h4>Editable menus</h4><p>Use a 40 px field and a 14 px chevron. Give every result 34 px of height. Keep typed names when the list has no match.</p></div>
       <div><h4>Switch</h4><p>Use a 29 × 18 px track and a 12 px knob. Make the entire label clickable. Space changes the state.</p></div>
       <div><h4>Form behavior</h4><p>Keep inferred values editable. Leave unknown fields blank. In this example, Cancel resets the form and Prepare Proofs starts a simulation.</p></div>
@@ -355,7 +353,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
     </div>
     <div class="description">
       <h4>First import</h4><p>Show the enlarger and a single invitation. Replace this view with the first roll card when work begins.</p>
-      <h4>Import v2 · Pending approval</h4><p>The <a href="import-v2.html">v2 proposal</a> shows two equal tiles for Color and B&amp;W. It keeps Import Roll… available while proofing. Import Subfolders… creates a roll for each scan folder. Waiting rolls show Queued.</p>
+      <h4>Batch import</h4><p>The <a href="import-v2.html">import form</a> shows two equal tiles for Color and B&amp;W. It keeps Import Roll… available while proofing. Import Subfolders… creates a roll for each scan folder. Waiting rolls show Queued.</p>
     </div>
     <div class="description"><h4>Progress</h4><p>Show Checking scans before the first proof. Count completed files during proofing. Keep the title stationary.</p>
     <h4>Recovery</h4><p>Keep failures visible. Identify the affected frame and offer a retry. When all rolls are unloaded, offer Restore.</p></div>
@@ -409,12 +407,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
       <li>Share that version with the user.</li>
       <li>Wait for explicit user approval of that version before changing app code.</li>
     </ol>
-    <a href="import-v1.html#a">Current import · v1</a> &nbsp; / &nbsp; <a href="import-v2.html">Pending approval · v2</a>
+    <a href="import-v2.html">Import</a> · <a href="review-v4.html">Guided review</a> · <a href="contact-sheet-v5.html#continue">Contact sheet</a> · <a href="print-v3.html">Print</a> · <a href="dialogs-v1.html">Dialogs</a>
   </div>
   <dl class="block">
     <div class="spec-row"><dt>Brand &amp; actions</dt><dd><a href="../../safelight_view.py">safelight_view.py</a> · Archive, artwork and paper buttons. <a href="../../Newsreader-OFL.txt">Newsreader license</a></dd></div>
     <div class="spec-row"><dt>Import</dt><dd><a href="../../safelight_import.py">safelight_import.py</a> · Film samples, switches and <a href="dropdown-v1.html">dropdown spacing</a>.</dd></div>
     <div class="spec-row"><dt>Window &amp; rolls</dt><dd><a href="../../safelight_desktop.py">safelight_desktop.py</a> · Navigation, progress and review. <a href="../../safelight_archive.py">Archive storage</a></dd></div>
+    <div class="spec-row"><dt>Review</dt><dd><a href="../../safelight_review.py">safelight_review.py</a> · Show the next decision first. Keep the eraser in the middle and the edit arrow last. Draw marks only on the sheet.</dd></div>
+    <div class="spec-row"><dt>Print</dt><dd><a href="../../safelight_print_ui.py">safelight_print_ui.py</a> · Use dark paper and leave 12 px below the paper size label. Show grease marks only for All. Use <a href="../../safelight_print.py">NegPy film strips</a> for the preview and print.</dd></div>
     <div class="spec-row"><dt>Feedback</dt><dd><a href="../../safelight_feedback.py">safelight_feedback.py</a> · Capture, markup, history and toasts.</dd></div>
     <div class="spec-row"><dt>Shared controls</dt><dd><a href="../../negpy/desktop/view/styles/templates.py">Factories</a> · <a href="../../negpy/desktop/view/styles/theme.py">Theme</a> · <a href="../../negpy/desktop/view/shortcut_registry.py">Shortcut registry</a></dd></div>
   </dl>
