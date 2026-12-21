@@ -6,6 +6,17 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Review and import previews](review-set-v1.html) · Version 1
+
+Choose a preview at the top. Reset restores its sample data.
+
+- [Clear Marks](contact-sheet-v8.html#selection) starts with a keeper and a rejected frame selected. Clear their marks to return both to Unreviewed. Press Z to restore the group.
+- [Contact Sheet](contact-sheet-v8.html) has no Undo button. Choose Select, then select a marked frame to see Clear Mark. Deselect All leaves the marks intact.
+- [Guided review](review-v7.html#esc) shows Esc as one key on the Contact Sheet tooltip. Hover over Feedback to see a combination.
+- [Keyboard Shortcuts](review-v7.html#shortcuts) supports search by action or key.
+- [Rejection note](contact-sheet-v8.html#note) asks why you rejected the frame.
+- [Import](import-v3.html#edges) keeps the edge detection label cream. Use Tab to see the focus ring and Space to change the switch.
+
 ## [Guided review](review-v6.html) · Version 6 and [contact sheet](contact-sheet-v7.html) · Version 7
 
 Press ? to open [Keyboard Shortcuts](review-v6.html#shortcuts). Search by action or key, or choose a category.

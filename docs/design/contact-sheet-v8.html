@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seattle HP5 · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+@font-face{font-family:News;src:url(../../Newsreader.ttf);font-display:swap}
+:root{color-scheme:dark;--ink:#171717;--paper:#f4ebdd;--text:#ece7df;--sub:#bdb7ae;--rule:#363433;--edge:#47443f;--panel:#222220;--accent:#cdb491;--mark:#ff593c;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:Menlo,Consolas,monospace;--pad:clamp(18px,2.6vw,48px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{background:none;color:inherit;font:inherit;border:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:500;white-space:nowrap;cursor:pointer;padding:0 12px;height:38px;border:1px solid transparent;border-radius:7px;transition:background .12s,color .12s}
+button:disabled{color:#787672;cursor:default}
+button:enabled:hover{background:#ffffff0d;color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:active:enabled{transform:translateY(1px)}
+button svg{width:18px;height:18px;flex:none}
+svg{stroke-width:1.65;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;display:block}
+svg.defs{position:absolute;height:0;width:0}
+button.icon{padding:0;width:37px;color:var(--sub)}
+button.icon svg{width:19px;height:19px}
+button.primary{color:#201e1b;background:var(--paper);font-weight:600;padding:0 18px}
+button.primary:enabled:hover{color:#171717;background:white}
+button.primary:disabled{opacity:.4}
+button.outline{border-color:var(--edge);background:#242422}
+button.quiet{color:var(--sub)}
+header,.group,.between,footer,.decisions,.tools,.stats,.end,.counts,.line{display:flex;align-items:center}
+header{flex:none;padding:0 var(--pad);height:74px;border-bottom:1px solid var(--rule);gap:12px}
+.group{gap:6px}
+.between{justify-content:space-between;gap:16px}
+.spacer{flex:1}
+header h1{font:400 31px/1.1 News,Georgia,serif;letter-spacing:-.85px;padding:6px 0 0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--paper)}
+#back{padding:0 6px 0 0;gap:4px;margin-left:-4px;color:var(--sub);font-size:14px}
+#back:hover{background:transparent;color:white}
+header .rule{margin:0 6px;height:22px}
+.rule{width:1px;height:18px;background:var(--edge);flex:none}
+#sheetButton{padding:0 11px;gap:9px}
+#more{margin-right:-6px}
+#more svg{width:22px;height:22px}
+#more[aria-expanded=true]{background:#343230}
+#menu{position:absolute;top:58px;right:var(--pad);z-index:12;background:#2c2b29;border:1px solid #4a4845;border-radius:11px;box-shadow:0 14px 44px #0007;padding:5px;width:min(272px,90vw)}
+#menu button{width:100%;justify-content:flex-start;height:36px;gap:12px}
+#menu button:hover{background:#50473b}
+#menu button svg{color:var(--sub);width:17px}
+small,.eyebrow{font:11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sub)}
+#menu kbd{margin-left:auto}
+#feedback{width:44px;height:44px;border-radius:50%;border-color:#4c4c4c;background:#2b2a28;padding:0;box-shadow:0 2px 9px #0003}
+#feedback svg{width:21px;height:21px}
+#feedback:hover{background:#393834}
+h2,h3{font:400 36px/1.12 News,Georgia,serif;letter-spacing:-.8px;margin:0;color:var(--paper)}
+h3{font-size:26px}
+p{font-size:14px;color:var(--sub);line-height:1.55;margin:9px 0}
+dialog .line{justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:9px 0}
+dialog .line span:first-child{color:var(--sub)}
+#feedback{position:fixed;bottom:18px;right:20px;z-index:4}
+#controls,#selection{flex:none;padding:0 var(--pad);gap:8px;min-height:78px;flex-wrap:wrap}
+#filters{display:flex;gap:6px}
+#filters button{color:var(--sub);height:34px;padding:0 11px}
+#filters button[aria-pressed=true]{background:#3a342c;border-color:#715f48;color:var(--paper)}
+#filters button:hover{color:white}
+#filters span,kbd,.caption,#count{font:12px/1.4 var(--mono);color:var(--sub)}
+#filters [aria-pressed=true] span{color:var(--accent)}
+#sheet{flex:auto;min-height:0;overflow:auto;padding:6px var(--pad) 86px;scrollbar-width:thin;scrollbar-color:#57544e transparent}
+#sheet::-webkit-scrollbar{width:7px}
+#sheet::-webkit-scrollbar-thumb{border-radius:9px;background:#57544e}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px clamp(15px,2vw,36px)}
+.tile{position:relative;scroll-margin:8px}
+.tile .open{display:grid;place-items:center;width:100%;aspect-ratio:3/2;height:auto;border:0;padding:0;border-radius:0;cursor:zoom-in}
+.tile button.open:hover{background:none}
+.tile .open:focus-visible{outline-offset:4px}
+.sheetImage{position:relative;display:block}
+.sheetImage>img,.sheetImage>svg{position:absolute;top:50%;left:50%;display:block;stroke:none}
+.sheetImage>svg{filter:grayscale(1)}
+.sheetImage>svg.strip{filter:grayscale(1) brightness(1.36) contrast(1.04)}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.caption{height:34px;display:flex;align-items:center;gap:4px;padding-top:4px}
+.caption span{margin-right:6px}
+.caption button{height:27px;width:29px}
+.caption .icon svg{width:16px;height:16px}
+.caption .hover{display:flex;gap:2px;opacity:0}
+.caption .note.blank{opacity:0}
+.tile:hover .hover,.tile:focus-within .hover,.tile:hover .note,.tile:focus-within .note{opacity:1}
+.selecting .hover,.selecting .note,.clean canvas{display:none}
+.selecting .open{cursor:pointer}
+.selecting .open:before{content:'';position:absolute;top:9px;left:9px;width:19px;height:19px;background:#171717aa;border-radius:5px;border:1px solid #fffc;z-index:2}
+.selected .open:before{background:var(--paper);border-color:var(--paper)}
+.selected .open:after{content:'';position:absolute;left:16px;top:13px;width:5px;height:10px;border:solid #201e1b;border-width:0 2px 2px 0;transform:rotate(45deg);z-index:3}
+.selected .open{outline:2px solid var(--paper);outline-offset:3px}
+#empty{margin:18vh auto;text-align:center}
+#empty button{margin-top:16px}
+#count{margin-inline:8px}
+#viewer{position:fixed;inset:0;display:flex;flex-direction:column;z-index:5;background:var(--ink)}
+#viewer header{gap:8px}
+#mat{position:relative;flex:auto;display:grid;place-items:center;margin:22px clamp(44px,7vw,120px)}
+#mat .sheetImage{position:absolute}
+#viewer.edit #mat{background:#fff;margin:0}
+#viewer:focus{outline:0}
+#viewer .nav{position:absolute;top:50%;transform:translateY(-50%)}
+.edit .nav{background:#222a;color:white}
+#prev{left:8px}
+#next{right:8px}
+#viewer footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px var(--pad);gap:14px;min-height:84px;background:#1b1b1a;border-top:1px solid var(--rule)}
+#marksForFrame{grid-column:2;grid-row:1;gap:9px}
+#clear{grid-column:1;grid-row:1;justify-self:end}
+#frameNote{grid-column:3;grid-row:1;justify-self:start}
+#notice{display:flex;align-items:center;gap:5px;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:8;white-space:nowrap;background:var(--paper);color:#201e1b;font-weight:500;border-radius:24px;padding:8px 14px;box-shadow:0 3px 15px #0005}
+body:has(#viewer:not([hidden])) #notice{bottom:88px}
+#notice button{height:28px;font-size:13px;padding:0 7px;color:#47341a;text-decoration:underline;text-underline-offset:3px}
+#notice button:hover{background:#0001}
+#archive{padding:32px var(--pad)}
+#archive .open{display:grid;place-items:center;width:300px;height:200px;padding:0}
+@media (min-width:1720px){#grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:985px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}#controls,#selection{padding-block:12px}#filters{gap:2px}#filters button{font-size:13px;padding:0 6px;gap:4px}#back span,#viewer kbd{display:none}header{height:62px;gap:5px}header h1{font-size:25px}.caption .hover,.caption .note.blank{opacity:1}.caption .icon{width:24px}#viewer header{height:auto;flex-wrap:wrap;padding:12px}}
+@media(max-width:520px){#grid{grid-template-columns:1fr}#filters{width:100%;justify-content:space-between;flex-wrap:wrap}#filters button{font-size:12px;padding:0 3px}#edit{padding:0 9px;font-size:13px}#controls .spacer{display:none}#selection{gap:4px}#viewer footer{gap:4px;padding:10px;min-height:96px;grid-template-columns:1fr 1fr;grid-template-rows:42px 30px}#marksForFrame{grid-column:1/-1;justify-self:center}#clear,#frameNote{grid-row:2;height:30px}#frameNote{grid-column:2}header .rule{display:none}}
+@media print{body,html{display:block;height:auto;overflow:visible;background:white;color:black}header,#controls,#selection,#notice,#feedback,.caption button,#viewer,#archive{display:none!important}#sheet{overflow:visible;padding:0}#grid{grid-template-columns:repeat(3,1fr)}.tile{break-inside:avoid}.caption{color:black}.selected .open{outline:none}.selecting .open:before,.selected .open:after{display:none}}
+#guided{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--ink);z-index:10}
+@media(max-width:740px){
+  #top:has(#review:not([hidden])){flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}
+  #top:has(#review:not([hidden])) #title{flex:1}
+  #top:has(#review:not([hidden])) .spacer{order:1;flex-basis:100%}
+  #top:has(#review:not([hidden])) #review{order:2;flex:1;font-size:13px;padding:0 6px}
+  #top:has(#review:not([hidden])) #edit{order:3;font-size:13px;padding:0 6px}
+}
+#clearMarks { color:var(--paper); gap:8px }
+#clearMarks svg { width:19px; height:19px }
+#selection .rule { margin-inline:4px }
+@media(max-width:740px){
+  #selection { gap:4px; padding-block:10px }
+  #selection .orientation { flex:1 1 100%; order:1; justify-content:center }
+  #selection .rule:not(.orientation .rule) { display:none }
+  #selection button { padding-inline:8px }
+  #selection .icon { padding:0 }
+}
+@media(max-width:470px) {
+  #selection #count { font-size:11px }
+  #selection button { padding-inline:4px; font-size:13px }
+  #selection .spacer { display:none }
+  #selection #done { margin-left:auto }
+}
+</style>
+<link rel="stylesheet" href="decision-v2.css">
+<link rel="stylesheet" href="dialogs-v1.css">
+<link rel="stylesheet" href="review-controls-v1.css">
+<link rel="stylesheet" href="shortcut-browser-v1.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M3 9h5M3 9V4m.5 4.7a9 9 0 1 1 .4 7.6"/><rect x="9.5" y="9.5" width="5" height="5" rx=".7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><use href="#i-left" transform="translate(24 0) scale(-1 1)"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 2v3m0 5v4m0 5v3M8 5 2.5 18H8zM16 5l5.5 13H16z"/></symbol>
+<symbol id="i-vertical" viewBox="0 0 24 24"><use href="#i-flip" transform="rotate(90 12 12)"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M7 18H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4z"/><path stroke-width="2.5" d="M7.5 11h.01M12 11h.01M16.5 11h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<symbol id="i-erase" viewBox="0 0 24 24"><path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM7 9l9 9M11 21h10"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></symbol>
+<symbol id="i-matte" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="M6 8h12v8H6z"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.3" cy="8.7" r="1.6"/><path d="m3 17 5-4 4 3 5-6 5 6"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M4 3h16v11l-7 7H4zM13 21v-7h7M8 8h8M8 12h2"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/></symbol>
+</defs>
+</svg>
+<header id="top">
+<button id="back" aria-label="All rolls"><svg><use href="#i-back"/></svg><span>All rolls</span></button>
+<div class="rule"></div>
+<h1 id="title">Seattle HP5</h1>
+<div class="spacer"></div>
+<button id="edit" class="primary">Edit Keepers <svg><use href="#i-arrow"/></svg></button>
+<button id="review" class="primary" hidden><span></span><svg><use href="#i-arrow"/></svg></button>
+<button id="more" class="icon" aria-label="More options" aria-expanded="false" aria-controls="menu"><svg><use href="#i-more"/></svg></button>
+<div id="menu" hidden>
+  <button id="info"><svg><use href="#i-info"/></svg>Roll Information…</button>
+  <button id="print"><svg><use href="#i-print"/></svg>Print Sheet…</button>
+  <button id="keys"><svg><use href="#i-keys"/></svg>Keyboard Shortcuts<kbd>?</kbd></button>
+
+</div>
+</header>
+<section class="group" id="controls">
+  <div id="filters" role="group" aria-label="Show frames"></div><div class="spacer"></div>
+  <button class="quiet" id="marks" aria-pressed="true"><svg><use href="#i-eye"/></svg>Hide Marks</button>
+  <div id="markDivider" class="rule"></div><button id="select">Select</button>
+</section>
+<section id="selection" class="group" hidden>
+  <button id="all">Select All</button><span id="count"></span><div class="spacer"></div>
+  <button id="clearMarks" hidden><svg aria-hidden="true"><use href="#i-erase"/></svg><span>Clear Marks</span></button>
+  <div class="rule" id="clearRule" hidden></div>
+  <div class="group orientation"></div><div class="rule"></div><button id="done" class="outline">Done</button>
+</section>
+<main id="sheet" aria-label="Contact sheet"><div id="grid"></div>
+  <div id="empty" hidden><h2></h2><button class="outline" id="showAll">Show All Frames</button></div>
+</main>
+<section id="archive" hidden><h2>All rolls</h2><button class="open" id="card"></button><h3></h3></section>
+<button id="feedback" aria-label="New feedback" data-tip="New feedback  ⌥⌘F"><svg><use href="#i-chat"/></svg></button>
+<section id="viewer" aria-label="Loupe" tabindex="-1" hidden>
+  <header>
+    <button id="close"><svg><use href="#i-back"/></svg>Contact Sheet</button>
+    <div class="rule"></div><span id="frame" aria-live="polite"></span><div class="spacer"></div>
+    <div class="group orientation"></div>
+  </header>
+  <div id="mat"></div>
+  <button class="nav icon" id="prev" aria-label="Previous frame"><svg><use href="#i-back"/></svg></button>
+  <button class="nav icon" id="next" aria-label="Next frame"><svg><use href="#i-next"/></svg></button>
+  <footer id="decide">
+    <button class="quiet" id="clear">Clear Mark</button>
+    <div class="group" id="marksForFrame" role="group" aria-label="Frame decision" aria-live="polite">
+      <button id="reject" class="outline">Reject <kbd>X</kbd></button>
+      <button id="keep" class="outline">Keep <kbd>K</kbd></button>
+    </div>
+    <button id="frameNote" class="quiet">Add Note…</button>
+  </footer>
+</section>
+<div id="notice" role="status" hidden><span></span><button id="lastNote">Add Note…</button></div>
+<dialog class="safelight-dialog" id="dialog" aria-labelledby="heading"><form id="form">
+  <h2 id="heading"></h2><div id="details"></div>
+  <div class="actions"><button type="button" id="cancel" class="quiet">Cancel</button><button type="submit" class="primary" id="save">Save</button></div>
+</form></dialog>
+<iframe id="guided" title="Guided review" hidden></iframe>
+<script src="grease-v2.js"></script>
+<script src="decision-v3.js"></script>
+<script>
+const $ = id => document.getElementById(id)
+const number = i => String(i+1).padStart(2,'0')
+const icon = name => '<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>'
+const action = (command, glyph, label) => '<button class="icon" data-action="'+command+'" aria-label="'+label+'">'+icon(glyph)+'</button>'
+const labels = {all:'All', new:'Unreviewed', keep:'Keepers', reject:'Rejected'}
+const commands = {
+  new:action('new','erase','Clear Mark'),
+  keep:action('keep','check','Keep (K)'),
+  reject:action('reject','x','Reject (X)')
+}
+const initial = {status:'new', note:'', angle:0, x:1, y:1}
+const crops = [
+  [182,136,2432,1614],[795,810,650,900],[1460,940,1050,704],[1710,1862,196,128],
+  [500,1862,190,126],[735,942,694,460],[2310,1862,195,126],[2515,1862,195,126],
+  [1412,1862,193,126],[1916,1862,192,126],[1004,1862,190,126],[699,1862,83,126],
+  [1410,141,1124,746],[399,1862,83,126],[2220,1862,79,126],[1630,922,976,650],
+  [1617,1862,82,126],[430,683,1410,935]
+]
+const rejected = [3,6,8,13,15,18,21,25,27,31,34,37]
+const sample = () => Array.from({length:37},(_,i) => ({
+  ...initial, i, crop:crops[i<crops.length ? i : (i*7+5)%crops.length],
+  status:rejected.includes(i+1)?'reject':'keep', note:i===7?'Try the wider frame.':''
+}))
+let frames = sample(), current=0, filter='all', selecting=false, mode='sheet', editing=[]
+let undoStack=[], lastRejected=null, timer
+const selected = new Set()
+const visible = () => frames.filter(f=>filter==='all' || f.status===filter)
+const sequence = () => mode==='edit'?editing:visible()
+const thumb = i => $('grid').querySelector('[data-id="'+i+'"] .open')
+function picture(f, width, height, mark=false) {
+  const {crop:[cx,cy,w,h],angle,x,y} = f
+  const portrait = angle%180!==0
+  const scale = Math.min(width/(portrait?h:w),height/(portrait?w:h))
+  const node = document.createElement('span')
+  node.className = 'sheetImage'
+  node.style.width = (portrait?h:w)*scale+'px'
+  node.style.height = (portrait?w:h)*scale+'px'
+  if(f.url){
+    const image = new Image()
+    image.src = f.url
+    node.append(image)
+  }else{
+    node.innerHTML = '<svg class="'+(cy>1800?'strip':'sample')+'" viewBox="'+f.crop.map(Number).join(' ')+'" aria-hidden="true"><image width="3436" height="2078" href="../media/0680.webp"/></svg>'
+  }
+  const photo = node.firstChild
+  photo.style.width = w*scale+'px'
+  photo.style.height = h*scale+'px'
+  photo.style.transform = 'translate(-50%,-50%) scale('+x+','+y+') rotate('+angle+'deg)'
+  if(mark && f.status!=='new'){
+    const canvas=document.createElement('canvas')
+    canvas.width = Math.round(parseFloat(node.style.width)*2)
+    canvas.height = Math.round(parseFloat(node.style.height)*2)
+    drawGrease(canvas,f.status,f.i)
+    node.append(canvas)
+  }
+  return node
+}
+function fillPhoto(button){
+  const f = frames[button.closest('.tile').dataset.id]
+  const width=button.clientWidth, height=button.clientHeight
+  if(!width || !height) return
+  const key=[width,height,f.status,f.angle,f.x,f.y].join(',')
+  if(button.dataset.key===key) return
+  button.dataset.key=key
+  button.replaceChildren(picture(f,width,height,true))
+}
+const resize = new ResizeObserver(entries=>entries.forEach(e=>fillPhoto(e.target)))
+function tile(f){
+  if(f.element) return f.element
+  const node = document.createElement('article')
+  node.className='tile'
+  node.dataset.id=f.i
+  node.innerHTML='<button class="open" data-action="open"></button><div class="caption"><span>'+number(f.i)+'</span><div class="note"></div><div class="spacer"></div><div class="hover"></div></div>'
+  const button=node.querySelector('.open')
+  resize.observe(button)
+  f.element=node
+  return node
+}
+function refresh(){
+  const list=visible()
+  if(!list.includes(frames[current])) current=list[0]?.i??-1
+  const pending = frames.filter(f=>f.status==='new').length
+  $('review').hidden = !pending || selecting
+  $('review').querySelector('span').textContent = pending===frames.length ? 'Start Guided Review' : 'Continue Guided Review'
+  $('edit').hidden = selecting || !frames.some(f=>f.status==='keep')
+  $('edit').classList.toggle('primary', !pending)
+  $('edit').querySelector('svg').style.display = pending ? 'none' : ''
+  $('print').hidden = frames.some(f=>f.url || f.file)
+  $('controls').hidden=selecting
+  $('selection').hidden=!selecting
+  $('count').textContent=selected.size?selected.size+' selected':'Select frames'
+  $('all').textContent=selected.size===list.length?'Deselect All':'Select All'
+  const marked=markedSelection().length
+  $('clearMarks').hidden=$('clearRule').hidden=!marked
+  $('clearMarks').querySelector('span').textContent=marked===1?'Clear Mark':'Clear Marks'
+  $('selection').querySelectorAll('[data-action]').forEach(b=>b.disabled=!selected.size)
+  $('marks').hidden=$('markDivider').hidden=!list.some(f=>f.status!=='new')
+  $('select').hidden=!list.length
+  $('grid').classList.toggle('selecting',selecting)
+  $('empty').hidden=!!list.length
+  $('empty').firstElementChild.textContent={new:'Every frame has a mark.',keep:'No keepers yet.',reject:'No rejected frames.'}[filter]||''
+  for(const button of $('filters').children){
+    const type=button.dataset.type
+    button.setAttribute('aria-pressed',filter===type)
+    button.querySelector('span').textContent=type==='all'?frames.length:frames.filter(f=>f.status===type).length
+  }
+  if(list.length!==$('grid').childElementCount || list.some((f,i)=>$('grid').children[i]!==f.element)){
+    $('grid').replaceChildren(...list.map(tile))
+  }
+  for(const f of list){
+    const node=f.element
+    node.classList.toggle('selected',selected.has(f.i))
+    const button=node.firstElementChild
+    const decision=decisions[f.status]
+    button.setAttribute('aria-label',(selecting?'Select':'Open')+' frame '+number(f.i)+', '+decision.label)
+    if(node.dataset.status!==f.status){
+      node.dataset.status=f.status
+      const actions=['reject','keep','new'].filter(id=>canMark(f,id))
+      node.querySelector('.hover').innerHTML=actions.map(id=>commands[id]).join('')+action('edit','arrow','Edit frame')
+    }
+    if(selecting) button.setAttribute('aria-pressed',selected.has(f.i))
+    else button.removeAttribute('aria-pressed')
+    node.querySelector('.note').innerHTML=f.status==='reject'?action('note','note',f.note?'Edit note':'Add note'):''
+    node.querySelector('.note').classList.toggle('blank',!f.note)
+    if(f.note && f.status==='reject') node.querySelector('.note button').dataset.note=f.note
+    fillPhoto(button)
+  }
+  if(!list.length && mode==='loupe') closeViewer()
+  if(mode==='loupe'||mode==='edit') renderViewer()
+}
+function setFilter(type){
+  filter=type
+  selecting=false
+  selected.clear()
+  refresh()
+  $('sheet').scrollTop=0
+}
+for(const [type,label] of Object.entries(labels)){
+  const button=document.createElement('button')
+  button.dataset.type=type
+  button.innerHTML=label+' <span></span>'
+  button.onclick=()=>setFilter(type)
+  $('filters').append(button)
+}
+for(const tool of document.querySelectorAll('.orientation')){
+  tool.innerHTML=action('left','left','Rotate left ([)')+action('right','right','Rotate right (])')+
+    '<div class="rule"></div>'+action('flip','flip','Flip horizontally (H)')+action('vertical','vertical','Flip vertically (V)')
+  tool.onclick=e=>{
+    const action=e.target.closest('button')?.dataset.action
+    if(action) orient(action)
+  }
+}
+function orient(action){
+  const ids=selecting?[...selected]:[current]
+  if(!ids.length || current<0) return
+  for(const i of ids){
+    const f=frames[i]
+    if(action==='flip') f.x*=-1
+    else if(action==='vertical') f.y*=-1
+    else f.angle+=(action==='left'?-90:90)*f.x*f.y
+  }
+  refresh()
+}
+function focusFrame(){
+  if(mode!=='sheet') return
+  const b=thumb(current)
+  b?.focus({preventScroll:true})
+  b?.scrollIntoView({block:'nearest'})
+}
+function move(step){
+  const list=sequence()
+  const i=list.indexOf(frames[current])+step
+  if(!list[i]) return
+  lastRejected=null
+  $('notice').hidden=true
+  current=list[i].i
+  if(mode==='sheet') focusFrame()
+  else renderViewer()
+}
+function notify(text, rejected=null){
+  clearTimeout(timer)
+  $('notice').hidden=false
+  $('notice').firstElementChild.textContent=text
+  $('lastNote').hidden=!rejected
+  $('lastNote').textContent=rejected?.note?'Edit Note…':'Add Note…'
+  $('lastNote').onclick=()=>openNote(rejected)
+  timer=setTimeout(()=>$('notice').hidden=true,4700)
+}
+function markedSelection(){
+  return visible().filter(f=>selected.has(f.i) && f.status!=='new')
+}
+function remember(affected){
+  undoStack.push({filter, changes:affected.map(({i,status})=>({i,status}))})
+}
+$('clearMarks').onclick=()=>{
+  const marked=markedSelection()
+  if(!marked.length) return
+  remember(marked)
+  for(const f of marked) f.status='new'
+  lastRejected=null
+  selecting=false
+  selected.clear()
+  current=marked[0].i
+  refresh()
+  focusFrame()
+  notify(marked.length===1?'Cleared 1 mark':'Cleared '+marked.length+' marks')
+}
+function mark(status){
+  const f=frames[current]
+  if(!f || selecting || mode==='edit' || !canMark(f,status)) return
+  const list=visible()
+  const pos=list.indexOf(f)
+  const wasUnreviewed=f.status==='new'
+  remember([f])
+  f.status=status
+  lastRejected=status==='reject'?f:null
+  if(!visible().includes(f) || wasUnreviewed) current=(list[pos+1]??visible().at(-1))?.i??-1
+  refresh()
+  focusFrame()
+  if(status==='reject') notify('Frame '+number(f.i)+' rejected',f)
+  else $('notice').hidden=true
+}
+function undo(){
+  const prev=undoStack.pop()
+  if(!prev) return
+  for(const {i,status} of prev.changes) frames[i].status=status
+  lastRejected=null
+  current=prev.changes[0].i
+  filter=prev.filter
+  $('notice').hidden=true
+  refresh()
+  focusFrame()
+}
+function showViewer(edit=false,batch=false){
+  if(current<0 && !batch) return
+  mode=edit?'edit':'loupe'
+  if(edit){
+    editing=batch?frames.filter(f=>f.status==='keep'):[frames[current]]
+    current=editing[0].i
+  }
+  $('selection').inert=true
+  $('viewer').hidden=false
+  $('viewer').classList.toggle('edit',edit)
+  $('decide').hidden=edit
+  $('viewer').querySelector('.orientation').hidden=edit
+  $('notice').hidden=true
+  $('top').inert=$('sheet').inert=$('controls').inert=true
+  renderViewer()
+  $('viewer').focus({preventScroll:true})
+}
+function renderViewer(){
+  const f=frames[current]
+  const list=sequence()
+  const i=list.indexOf(f)
+  const edit=mode==='edit'
+  $('prev').disabled=i<=0
+  $('next').disabled=i===list.length-1
+  $('frame').textContent='Frame '+number(current)+' of '+frames.length+(edit?' · Editing surround preview':f.status==='new'?' · Unreviewed':'')
+  displayDecision(f.status)
+  $('frameNote').hidden=f.status!=='reject'
+  $('frameNote').textContent=f.note?'Edit Note…':'Add Note…'
+  $('clear').hidden=f.status==='new'
+  const mat=$('mat'), scale=edit ? .87 : 1
+  mat.replaceChildren(picture(f,mat.clientWidth*scale,mat.clientHeight*scale))
+}
+function closeViewer(){
+  mode='sheet'
+  $('selection').inert=false
+  $('viewer').hidden=true
+  $('top').inert=$('sheet').inert=$('controls').inert=false
+  if(!visible().includes(frames[current])) current=visible()[0]?.i??-1
+  focusFrame()
+}
+window.addEventListener('resize',()=>{if(!$('viewer').hidden)renderViewer()})
+$('grid').onfocusin=e=>{current=Number(e.target.closest('.tile').dataset.id)}
+$('grid').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b) return
+  current=Number(b.closest('.tile').dataset.id)
+  const action=b.dataset.action
+  if(action==='open') lastRejected=null
+  if(action==='open' && (selecting||e.metaKey||e.ctrlKey)){
+    $('notice').hidden=true
+    selecting=true
+    if(selected.has(current)) selected.delete(current)
+    else selected.add(current)
+    refresh()
+  }else if(action==='open'||action==='edit') showViewer(action==='edit')
+  else if(action==='note') openNote(frames[current])
+  else mark(action)
+}
+$('prev').onclick=()=>move(-1)
+$('next').onclick=()=>move(1)
+$('keep').onclick=()=>mark('keep')
+$('reject').onclick=()=>mark('reject')
+$('clear').onclick=()=>mark('new')
+$('edit').onclick=()=>showViewer(true,true)
+$('close').onclick=closeViewer
+$('marks').onclick=()=>{
+  const off=$('grid').classList.toggle('clean')
+  $('marks').setAttribute('aria-pressed',!off)
+  $('marks').innerHTML=icon('eye')+(off?'Show Marks':'Hide Marks')
+}
+$('select').onclick=()=>{$('notice').hidden=true;selecting=true;refresh()}
+$('all').onclick=()=>{
+  if(selected.size===visible().length) selected.clear()
+  else for(const f of visible()) selected.add(f.i)
+  refresh()
+}
+$('done').onclick=()=>{selecting=false;selected.clear();refresh()}
+$('showAll').onclick=()=>setFilter('all')
+function dialog(title,html,save){
+  $('notice').hidden=true
+  $('heading').textContent=title
+  $('details').innerHTML=html
+  $('cancel').hidden=!save
+  $('save').textContent=save?'Save':'Close'
+  $('form').onsubmit=e=>{
+    e.preventDefault()
+    $('dialog').close()
+    if(save) save()
+  }
+  $('dialog').showModal()
+}
+$('cancel').onclick=()=>$('dialog').close()
+function openNote(f){
+  if(!f || f.status!=='reject') return
+  $('notice').hidden=true
+  dialog('Frame '+number(f.i),'<label>Rejection note<textarea id="text" placeholder="Why did you reject this frame?"></textarea></label>',()=>{
+    f.note=$('text').value.trim()
+    refresh()
+    notify(f.note?'Saved note':'Cleared note')
+  })
+  $('text').value=f.note
+  $('text').focus()
+}
+$('frameNote').onclick=()=>openNote(frames[current])
+
+$('info').onclick=()=>dialog('Roll information','<p></p><p>Sample positives in this preview use the project image. Local photos stay in this tab.</p>')
+$('info').addEventListener('click',()=>{$('details').firstChild.textContent=$('title').textContent})
+$('print').onclick=()=>window.open('print-v3.html','_blank','noopener')
+function menu(show){
+  $('menu').hidden=!show
+  $('more').setAttribute('aria-expanded',show)
+}
+$('more').onclick=()=>menu($('menu').hidden)
+document.addEventListener('click',e=>{if(!e.target.closest('#more'))menu(false)})
+function replaceRoll(next,title){
+  for(const f of frames){
+    if(f.url) URL.revokeObjectURL(f.url)
+    if(f.element) resize.unobserve(f.element.firstElementChild)
+  }
+  frames=next
+  current=0
+  undoStack=[]
+  lastRejected=null
+  $('notice').hidden=true
+  $('title').textContent=title
+  document.title=title+' · Safelight'
+  setFilter('all')
+}
+let linked=false
+function send(type,target=parent){
+  target.postMessage({type,title:$('title').textContent,current:Math.max(current,0),lastRejected:lastRejected?.i??null,
+    frames:frames.map(({element,url,...f})=>f),
+    undoStack},'*')
+}
+const guided=$('guided')
+window.addEventListener('message',e=>{
+    if(e.origin!==window.origin) return
+    const data=e.data
+    const fromReview=!guided.hidden && e.source===guided.contentWindow
+    if(fromReview && data?.type==='reviewReady'){
+      guided.focus()
+      return send('review', guided.contentWindow)
+    }
+    if(!fromReview && (parent===window || e.source!==parent)) return
+    if(data?.type!=='loadSheet' || !data.frames?.length) return
+    linked=!fromReview
+    if(fromReview){
+      guided.hidden=true
+      guided.removeAttribute('src')
+      window.focus()
+    }
+    mode='sheet'
+    $('selection').inert=false
+    $('viewer').hidden=true
+    $('top').inert=$('sheet').inert=$('controls').inert=false
+    replaceRoll(data.frames.map((f,i)=>({...initial,...f,i,url:f.file?URL.createObjectURL(f.file):null})),data.title)
+    current=data.current
+    lastRejected=frames[data.lastRejected]??null
+    undoStack=data.undoStack
+    refresh()
+    if(data.finalReject && lastRejected) notify('Frame '+number(lastRejected.i)+' rejected',lastRejected)
+    else thumb(current)?.scrollIntoView({block:'nearest'})
+})
+function openExample(){
+  if (location.hash==='#note') {
+    requestAnimationFrame(()=>openNote(frames.find(f=>f.status==='reject' && !f.note)))
+    return
+  }
+  if (location.hash==='#selection'){
+    setFilter('all')
+    selecting=true
+    current=1
+    selected.add(1)
+    selected.add(2)
+    refresh()
+    return
+  }
+  if (['#start','#continue','#complete'].includes(location.hash)) {
+    const reviewed = {'#start':0, '#continue':12, '#complete':37}[location.hash]
+    const roll = sample()
+    for(const f of roll.slice(reviewed)) { f.status='new'; f.note='' }
+    replaceRoll(roll,'Seattle HP5')
+    return
+  }
+  const tab = {'#unreviewed':'new','#keepers':'keep','#rejected':'reject','#all':'all'}[location.hash]
+  if (tab){
+    if(mode==='loupe'||mode==='edit') closeViewer()
+    setFilter(tab)
+    return
+  }
+  const frameLink = /^#frame-([0-9]+)$/.exec(location.hash)
+  if (frameLink && frames[Number(frameLink[1])-1]) {
+    setFilter('all')
+    current = Number(frameLink[1])-1
+    showViewer()
+  }
+}
+if(parent!==window && window.name!=='study') parent.postMessage({type:'sheetReady'},'*')
+else {
+  refresh()
+  window.addEventListener('load',openExample)
+  window.addEventListener('hashchange',openExample)
+}
+$('review').onclick=()=>{
+  if(linked) return send('review')
+  guided.hidden=false
+  guided.src='review-v7.html'
+}
+$('back').onclick=()=>{
+  if(linked) return send('archive')
+  mode='archive'
+  $('top').hidden=$('sheet').hidden=$('controls').hidden=$('selection').hidden=$('notice').hidden=true
+  $('archive').hidden=false
+  $('archive').querySelector('h3').textContent=$('title').textContent
+  $('card').replaceChildren(picture(frames[0],300,200))
+}
+$('card').onclick=()=>{
+  mode='sheet'
+  $('archive').hidden=true
+  $('top').hidden=$('sheet').hidden=false
+  refresh()
+}
+document.addEventListener('keydown',e=>{
+  if(!guided.hidden || document.querySelector('dialog[open]') || e.target.matches('textarea,input') || e.repeat && !e.key.startsWith('Arrow')) return
+  const key=e.key.toLowerCase()
+  if((e.metaKey||e.ctrlKey)&&e.altKey&&key==='f'){e.preventDefault();$('feedback').click();return}
+  if(mode==='archive') return
+  if(!$('menu').hidden){if(key==='escape'){menu(false);$('more').focus()}return}
+  if((e.metaKey||e.ctrlKey)&&key==='a'&&mode==='sheet'&&visible().length){
+    e.preventDefault()
+    selecting=true
+    selected.clear()
+    $('all').click()
+    return
+  }
+  if(e.metaKey||e.altKey||e.ctrlKey) return
+  if(key==='escape'){
+    if(mode!=='sheet') closeViewer()
+    else if(selecting) $('done').click()
+    else $('notice').hidden=true
+    return
+  }
+  if(key==='?'){e.preventDefault();$('keys').click();return}
+  const turn = {'[':'left',']':'right',h:'flip',v:'vertical'}[key]
+  if(turn && mode!=='edit'){e.preventDefault();orient(turn);return}
+  if(key.startsWith('arrow')){
+    e.preventDefault()
+    const columns=mode==='sheet'?getComputedStyle($('grid')).gridTemplateColumns.split(' ').length:1
+    move({arrowleft:-1,arrowright:1,arrowup:-columns,arrowdown:columns}[key])
+    return
+  }
+  if(selecting) return
+  if(key===' '){
+    if(mode==='sheet' && e.target.matches('button:not(.open)') && e.target.matches(':focus-visible')) return
+    e.preventDefault()
+    if(mode==='sheet') showViewer()
+    else closeViewer()
+    return
+  }
+  if(mode==='edit') return
+  if(key==='x'||key==='k') mark(key==='x'?'reject':'keep')
+  if(key==='z') undo()
+  if(key==='n'){e.preventDefault();openNote(lastRejected??frames[current])}
+})
+</script>
+<script src="shortcut-browser-v2.js"></script>
+<script src="review-controls-v2.js"></script>
+</body>
+</html>

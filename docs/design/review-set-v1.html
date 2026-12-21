@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safelight · Review and import previews</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+:root { color-scheme:dark; --paper:#f4ebdd; --sub:#bdb7ae; --rule:#47443f; --focus:#cdb491 }
+* { box-sizing:border-box }
+body { background:#171717; margin:0; display:flex; flex-direction:column; height:100dvh; font:13px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; color:var(--paper) }
+header,nav,button,a { display:flex; align-items:center; gap:4px }
+header { padding:9px 18px; gap:16px; border-bottom:1px solid var(--rule); background:#212120 }
+strong { font:11px Menlo,monospace; color:var(--focus); text-transform:uppercase; letter-spacing:.1em; margin-right:auto }
+nav { flex-wrap:wrap; justify-content:center }
+a,button { text-decoration:none; color:var(--sub); padding:6px 11px; font:inherit; border:1px solid transparent; border-radius:7px; background:none; cursor:pointer; white-space:nowrap }
+a:hover,button:hover { color:var(--paper); background:#302f2d }
+a[aria-current=page] { background:#39332b; border-color:#705e46; color:var(--paper) }
+:focus-visible { outline:2px solid var(--focus); outline-offset:1px }
+button { margin-left:auto; gap:6px }
+iframe { width:100%; flex:1; min-height:0; border:0 }
+@media(max-width:870px){ header {padding:8px 10px; gap:4px} strong {display:none} a,button{padding:5px 8px} }
+@media(max-width:675px){nav {justify-content:start} header {font-size:12px} button span{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <strong>Preview</strong>
+  <nav aria-label="Safelight prototypes">
+    <a href="#selection" data-page="contact-sheet-v8.html#selection">Clear Marks</a>
+    <a href="#sheet" data-page="contact-sheet-v8.html">Contact Sheet</a>
+    <a href="#esc" data-page="review-v7.html#esc">Esc Tooltip</a>
+    <a href="#shortcuts" data-page="review-v7.html#shortcuts">Shortcuts</a>
+    <a href="#note" data-page="contact-sheet-v8.html#note">Rejection Note</a>
+    <a href="#import" data-page="import-v3.html#edges">Import</a>
+  </nav>
+  <button type="button" aria-label="Reset preview">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1.2 7"/></svg>
+    <span>Reset</span>
+  </button>
+</header>
+<iframe name="study" title="Interactive preview"></iframe>
+<script>
+const choices = [...document.querySelectorAll('nav a')]
+function preview() {
+  const active = choices.find(link => link.hash === location.hash) || choices[0]
+  for (const link of choices) {
+    if (link === active) link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  const frame = document.createElement('iframe')
+  frame.name = 'study'
+  frame.title = active.textContent + ' preview'
+  frame.src = active.dataset.page
+  if (!['#note','#shortcuts'].includes(active.hash)) frame.onload = () => frame.contentWindow.focus()
+  document.querySelector('iframe').replaceWith(frame)
+}
+window.addEventListener('hashchange', preview)
+document.querySelector('button').onclick = preview
+preview()
+</script>
+</body>
+</html>
