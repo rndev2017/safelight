@@ -5,13 +5,14 @@ from datetime import datetime
 
 import qtawesome as qta
 
-from PyQt6.QtCore import Qt, QRectF, QSize, QDate, QSignalBlocker
+from PyQt6.QtCore import Qt, QRectF, QSize, QDate, QEvent, QSignalBlocker
 from PyQt6.QtGui import QFont, QPainter, QPen, QColor, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QCalendarWidget,
     QComboBox,
     QCompleter,
     QDialog,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -138,14 +139,31 @@ class FilmChoice(SegmentedChoice):
                 p.drawText(QRectF(x + 40, 0, segment.right() - x - 40, self.height()), Qt.AlignmentFlag.AlignVCenter, text)
 
 
+class EdgeFocus(QFrame):
+    def __init__(self, button):
+        super().__init__(button)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setGeometry(0, 1, 39, 28)
+        self.setStyleSheet("background:transparent;border:2px solid #e6c698;border-radius:14px")
+        self.hide()
+        button.installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.FocusIn:
+            self.setVisible(event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason))
+        elif event.type() in (QEvent.Type.FocusOut, QEvent.Type.MouseButtonPress):
+            self.hide()
+        return False
+
+
 def edge_switch():
     switch = templates.labeled_toggle("", tr("Detect frame edges automatically"), True, "")
     switch.setFixedHeight(30)
     switch.setIconSize(QSize(34, 18))
     switch.setCursor(Qt.CursorShape.PointingHandCursor)
     switch.setStyleSheet(f"""
-        QPushButton {{background:transparent; color:{PAPER}; text-align:left; padding:0; border:0; font-size:{THEME.font_size_base}px}}
-        QPushButton:focus {{color:white;text-decoration:underline}}
+        QPushButton, QPushButton:hover, QPushButton:focus {{background:transparent; color:{PAPER}; text-align:left;
+            text-decoration:none; padding:0 0 0 5px; border:0; font-size:{THEME.font_size_base}px}}
     """)
     icon = QIcon()
     for checked, state in ((True, QIcon.State.On), (False, QIcon.State.Off)):
@@ -162,6 +180,7 @@ def edge_switch():
         for mode in (QIcon.Mode.Normal, QIcon.Mode.Active):
             icon.addPixmap(pixmap, mode, state)
     switch.setIcon(icon)
+    EdgeFocus(switch)
     return switch
 
 

@@ -2,11 +2,14 @@
 
 from functools import partial
 
-from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PyQt6.sip import isdeleted
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap, QTextLayout
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
     QFrame,
+    QGraphicsDropShadowEffect,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -21,9 +24,11 @@ from PIL.ImageQt import ImageQt
 
 from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, key_for, display_key, tooltip_with_shortcut
 from negpy.desktop.view.styles import templates
+from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
 from safelight_view import ART, INK, PAPER, RULE, SECONDARY
 from safelight_marks import pencil
+from safelight_shortcuts import ShortcutBrowser, keycaps
 
 CENTER = Qt.AlignmentFlag.AlignCenter
 FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject"}
@@ -33,6 +38,13 @@ ORIENTATION = {"left": -1, "right": 1, "flip": 0, "vertical": 2}
 PANEL = "#222220"
 EDGE = "#47443f"
 FOCUS = "#cdb491"
+ACTION_HINTS = {
+    "sheet": tr("Return to contact sheet"),
+    "flip": tr("Flip horizontally"),
+    "vertical": tr("Flip vertically"),
+    "undo": tr("Undo decision"),
+    "all": tr("Select all visible frames"),
+}
 
 
 def description(action):
@@ -73,11 +85,147 @@ def separator(vertical=False):
     return rule
 
 
+class ReviewTips(QObject):
+    def __init__(self, window):
+        super().__init__(window)
+        self.window = window
+        self.source = self.bubble = None
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.show_tip)
+        QApplication.instance().installEventFilter(self)
+
+    def hide_tip(self):
+        self.timer.stop()
+        self.source = None
+        if self.bubble:
+            self.bubble.hide()
+            self.bubble.deleteLater()
+            self.bubble = None
+
+    def eventFilter(self, obj, event):
+        kind = event.type()
+        if self.source is not None:
+            if kind in (
+                QEvent.Type.MouseButtonPress,
+                QEvent.Type.KeyPress,
+                QEvent.Type.Shortcut,
+                QEvent.Type.Wheel,
+                QEvent.Type.WindowDeactivate,
+            ):
+                self.hide_tip()
+            elif obj is self.source and kind in (QEvent.Type.Hide, QEvent.Type.Leave, QEvent.Type.FocusOut):
+                self.hide_tip()
+            elif obj is self.window and kind == QEvent.Type.Resize:
+                self.hide_tip()
+        if kind not in (QEvent.Type.Enter, QEvent.Type.FocusIn, QEvent.Type.ToolTip):
+            return False
+        if not isinstance(obj, QWidget) or obj.window() is not self.window or not obj.toolTip():
+            return False
+        if obj is not self.window.feedback and self.window.mode not in ("Review", "Loupe", "Contact sheet"):
+            return False
+        if kind == QEvent.Type.ToolTip:
+            return True
+        if obj.objectName() == "filter":
+            return False
+        if kind == QEvent.Type.FocusIn and event.reason() not in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            return False
+        self.hide_tip()
+        self.source = obj
+        self.timer.start(420)
+        return False
+
+    def show_tip(self):
+        source = self.source
+        if source is None or isdeleted(source) or not source.isVisible() or not source.isEnabled():
+            return
+        if QApplication.activePopupWidget() or QApplication.activeModalWidget():
+            return
+        if source is self.window.feedback:
+            label, action = tr("New feedback"), "feedback"
+        else:
+            label, action = source.property("tipLabel"), source.property("tipAction")
+        keys = keycaps(key(action)) if action else ()
+        self.bubble = bubble = self.make_bubble(label or source.toolTip(), keys, source.property("tipNote"))
+        anchor = source.mapTo(self.window, QPoint())
+        x = anchor.x() + (source.width() - bubble.width()) // 2
+        y = anchor.y() - bubble.height() - 8
+        if y < 8:
+            y = anchor.y() + source.height() + 8
+        bubble.move(max(10, min(x, self.window.width() - bubble.width() - 10)), min(y, self.window.height() - bubble.height() - 8))
+        bubble.raise_()
+        bubble.show()
+
+    def make_bubble(self, label, keys, note):
+        bubble = QFrame(self.window)
+        bubble.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        bubble.setObjectName("reviewTip")
+        bubble.setStyleSheet(f"""
+            QFrame#reviewTip {{border:1px solid #504d47; border-radius:8px; background:#2b2a28}}
+            QLabel {{background:transparent; color:{PAPER}; font-size:{THEME.font_size_base}px; font-weight:500}}
+            QLabel#keycap {{font-size:{THEME.font_size_small}px; background:#393734; border:1px solid #524f49;
+                border-radius:4px; padding:0 5px}}
+        """)
+        shadow = QGraphicsDropShadowEffect(bubble)
+        shadow.setOffset(0, 4)
+        shadow.setBlurRadius(16)
+        shadow.setColor(QColor(0, 0, 0, 96))
+        bubble.setGraphicsEffect(shadow)
+        content = row(bubble, 3)
+        content.setContentsMargins(*((11, 6, 7, 6) if keys else (11, 8, 11, 8)))
+        words = QVBoxLayout()
+        words.setSpacing(3)
+        content.addLayout(words)
+        if keys:
+            content.addSpacing(9)
+        for binding in keys:
+            cap = text(binding)
+            cap.setObjectName("keycap")
+            cap.setAlignment(CENTER)
+            cap.setMinimumWidth(21)
+            cap.setFixedHeight(21)
+            content.addWidget(cap)
+        title = text(label)
+        words.addWidget(title)
+        bubble.ensurePolished()
+        available = max(80, 300 - (bubble.sizeHint().width() - title.sizeHint().width()))
+        fm = title.fontMetrics()
+        if fm.horizontalAdvance(title.text()) > available:
+            if keys:
+                title.setFixedWidth(available)
+                title.setWordWrap(True)
+            else:
+                title.setText(fm.elidedText(label, Qt.TextElideMode.ElideMiddle, available))
+        if note:
+            excerpt = text("", f"color:{SECONDARY};font-weight:400")
+            words.addWidget(excerpt)
+            excerpt.ensurePolished()
+            note = " ".join(note.split())
+            layout = QTextLayout(note, excerpt.font())
+            layout.beginLayout()
+            lines = []
+            for _ in range(3):
+                line = layout.createLine()
+                if not line.isValid():
+                    break
+                line.setLineWidth(available)
+                end = line.textStart() + line.textLength() if len(lines) < 2 else len(note)
+                lines.append(excerpt.fontMetrics().elidedText(note[line.textStart() : end].strip(), Qt.TextElideMode.ElideRight, available))
+            layout.endLayout()
+            excerpt.setText("\n".join(lines))
+        bubble.adjustSize()
+        return bubble
+
+
 def control(action, callback, *, glyph="", caption=None, primary=False, compact=False):
     label = description(action) if caption is None else caption
-    tip = tooltip_with_shortcut(description(action), "safelight_" + action)
+    hint = ACTION_HINTS.get(action, description(action))
+    binding = "escape" if action == "sheet" else action
+    tip = tooltip_with_shortcut(hint, "safelight_" + binding)
     btn = templates.labeled_action("", label, tip)
     btn.setObjectName(action)
+    btn.setProperty("tipLabel", hint)
+    btn.setProperty("tipAction", binding)
     btn.setAccessibleName(label or description(action))
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
     btn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -185,18 +333,22 @@ class ReviewDialog(QDialog):
             templates.pin_dialog_default(ok)
         actions.addWidget(ok)
         self.setFixedHeight(self.sizeHint().height())
-        parent = self.parentWidget()
-        shade = QWidget(parent)
-        shade.setGeometry(parent.rect())
-        shade.setStyleSheet("background:rgba(0,0,0,155)")
-        shade.show()
-        self.move(parent.mapToGlobal(parent.rect().center()) - self.rect().center())
-        try:
-            return self.exec()
-        finally:
-            shade.hide()
-            shade.deleteLater()
-            self.deleteLater()
+        return run_modal(self)
+
+
+def run_modal(dialog):
+    parent = dialog.parentWidget()
+    shade = QWidget(parent)
+    shade.setGeometry(parent.rect())
+    shade.setStyleSheet("background:rgba(0,0,0,155)")
+    shade.show()
+    dialog.move(parent.mapToGlobal(parent.rect().center()) - dialog.rect().center())
+    try:
+        return dialog.exec()
+    finally:
+        shade.hide()
+        shade.deleteLater()
+        dialog.deleteLater()
 
 
 def confirm_unload(window, roll, thumb):
@@ -242,7 +394,7 @@ def rejection_note(window, index):
     fields.setSpacing(6)
     fields.addWidget(text(tr("Rejection note")))
     note = QPlainTextEdit()
-    note.setPlaceholderText(tr("What caught your eye?"))
+    note.setPlaceholderText(tr("Why did you reject this frame?"))
     note.setPlainText(frame["note"])
     note.setFixedHeight(110)
     fields.addWidget(note)
@@ -254,31 +406,7 @@ def rejection_note(window, index):
 
 
 def shortcuts(window):
-    dialog = ReviewDialog(window, description("keys"))
-    grid = window.mode == "Contact sheet"
-    arrows = ("prev", "next", "up", "down") if grid else ("prev", "next")
-    commands = [
-        (description("keep"), ("keep",)),
-        (description("reject"), ("reject",)),
-        (tr("Note for the last rejection"), ("note",)),
-        (tr("Undo decision"), ("undo",)),
-        (tr("Browse frames"), arrows),
-        (tr("Rotate left or right"), ("left", "right")),
-        (tr("Flip horizontally"), ("flip",)),
-        (tr("Flip vertically"), ("vertical",)),
-        (tr("Toggle loupe"), ("loupe",)),
-    ]
-    if grid:
-        commands.append((tr("Select all visible frames"), ("all",)))
-    commands.append((description("escape" if grid else "sheet"), ("escape",)))
-    for caption, actions in commands:
-        pair = row()
-        pair.addWidget(text(caption))
-        pair.addStretch()
-        keys = "  ".join(display_key(key(action)) for action in actions)
-        pair.addWidget(text(keys, f"color:{SECONDARY};font:13px Menlo"))
-        dialog.body.addLayout(pair)
-    dialog.run()
+    run_modal(ShortcutBrowser(window))
 
 
 class ReviewMenu(QMenu):
@@ -489,6 +617,8 @@ class Tile(QWidget):
         )
         btn.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         btn.setToolTip(frame["asset"]["name"])
+        btn.setProperty("tipLabel", frame["asset"]["name"])
+        btn.setProperty("tipAction", "")
         btn.setStyleSheet(f"""
             QPushButton{{padding:0;border:2px solid {PAPER if i in w.selected else "transparent"};background:transparent}}
             QPushButton:focus{{border-color:{FOCUS}}}
@@ -516,8 +646,11 @@ class Tile(QWidget):
         if status == "reject" and not w.selecting:
             note = symbol("note", partial(w.note, i), compact=True)
             cap.addWidget(note)
+            note.setProperty("tipLabel", tr("Edit note") if frame["note"] else tr("Add note"))
+            note.setProperty("tipAction", "")
             if frame["note"]:
                 note.setToolTip(frame["note"])
+                note.setProperty("tipNote", frame["note"])
             else:
                 self.actions.append(note)
         cap.addStretch()
@@ -616,11 +749,20 @@ def sheet(w):
     if w.selecting:
         all_selected = len(w.selected) == len(w.valid_visible())
         bar.addWidget(control("reset" if all_selected else "all", w.deselect if all_selected else w.select_all))
-        bar.addWidget(text(tr("{count} selected", count=len(w.selected)) if w.selected else tr("Select frames")))
+        count = tr("{count} selected", count=len(w.selected)) if w.selected else tr("Select frames")
+        bar.addWidget(text(count, f"font:12px Menlo;color:{SECONDARY}"))
         bar.addStretch()
+        marked = len(w.marked_selection())
+        if marked:
+            clear = control("clear" if marked == 1 else "clear_marks", w.clear_marks, glyph="erase")
+            clear.setText(templates.icon_text(clear.text()))
+            bar.addWidget(clear)
+            bar.addWidget(separator(True))
         orient(bar, w, bool(w.selected))
         bar.addWidget(separator(True))
-        bar.addWidget(control("done", w.clear_selection))
+        done = control("done", w.clear_selection)
+        done.setStyleSheet(done.styleSheet() + f"QPushButton:!hover{{background:{PANEL}}} QPushButton:!focus{{border-color:{EDGE}}}")
+        bar.addWidget(done)
     else:
         for (name, status), label in zip(FILTERS.items(), (tr("All"), tr("Unreviewed"), tr("Keepers"), tr("Rejected")), strict=True):
             count = sum(status is None or f["status"] == status for f in w.rows)
@@ -635,8 +777,6 @@ def sheet(w):
             )
             bar.addWidget(btn)
         bar.addStretch()
-        if w.undo:
-            bar.addWidget(symbol("undo", w.revert))
         if any(w.rows[i]["status"] for i in w.visible):
             bar.addWidget(control("marks" if w.show_marks else "show", w.toggle_marks, glyph="eye"))
             bar.addWidget(separator(True))

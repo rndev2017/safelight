@@ -3,6 +3,7 @@ import json
 import time
 import sys
 import traceback
+from copy import deepcopy
 from pathlib import Path
 from io import BytesIO
 import numpy as np
@@ -55,7 +56,7 @@ with TemporaryDirectory() as temp:
             w.grab().save("/tmp/" + s + ".png")
 
     index = Path(temp) / "feedback.json"
-    from PyQt6.QtWidgets import QLabel, QPlainTextEdit
+    from PyQt6.QtWidgets import QLabel, QLineEdit, QPlainTextEdit, QWidget
 
     def annotate():
         dialog = app.activeModalWidget()
@@ -152,6 +153,27 @@ with TemporaryDirectory() as temp:
     w.page.findChild(QPushButton, "guided").click()
     assert w.mode == "Review" and w.i == 0
     shot("review")
+
+    def search_shortcuts():
+        dialog = app.activeModalWidget()
+        query = dialog.findChild(QLineEdit, "query")
+        for char in "flip":
+            QTest.keyClick(query, char)
+        app.processEvents()
+        commands = [row for row in dialog.findChildren(QWidget, "command") if row.isVisible()]
+        assert len(commands) == 2
+        QTest.keyClick(query, Qt.Key.Key_Escape)
+        assert dialog.isVisible() and not query.text()
+        for char in "xkhv":
+            QTest.keyClick(query, char)
+        assert not any(row.isVisible() for row in dialog.findChildren(QWidget, "command"))
+        QTest.keyClick(query, Qt.Key.Key_Escape)
+        QTest.keyClick(query, Qt.Key.Key_Escape)
+        assert not dialog.isVisible()
+
+    QTimer.singleShot(30, search_shortcuts)
+    QTest.keyClick(w.page, Qt.Key.Key_Question)
+    assert w.mode == "Review" and w.i == 0 and len(w.row["history"]) == 1
     for modifiers in (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.KeypadModifier):
         QTest.keyClick(w.page, Qt.Key.Key_Right, modifiers)
         assert w.i == 1
@@ -238,10 +260,12 @@ with TemporaryDirectory() as temp:
     w.open_frame(1)
     w.decide("reject")
     assert not w.visible and w.mode == "Contact sheet" and w.recent == 1
+    assert all(b.text() != "Undo" for b in w.notice.findChildren(QPushButton))
     assert not w.page.findChild(QPushButton, "marks")
 
     def write_note():
         dialog = app.activeModalWidget()
+        assert dialog.findChild(QPlainTextEdit).placeholderText() == "Why did you reject this frame?"
         for char in "X K Z H V [] blurred":
             QTest.keyClick(dialog.findChild(QPlainTextEdit), char)
         dialog.accept()
@@ -265,6 +289,40 @@ with TemporaryDirectory() as temp:
     wait()
     w.clear_selection()
     assert len(w.rows[1]["history"]) == 2
+    assert not w.page.findChild(QPushButton, "undo")
+    original_rows = deepcopy(w.rows)
+    w.begin_selection()
+    w.select_all()
+    w.page.findChild(QPushButton, "reset").click()
+    assert not w.selected and w.rows == original_rows
+    w.toggle(0, True)
+    w.toggle(1, True)
+    w.page.findChild(QPushButton, "clear_marks").click()
+    assert not w.selecting and not w.selected
+    assert [f["status"] for f in w.rows] == ["", "", "keep"]
+    saved = Path(temp) / "rolls" / w.r["key"] / "roll.json"
+    assert json.loads(saved.read_text())["frames"] == json.loads(json.dumps(w.rows))
+    assert w.rows[1]["history"] == original_rows[1]["history"]
+    assert w.rows[1]["note"] == original_rows[1]["note"]
+    w.toggle(0, True)
+    assert not w.page.findChild(QPushButton, "clear_marks")
+    w.toggle(2, True)
+    w.page.findChild(QPushButton, "clear").click()
+    assert not any(f["status"] for f in w.rows)
+    QTest.keyClick(w, Qt.Key.Key_Z)
+    assert [f["status"] for f in w.rows] == ["", "", "keep"]
+    w.review()
+    QTest.keyClick(w, Qt.Key.Key_Z)
+    assert w.rows == original_rows
+    w.sheet()
+    w.filter_by("Keepers")
+    w.select_all()
+    w.page.findChild(QPushButton, "clear_marks").click()
+    assert not w.visible and w.filter == "Keepers" and not w.selecting
+    assert w.rows[1] == original_rows[1]
+    QTest.keyClick(w, Qt.Key.Key_Z)
+    assert w.rows == original_rows and w.visible == [0, 2]
+    w.filter_by("All")
     assert pdf(w.r, [0, 1, 2], True).startswith(b"%PDF")
     assert pdf(w.r, [0, 2], False).startswith(b"%PDF")
     from safelight_print_ui import PrintDialog

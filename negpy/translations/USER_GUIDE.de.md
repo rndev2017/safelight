@@ -20,6 +20,8 @@ Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 *   **Sichtung starten** öffnet das erste ungesichtete Bild. **Sichtung fortsetzen** behält die Markierungen. Drücke K zum Behalten und X zum Verwerfen. Mit N ergänzt du eine private Notiz zum letzten verworfenen Bild. Z macht die Entscheidung rückgängig.
 *   Blättere mit ← und →, ohne die Bilder zu markieren. Drehe das Bild mit [ oder ]. Spiegle es mit H horizontal oder mit V vertikal.
 *   **Kontaktbogen** filtert nach Entscheidung. Öffne ein Bild mit der Leertaste. Blättere mit den Pfeiltasten. Ändere die Entscheidung oder entferne die Markierung mit dem Radierer. **Markierungen ausblenden** verbirgt die Striche. Mit **Auswählen** drehst du mehrere Bilder zusammen.
+*   **Markierungen entfernen** setzt die ausgewählten Bilder auf Ungesichtet. Notizen und Änderungen bleiben erhalten. Z stellt die Markierungen wieder her. **Auswahl aufheben** behält die Markierungen bei.
+*   Öffne **Tastenkürzel** mit ?. Suche nach einer Aktion oder Taste. Esc leert die Suche. Drücke erneut Esc, um das Fenster zu schließen.
 *   **Favoriten bearbeiten** öffnet die behaltenen Bilder. Der Pfeil unter einem Bild öffnet es einzeln.
 *   **Kontaktbogen drucken…** im Dreipunktmenü zeigt die Proben auf dunklem Papier. Bei allen Bildern sind Fettstiftmarkierungen optional. Favoriten behalten ihre Nummern und bleiben unmarkiert. Wähle in beiden Dialogen dasselbe Papierformat. Prüfe jede Seite vor dem Drucken oder Speichern als PDF.
 

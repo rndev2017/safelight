@@ -20,6 +20,8 @@ Arkivet i Safelight inneholder rullene dine med skannede negativer.
 *   **Start gjennomgang** åpner det første bildet uten merke. **Fortsett gjennomgang** beholder merkene. Trykk K for å beholde eller X for å forkaste. N legger et privat notat til det siste forkastede bildet. Z angrer valget.
 *   Bla med ← og → uten å merke bildene. Trykk [ eller ] for å rotere. Trykk H for å speilvende vannrett eller V for å speilvende loddrett.
 *   **Kontaktark** filtrerer etter valg. Åpne et bilde med mellomrom. Bla med piltastene. Endre valget eller fjern merket med viskelæret. **Skjul merker** skjuler strekene. Bruk **Velg** for å rotere flere bilder samtidig.
+*   **Fjern merker** setter de valgte bildene tilbake til Ikke vurdert. Notater og endringer blir værende på bildene. Trykk Z for å gjenopprette merkene. **Opphev alle valg** beholder merkene.
+*   Åpne **Hurtigtaster** med ?. Søk etter handling eller tast. Trykk Esc for å tømme søket og Esc igjen for å lukke vinduet.
 *   **Rediger favoritter** åpner bildene du har beholdt. Pilen under miniatyren åpner ett bilde.
 *   **Skriv ut kontaktark…** i menyen med tre prikker viser prøvene på mørkt papir. Fettstiftmerker er valgfrie for hele rullen. Favoritter beholder numrene og skrives ut uten merker. Velg samme papirstørrelse i begge dialogene. Kontroller sidene før utskrift eller lagring som PDF.
 

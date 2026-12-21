@@ -24,6 +24,8 @@ L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 *   **Avvia revisione guidata** apre il primo fotogramma da esaminare. **Continua revisione guidata** conserva i segni. Premi K per tenere o X per scartare. Con N aggiungi una nota privata all’ultimo scarto. Z annulla la decisione.
 *   Usa ← e → per scorrere i fotogrammi senza contrassegnarli. Premi [ o ] per ruotare il fotogramma. Premi H per ribaltarlo in orizzontale o V per ribaltarlo in verticale.
 *   **Provino a contatto** filtra per decisione. Premi la barra spaziatrice per aprire il fotogramma. Sfoglia con le frecce. Cambia la decisione o cancella il segno con la gomma. **Nascondi segni** nasconde i tratti. Usa **Seleziona** per ruotare più fotogrammi insieme.
+*   **Rimuovi segni** riporta i fotogrammi selezionati in Da esaminare. Le note e le modifiche restano associate ai fotogrammi. Premi Z per ripristinare i segni. **Deseleziona tutto** conserva i segni.
+*   Apri **Scorciatoie da tastiera** con ?. Cerca per azione o per tasto. Premi Esc per cancellare la ricerca. Premi ancora Esc per chiudere la finestra.
 *   **Modifica preferiti** apre i fotogrammi tenuti. La freccia sotto una miniatura apre un solo fotogramma.
 *   **Stampa provino a contatto…** nel menu a tre punti mostra le prove su carta scura. I segni sono facoltativi per il rullino intero. I preferiti mantengono i numeri e non mostrano segni. Scegli lo stesso formato in entrambe le finestre. Controlla le pagine prima di stampare o salvare il PDF.
 

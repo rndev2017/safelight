@@ -270,6 +270,7 @@ class Window(QWidget):
         self.feedback = feedback_button(self)
         bind_safelight_actions({"safelight_feedback": (self.feedback, self.report)})
         QApplication.instance().installEventFilter(self)
+        self.review_tips = review_ui.ReviewTips(self)
         self.archive()
 
     def resizeEvent(self, event):
@@ -782,6 +783,30 @@ class Window(QWidget):
         else:
             self.sheet()
 
+    def marked_selection(self):
+        return [i for i in self.valid_visible() if i in self.selected and self.rows[i]["status"]]
+
+    def set_decision(self, indices, flag):
+        changes = [(i, self.rows[i]["status"]) for i in indices]
+        self.undo.append((changes, self.filter))
+        for i, _ in changes:
+            self.rows[i]["status"] = flag
+        self.i = changes[0][0]
+        self.recent = self.i if flag == "reject" else None
+        self.save()
+
+    def clear_marks(self):
+        if not self.selecting:
+            return
+        marked = self.marked_selection()
+        if not marked:
+            return
+        self.set_decision(marked, "")
+        self.clear_selection()
+        self.focus_frame(self.i)
+        message = tr("Cleared 1 mark") if len(marked) == 1 else tr("Cleared {count} marks", count=len(marked))
+        review_ui.notice(self, message, [])
+
     def decide(self, flag, index=None):
         if self.selecting:
             return
@@ -790,11 +815,7 @@ class Window(QWidget):
         if "error" in frame or flag not in review_ui.DECISIONS[frame["status"]]:
             return
         previous = frame["status"]
-        self.undo.append((i, previous, self.filter, self.mode))
-        frame["status"] = flag
-        self.i = i
-        self.recent = i if flag == "reject" else None
-        self.save()
+        self.set_decision([i], flag)
         if self.mode == "Review":
             if flag:
                 self.review()
@@ -813,20 +834,20 @@ class Window(QWidget):
                 self.focus_frame(self.i)
         if flag == "reject":
             title = tr("Edit Note…") if frame["note"] else tr("Add Note…")
-            review_ui.notice(
-                self, tr("Frame {number} rejected", number=f"{i + 1:02}"), [(title, partial(self.note, i)), (tr("Undo"), self.revert)]
-            )
+            review_ui.notice(self, tr("Frame {number} rejected", number=f"{i + 1:02}"), [(title, partial(self.note, i))])
 
     def revert(self):
         if not self.undo or self.selecting:
             return
-        self.i, old, self.filter, mode = self.undo.pop()
-        self.row["status"] = old
+        changes, self.filter = self.undo.pop()
+        for i, status in changes:
+            self.rows[i]["status"] = status
+        self.i = changes[0][0]
         self.recent = None
         self.save()
-        if mode == "Review":
+        if self.mode == "Review":
             self.viewer("Review")
-        elif mode == "Loupe" and self.mode == "Loupe":
+        elif self.mode == "Loupe":
             self.visible = [i for i in range(len(self.rows)) if self.matches(i)]
             self.viewer("Loupe")
         else:
