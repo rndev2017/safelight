@@ -2,6 +2,16 @@
 
 NegPy gjør skanninger av filmnegativer og dias til ferdige bilder. Originalfilene dine endres aldri. NegPy lagrer redigeringene dine i en lokal database. Velg språk under Innstillinger → Grensesnitt → Språk, og start NegPy på nytt. Systemstandard følger systemspråket og bruker engelsk når NegPy ikke har det språket. Når et panel mangler oversettelse, viser NegPy den engelske teksten.
 
+## Safelight for Mac
+
+Arkivet i Safelight inneholder rullene dine med skannede negativer.
+
+*   **Importer rull…** åpner en mappevelger. Kontroller filmtypen og klikk på Prepare proofs for å se hvert bilde som et positiv.
+*   **Tilbakemelding** åpner et skjermbilde av Safelight-vinduet. Klikk på snakkeboblen eller trykk på ⌥⌘F. Tegn på skjermbildet eller skriv et notat.
+*   **Angre markering** fjerner den siste markeringen.
+*   **Lagre** legger rapporten i `feedback.json` og skjermbildet i mappen `feedback`. Begge ligger i `~/Library/Application Support/Safelight`.
+*   **Avbryt** forkaster rapporten og skjermbildet.
+
 <!-- panel:library src:97062c46 -->
 ### Bibliotek
 

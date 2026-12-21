@@ -6,6 +6,16 @@ Per la matematica dietro ogni passaggio, leggi [PIPELINE.md](PIPELINE.md).
 
 ---
 
+## Safelight per Mac
+
+L’archivio di Safelight contiene i rullini di negativi digitalizzati.
+
+*   **Importa rullino…** apre la finestra di scelta della cartella. Controlla il tipo di pellicola e fai clic su Prepare proofs per vedere i positivi.
+*   **Segnalazione** apre un’istantanea della finestra di Safelight. Fai clic sul fumetto o premi ⌥⌘F. Disegna sull’istantanea o scrivi una nota.
+*   **Annulla segno** rimuove l’ultimo segno.
+*   **Salva** registra la segnalazione in `feedback.json` e l’istantanea nella cartella `feedback`. Entrambe rimangono in `~/Library/Application Support/Safelight`.
+*   **Annulla** elimina la segnalazione e l’istantanea prima del salvataggio.
+
 ## 1. Il quadro generale
 
 ### Termini usati in questa guida

@@ -6,6 +6,16 @@ For the math behind each step, read [PIPELINE.md](PIPELINE.md).
 
 ---
 
+## Safelight for Mac
+
+The Safelight archive holds your rolls of scanned negatives.
+
+*   **Import Roll…** opens a folder picker. Check the film type and click Prepare proofs to see each frame as a positive.
+*   **Feedback** opens a screenshot of the Safelight window. Click the speech bubble or press Option+Command+F. Draw on the screenshot or type a note.
+*   **Undo Mark** removes the last mark from the screenshot.
+*   **Save** stores the report in `feedback.json` and the marked screenshot in the `feedback` folder. Both stay in `~/Library/Application Support/Safelight`.
+*   **Cancel** discards the report and screenshot.
+
 ## 1. The Big Picture
 
 ### Words in this guide

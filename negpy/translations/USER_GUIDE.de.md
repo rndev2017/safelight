@@ -2,6 +2,16 @@
 
 NegPy ist eine virtuelle Dunkelkammer, die Filmscans zu fertigen Bildern macht. Deine Originaldateien bleiben unverändert. NegPy speichert deine Bearbeitungen in einer lokalen Datenbank. Wähle die Sprache unter Einstellungen → Oberfläche → Sprache und starte NegPy neu. Die Option „Systemstandard“ folgt der Systemsprache und nutzt Englisch, wenn NegPy diese Sprache nicht kennt. Fehlt eine Übersetzung für einen Bereich, zeigt NegPy den englischen Text.
 
+## Safelight für Mac
+
+Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
+
+*   **Rolle importieren…** öffnet die Ordnerauswahl. Prüfe den Filmtyp und klicke auf Prepare proofs, um jedes Bild als Positiv zu sehen.
+*   **Feedback** öffnet ein Bildschirmfoto des Safelight-Fensters. Klicke auf die Sprechblase oder drücke ⌥⌘F. Zeichne auf dem Bild oder schreibe eine Notiz.
+*   **Markierung zurücknehmen** entfernt die letzte Markierung.
+*   **Speichern** legt den Bericht in `feedback.json` und das Bildschirmfoto im Ordner `feedback` ab. Beides bleibt in `~/Library/Application Support/Safelight`.
+*   **Abbrechen** verwirft den Bericht und das Bildschirmfoto.
+
 <!-- panel:library src:97062c46 -->
 ### Bibliothek
 

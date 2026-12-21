@@ -27,6 +27,14 @@ class ShortcutEntry:
 LIVE_VIEW = "live_view"
 
 
+# Safelight registers its window actions only in its own process.
+SAFELIGHT_ACTIONS = {
+    "safelight_feedback": ShortcutEntry("Ctrl+Alt+F", tr("Report a problem with a screenshot of this window."), "Safelight", "safelight"),
+    "safelight_undo_mark": ShortcutEntry("", tr("Remove the last mark."), "Safelight", "safelight"),
+    "safelight_save_feedback": ShortcutEntry("", tr("Save the report and screenshot on this Mac."), "Safelight", "safelight"),
+}
+
+
 REGISTRY: dict[str, ShortcutEntry] = {
     "prev_file": ShortcutEntry("Left", tr("Previous file"), tr("Navigation")),
     "next_file": ShortcutEntry("Right", tr("Next file"), tr("Navigation")),

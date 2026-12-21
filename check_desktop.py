@@ -1,4 +1,5 @@
 import os
+import json
 import time
 import sys
 import traceback
@@ -22,7 +23,8 @@ with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
     from safelight_desktop import application, Window, ingest, develop, pdf, partial, QMessageBox, QSlider, QPushButton
     from PyQt6.QtTest import QTest
-    from PyQt6.QtCore import Qt
+    from PyQt6.QtCore import Qt, QTimer, QPoint
+    from safelight_feedback import FeedbackDialog
 
     app = application()
     QMessageBox.warning = lambda w, t, s: fail(RuntimeError, RuntimeError(s), None)
@@ -52,6 +54,53 @@ with TemporaryDirectory() as temp:
         if os.getenv("SHOTS"):
             w.grab().save("/tmp/" + s + ".png")
 
+    index = Path(temp) / "feedback.json"
+
+    def annotate():
+        dialog = app.activeModalWidget()
+        assert isinstance(dialog, FeedbackDialog)
+        assert not dialog.save.isEnabled()
+        canvas = dialog.canvas
+        center = canvas.target().center().toPoint()
+        QTest.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=center)
+        assert dialog.save.isEnabled()
+        dialog.undo.click()
+        assert not dialog.save.isEnabled()
+        QTest.mousePress(canvas, Qt.MouseButton.LeftButton, pos=center - QPoint(30, 0))
+        QTest.mouseRelease(canvas, Qt.MouseButton.LeftButton, pos=center + QPoint(30, 0))
+        dialog.resize(720, 540)
+        dialog.note.setPlainText("Café · K X Z")
+        dialog.save.click()
+
+    app.processEvents()
+    QTimer.singleShot(0, lambda: app.activeModalWidget().reject())
+    w.feedback.click()
+    assert not index.exists() and not (Path(temp) / "feedback").exists()
+    assert not w.feedback.shortcut().isEmpty()
+    w.activateWindow()
+    app.processEvents()
+
+    def when_open():
+        if isinstance(app.activeModalWidget(), FeedbackDialog):
+            timer.stop()
+            annotate()
+
+    timer = QTimer()
+    timer.timeout.connect(when_open)
+    timer.start(10)
+    QTest.keySequence(w, w.feedback.shortcut())
+    deadline = time.monotonic() + 5
+    while not index.exists() and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert index.exists(), "Feedback shortcut did not save a report"
+    (first,) = json.loads(index.read_text())
+    assert first["view"] == "Archive" and first["frame"] is None
+    assert first["description"] == "Café · K X Z"
+    with Image.open(Path(temp) / first["screenshot"]) as image:
+        assert image.width == w.grab().width()
+        assert image.convert("RGB").getpixel((image.width // 2, image.height // 2)) == (255, 89, 60)
+
     w.work(
         "Testing",
         partial(
@@ -63,6 +112,11 @@ with TemporaryDirectory() as temp:
     )
     wait()
     shot("review")
+    QTimer.singleShot(0, annotate)
+    w.feedback.click()
+    previous, second = json.loads(index.read_text())
+    assert previous == first and second["frame"] == 1 and second["view"] == "Review" and second["screenshot"] != first["screenshot"]
+    assert w.row["status"] == "" and len(w.row["history"]) == 1
     assert [v["asset"]["name"] for v in w.rows] == ["1.tif", "2.tif", "10.tif"]
     for key in [Qt.Key.Key_K, Qt.Key.Key_X, Qt.Key.Key_K]:
         QTest.keyClick(w, key)
@@ -97,8 +151,8 @@ with TemporaryDirectory() as temp:
     assert len(w.row["history"]) == 3
     w.archive()
     wait()
-    w.page.findChildren(QPushButton)[1].click()
+    next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
     assert len(w.rows[0]["history"]) == 3
     assert original == digest()
-    print("PASS · import, natural order, K/X, batch rotation, PDF, density, proof toggle, JPEG, archive reload, source preservation")
+    print("PASS · feedback, markup, import, K/X, batch rotation, PDF, density, proof toggle, JPEG, archive reload, source preservation")

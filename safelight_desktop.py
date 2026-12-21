@@ -18,8 +18,8 @@ from functools import partial
 ROOT = Path(os.environ.get("SAFELIGHT_HOME", Path.home() / "Library" / "Application Support" / "Safelight"))
 ROOT.mkdir(parents=True, exist_ok=True)
 os.environ["NEGPY_USER_DIR"] = str(ROOT / "engine")
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QSize, QLockFile
-from PyQt6.QtGui import QPixmap, QIcon, QFontDatabase, QImage
+from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal, QTimer, QSize, QLockFile
+from PyQt6.QtGui import QPixmap, QIcon, QFontDatabase, QImage, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
     QWidget,
@@ -44,6 +44,11 @@ from PyQt6.QtWidgets import (
 )
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from safelight_engine import prepare, render
+from safelight_feedback import FeedbackDialog
+from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, RULE, SECONDARY, EmptyArchive, feedback_button, import_button
+from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
+from negpy.desktop.view.shortcut_registry import REGISTRY, SAFELIGHT_ACTIONS
+from negpy.kernel.system.i18n import tr
 from negpy.domain.models import WorkspaceConfig
 from negpy.services.export.contact_sheet_roll import SheetFrame
 from negpy.infrastructure.loaders.constants import SUPPORTED_RAW_EXTENSIONS
@@ -190,6 +195,7 @@ def button(text, action, style=""):
 
 def label(text, style=""):
     a = QLabel(str(text))
+    a.setIndent(0)
     a.setTextFormat(Qt.TextFormat.PlainText)
     a.setObjectName(style)
     return a
@@ -233,7 +239,9 @@ def scroll(layout):
     w = QWidget()
     area.setWidget(w)
     layout.addWidget(area, 1)
-    return QGridLayout(w)
+    grid = QGridLayout(w)
+    grid.setContentsMargins(0, 0, 0, 0)
+    return grid
 
 
 def confirm(dialog, layout, ok):
@@ -258,7 +266,42 @@ class Window(QWidget):
         self.r: dict = {}
         self.message = label("", "accent")
         self.outer.addWidget(self.message)
+        self.feedback = feedback_button(self)
+        bind_safelight_actions({"safelight_feedback": (self.feedback, self.report)})
+        QApplication.instance().installEventFilter(self)
         self.archive()
+
+    def resizeEvent(self, event):
+        self.feedback.move(self.width() - FEEDBACK_SIZE - FEEDBACK_INSET, self.height() - FEEDBACK_SIZE - FEEDBACK_INSET)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.KeyPress and isinstance(obj, QWidget):
+            dialog = obj.window()
+            if isinstance(dialog, QDialog) and not isinstance(dialog, FeedbackDialog) and dialog.parentWidget() is self:
+                if QKeySequence(event.keyCombination()) == self.feedback.shortcut():
+                    self.report()
+                    return True
+        return False
+
+    def report(self):
+        target = QApplication.activeModalWidget() or self
+        if isinstance(target, FeedbackDialog):
+            return
+        shot = target.grab().toImage()
+        frame = None if self.mode == "Archive" else self.i + 1
+        dialog = FeedbackDialog(target, shot, ROOT, self.mode, frame, repo=None)
+        if dialog.exec() and not self.busy:
+            self.message.show()
+            confirmation = tr("Feedback saved to {path}.", path=str(ROOT / "feedback.json"))
+            self.message.setText(confirmation)
+
+            def dismiss():
+                if self.message.text() == confirmation:
+                    self.message.clear()
+                    self.message.setVisible(self.mode != "Archive")
+
+            QTimer.singleShot(5000, dismiss)
+        dialog.deleteLater()
 
     def closeEvent(self, e):
         if self.busy:
@@ -272,6 +315,7 @@ class Window(QWidget):
             return
         self.busy = True
         self.page.setEnabled(False)
+        self.message.show()
         self.message.setText(text)
         self.worker = Task(fn)
         self.worker.progress.connect(self.message.setText)
@@ -280,6 +324,8 @@ class Window(QWidget):
             self.busy = False
             self.page.setEnabled(True)
             self.message.clear()
+            if self.mode == "Archive":
+                self.message.hide()
             if self.worker.error:
                 (ROOT / "last-error.log").write_text(self.worker.error)
                 QMessageBox.warning(
@@ -300,29 +346,43 @@ class Window(QWidget):
         self.page.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.page.setFocus()
         self.outer.addWidget(self.page, 1)
+        self.feedback.raise_()
+        self.message.setVisible(mode != "Archive")
         content = QVBoxLayout(self.page)
-        content.setContentsMargins(0, 0, 0, 0)
+        content.setContentsMargins(0, 0, 0, 0 if mode == "Archive" else FEEDBACK_SIZE + FEEDBACK_INSET)
         content.setSpacing(15)
-        top = line(content, label("●", "accent"), label("Safelight", "brand"), label("    /    " + mode.upper(), "mono"), None)
-        if mode != "Archive":
+        brand = label("Safelight", "brand")
+        if mode == "Archive":
+            top = QGridLayout()
+            top.setColumnStretch(0, 1)
+            top.setColumnStretch(2, 1)
+            top.addWidget(brand, 0, 0, Qt.AlignmentFlag.AlignLeft)
+            title = label(tr("Roll Archive").upper(), "mono")
+            title.setStyleSheet(f"color:{SECONDARY}")
+            top.addWidget(title, 0, 1)
+            content.addLayout(top)
+            rule = QWidget()
+            rule.setFixedHeight(1)
+            rule.setStyleSheet(f"background:{RULE}")
+            content.addWidget(rule)
+        else:
+            top = line(content, brand, label("    /    " + mode.upper(), "mono"), None)
             top.addWidget(button("All rolls", self.archive))
             top.addWidget(button("Roll info", lambda: self.metadata(None)))
             if mode != "Contact sheet":
                 top.addWidget(button("Contact sheet", self.sheet))
             top.addWidget(button("Export ↗", self.export, "edge"))
-        else:
-            top.addWidget(button("＋  Import roll", self.new, "primary"))
         self.content = content
 
     def archive(self):
         self.setup_page("Archive")
-        self.content.addWidget(label("All rolls", "title"))
-        grid = scroll(self.content)
-        grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         paths = sorted((ROOT / "rolls").glob("*/roll.json"), key=lambda p: p.stat().st_mtime, reverse=True)
         if not paths:
-            grid.addWidget(label("Start with a folder of scanned negatives.", "brand"), 0, 0)
-            grid.addWidget(label("Choose color or black and white. Safelight will prepare a straight proof of each frame."), 1, 0)
+            self.content.addWidget(EmptyArchive(self.new), 1)
+            return
+        line(self.content, label("All rolls", "title"), None, import_button(self.new))
+        grid = scroll(self.content)
+        grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         for j, path in enumerate(paths):
             r = json.loads(path.read_text())
             frames = r["frames"]
@@ -929,21 +989,19 @@ class Window(QWidget):
 
 def application():
     app = QApplication(sys.argv)
+    REGISTRY.update(SAFELIGHT_ACTIONS)
     app.setApplicationName("Safelight")
     QFontDatabase.addApplicationFont(str(HERE / "Newsreader.ttf"))
     app.setStyle("Fusion")
-    if sys.platform == "darwin":
-        icon = ROOT / "Safelight.icns"
-        if icon.exists():
-            app.setWindowIcon(QIcon(str(icon)))
+    app.setWindowIcon(QIcon(str(ART / "icon.svg")))
     app.setStyleSheet("""
     QWidget {background:#171717;color:#ece7df;font-size:14px}
     QLabel#brand,QLabel#title {font:28px 'Newsreader';padding:5px 0 0}
     QLabel#title {font-size:43px}
     QLabel#mono {font:12px Menlo,monospace;color:#b9b4ae}
     QLabel#accent {color:#fb664e}
-    QPushButton,QLineEdit,QComboBox,QTextEdit {padding:8px 10px;border-radius:4px;border:1px solid transparent}
-    QLineEdit,QComboBox,QTextEdit,QPushButton#edge{border:1px solid #504c48;background:#20201f}
+    QPushButton,QLineEdit,QComboBox,QTextEdit,QPlainTextEdit {padding:8px 10px;border-radius:4px;border:1px solid transparent}
+    QLineEdit,QComboBox,QTextEdit,QPlainTextEdit,QPushButton#edge{border:1px solid #504c48;background:#20201f}
     QPushButton:hover {background:#353431} QPushButton#primary {background:#f1eadc;color:#191816;padding:10px 16px}
     QPushButton#active {border-color:#f1eadc} QScrollArea {border:0}
     QProgressBar {max-height:3px;background:#36332f;border:0} QProgressBar::chunk {background:#ff5945}

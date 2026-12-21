@@ -21,6 +21,8 @@ from negpy.desktop.view.widgets.granular_settings_dialog import open_paste_dialo
 from negpy.desktop.view.widgets.rgb_triplet_dialog import open_triplet_dialog
 from negpy.desktop.view.shortcut_registry import (
     REGISTRY,
+    key_for,
+    tooltip_with_shortcut,
     load_bindings,
     load_slider_steps,
     save_bindings,
@@ -34,6 +36,14 @@ from negpy.desktop.view.sidecar_action import load_edit_from_sidecar
 from negpy.desktop.view.file_actions import move_selected_to_trash, show_current_in_folder
 from negpy.desktop.view.slider_targets import slider_widget_map
 from negpy.desktop.view.widgets.collapsible import hidden_by_gating
+
+
+def bind_safelight_actions(actions: dict) -> None:
+    for action_id, (button, callback) in actions.items():
+        button.clicked.connect(callback)
+        button.setToolTip(tooltip_with_shortcut(REGISTRY[action_id].description, action_id))
+        if key := key_for(action_id):
+            button.setShortcut(QKeySequence(key))
 
 
 def _toggle_if_live(button) -> None:

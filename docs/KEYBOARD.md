@@ -184,6 +184,11 @@ Actions with no default key are not listed; every one of them can still be bound
 | Key | Action |
 |-----|--------|
 | `?` | Show shortcuts |
+
+## Safelight
+| Key | Action |
+|-----|--------|
+| `Ctrl + Alt + F` | Report a problem with a screenshot of this window. |
 <!-- shortcuts:end -->
 
 While a test strip or ring-around is up, `[` and `]` turn that proof's ladder instead of the image. While the paper test strip is up, `←` and `→` step to the neighbor paper instead of the neighbor file, `Enter` keeps the paper shown full frame, and `Esc` goes back to the strip. The first `Esc` clears in-progress points; the second puts the tool down.

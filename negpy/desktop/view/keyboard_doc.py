@@ -13,6 +13,7 @@ from PyQt6.QtGui import QKeySequence
 
 from negpy.desktop.view.shortcut_registry import (
     REGISTRY,
+    SAFELIGHT_ACTIONS,
     EditorRowSingle,
     EditorRowSlider,
     categories_in_order,
@@ -55,6 +56,9 @@ def render_tables() -> str:
         if not rows:
             continue
         lines += [f"## {category}", "| Key | Action |", "|-----|--------|", *rows, ""]
+    if "safelight_feedback" not in REGISTRY:
+        lines.extend(["## Safelight", "| Key | Action |", "|-----|--------|"])
+        lines.extend(f"| {_key(item.default_key)} | {item.description} |" for item in SAFELIGHT_ACTIONS.values() if item.default_key)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 

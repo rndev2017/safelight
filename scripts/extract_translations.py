@@ -16,7 +16,7 @@ ENGLISH_GUIDE = TRANSLATIONS / "USER_GUIDE.en.md"
 def extract() -> set[str]:
     """Marked source texts, found without importing UI modules."""
     messages: set[str] = set()
-    for path in sorted((ROOT / "negpy").rglob("*.py")):
+    for path in sorted([*(ROOT / "negpy").rglob("*.py"), *ROOT.glob("safelight*.py")]):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
                 continue
