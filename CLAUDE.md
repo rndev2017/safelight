@@ -10,6 +10,15 @@ Guidance for Claude Code in this repository. It holds rules and traps the code d
 
 > **Leave `docs/CHANGELOG.md` alone unless asked.** It is written per release, not per change.
 
+## Safelight app changes
+
+1. Read `Safelight-PRD.md` and `docs/design/design-system.html`. Keep the workflow simple for photographers. Use NegPy for processing and Safelight for the interface.
+2. Before every app change, create a versioned HTML mockup in `docs/design/`. Show the proposed behavior and relevant states. Keep earlier versions intact.
+3. Add the mockup to `docs/design/README.md` and commit it to local Git with its assets.
+4. Share the committed HTML file with the user for review. Wait for explicit approval of that version before changing the app.
+5. If the design changes, commit a new version and get approval again. Implement only the approved changes.
+6. Compare the running Mac app with the approved mockup and test its behavior. Keep the mockup in Git.
+
 ## Commands
 
 Safelight has its own entry point. Use `SAFELIGHT_HOME="$PWD/user/safelight-dev" uv run python safelight_desktop.py` for a separate development library.

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safelight · Batch import · v2</title>
+<style>
+@font-face{font-family:News;src:url(../../Newsreader.ttf)}
+:root{color-scheme:dark;--paper:#f4ebdd;--sub:#bdb7ae;--edge:#44413e;--dark:#171717;--warm:#e6c698}
+*{box-sizing:border-box}
+body{margin:0;background:#282827;color:var(--paper);font:14px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+button,input,textarea{font:inherit;color:inherit;border:0;background:transparent}
+button{padding:9px 15px;cursor:pointer;border-radius:7px;font-weight:500;white-space:nowrap}
+button:hover{background:#ffffff10}
+button:disabled{opacity:.44;cursor:default}
+button:focus-visible,input:focus,textarea:focus{outline:2px solid var(--warm);outline-offset:2px}
+[hidden]{display:none!important}
+nav,.row,header,footer,.menu,.switch{display:flex;align-items:center;gap:10px}
+nav,main{width:min(1180px,96%);margin:auto}
+nav{padding:12px 0;flex-wrap:wrap}
+small,.mono{font:11px/1.5 Menlo,monospace;letter-spacing:.11em;color:var(--sub);text-transform:uppercase}
+nav small{margin-right:auto}
+nav button{font-size:13px;padding:7px 14px;color:var(--sub)}
+main{background:var(--dark);border:1px solid #514e49;position:relative;border-radius:13px;box-shadow:0 16px 48px #0004;margin-bottom:20px;min-height:max(640px,calc(100vh - 94px));display:flex;flex-direction:column}
+header{padding:21px 4% 17px;border-bottom:1px solid #343331;display:grid;grid-template-columns:1fr auto 1fr}
+.brand{font:30px/1.1 News,Georgia,serif;letter-spacing:-1px}
+header button{justify-self:end}
+.primary,#toast{background:var(--paper);color:#201f1d;font-weight:600}
+.primary:hover{background:white}
+#archive{padding:38px 5% 96px}
+h1,h2,p{margin:0}
+h1,h2{font:40px/1.1 News,Georgia,serif;letter-spacing:-1px}
+h2{font-size:29px}
+p,.hint{color:var(--sub);font-size:13px}
+.row{justify-content:space-between}
+#card h2{margin:16px 0 4px}
+#card .row{margin-top:16px}
+#card p{font-size:14px}
+.panel{position:relative;margin:auto;z-index:2;background:#1e1e1d;border:1px solid #474541;border-radius:15px;box-shadow:0 18px 58px #0007;width:min(590px,96%);overflow:visible}
+main:has(.panel:not([hidden])) #desk{position:absolute;inset:30px 0 0;overflow:hidden;filter:blur(2px);pointer-events:none}
+main:has(.panel:not([hidden])){padding-bottom:18px}
+main:has(.panel:not([hidden])) .menu{margin-bottom:18px}
+#sheet{display:flex}
+.fields{padding:26px 30px 22px;flex:1;min-width:0}
+#source{margin-top:4px;font:12px/1.5 Menlo,monospace;overflow-wrap:anywhere}
+#types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+#types button{display:flex;justify-content:center;align-items:center;gap:10px;border:1px solid var(--edge);padding:12px 4px;background:#262625}
+#types button:hover{border-color:#847c70}
+#types [aria-pressed=true]{background:#3a342c;border-color:#cdb491}
+.chip{width:30px;height:22px;background:linear-gradient(90deg,#e6ae62 33%,#995339 33% 66%,#4e322c 66%);border:3px solid #101010;box-shadow:0 0 0 1px #8882;border-radius:3px}
+[data-kind=bw] .chip{filter:grayscale(1)}
+#grid{display:grid;grid-template-columns:1.45fr 1fr;gap:15px}
+label,.field{display:block;color:#ddd8d0;font-size:13px;font-weight:500;min-width:0}
+.wide{grid-column:1/-1}
+input,textarea{display:block;margin-top:6px;padding:10px 11px;height:40px;border-radius:6px;background:#282827;border:1px solid var(--edge);width:100%;font-size:15px;font-weight:400;color:var(--paper)}
+input::placeholder,textarea::placeholder{color:#a5a198}
+.field{position:relative}
+.field input{padding-right:33px;text-overflow:ellipsis}
+.field:after{content:'';position:absolute;right:16px;bottom:18px;width:6px;height:6px;border:solid #bab5ad;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.options{position:absolute;top:calc(100% + 5px);z-index:5;left:0;width:max(100%,295px);max-width:82vw;max-height:220px;overflow:auto;padding:5px;background:#31302e;border-radius:8px;box-shadow:0 10px 36px #0009;border:1px solid #595653}
+#lensList{left:auto;right:0}
+.options.above{top:auto;bottom:calc(100% - 18px)}
+.options button{display:flex;text-align:left;white-space:normal;width:100%;justify-content:space-between;align-items:center;font-weight:400;padding:9px}
+.options button.active{background:#50473b}
+.options p{padding:10px}
+#edge{display:flex;gap:10px;align-items:center;padding:5px 0;margin:13px 0;font-size:13px;font-weight:400}
+#edge:hover{background:none}
+#edge i{display:flex;width:29px;padding:3px;border-radius:18px;background:#676561}
+#edge i:before{content:'';width:12px;height:12px;background:#222;border-radius:50%}
+#edge[aria-checked=true] i{background:var(--paper);justify-content:end}
+footer{justify-content:flex-end;border-top:1px solid #393835;padding-top:16px}
+
+main{padding-bottom:32px}
+#sheet{margin:32px auto;width:min(854px,96%)}
+#sheet.single{width:min(590px,96%)}
+#sheet.single aside{display:none}
+#types{grid-template-columns:1fr 1fr}
+aside{width:264px;display:flex;flex-direction:column;padding:24px 14px;gap:6px;border-right:1px solid var(--edge);background:#191918;border-radius:15px 0 0 15px}
+aside strong{padding:8px 12px}
+#rolls button{text-align:left;display:block;width:100%;padding:13px 12px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis}
+#rolls [aria-pressed=true]{background:#3a342c;outline:1px solid #cdb491}
+#rolls p{margin-top:5px}
+#remove{margin-top:auto}
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,330px));gap:28px;margin-top:24px}
+#rows article{min-width:0;overflow-wrap:anywhere}
+#rows div.preview{height:175px;background:#292827;display:grid;place-items:center;border-radius:7px;color:var(--sub);margin-bottom:20px}
+progress{width:100%;height:4px;display:block;border:none;appearance:none;margin-top:9px;accent-color:var(--paper)}
+progress::-webkit-progress-bar{background:#494742;border-radius:2px}progress::-webkit-progress-value{background:var(--paper);border-radius:2px}
+.options{background:#31302e;border:1px solid #44413e;border-radius:6px;max-height:274px;padding:0}
+.options button{padding:8px 12px;font-size:14px;line-height:18px;border-radius:0}
+.options button:hover,.options button.active{background:#50473b}
+#rows article p{margin:7px 0 15px}
+#rows canvas{width:100%;aspect-ratio:1.65;image-rendering:pixelated;border-radius:7px;margin-bottom:16px}
+#rows .hint{font-variant-numeric:tabular-nums}
+#rows div.preview{height:auto;aspect-ratio:1.65}
+#rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),330px))}
+
+#rows article{display:flex;flex-direction:column}
+#sheet .fields{max-width:590px}
+#sheet aside{min-width:264px}
+@media(max-width:830px){#sheet{max-width:590px}#sheet aside{min-width:0}#sheet .fields{width:100%}}
+@media(max-width:400px){h1{font-size:34px}header .row{flex-wrap:wrap}#types button{font-size:13px;gap:6px}.brand{font-size:27px}}
+
+#archive{padding:5%}
+header .row{justify-self:end}
+@media(max-width:830px){#sheet{flex-direction:column}aside{width:100%;border:none}header{display:flex;flex-wrap:wrap;justify-content:space-between}header small{display:none}}
+@media(max-width:550px){.fields{padding:18px}#grid{grid-template-columns:1fr}header .row{gap:2px}button{padding:8px}}
+</style>
+<nav><small>Safelight / Batch import 02</small><span class="hint">Sample folders · No files are opened</span></nav>
+<main>
+<header><div class="brand">Safelight</div><small>Roll archive</small><div class="row"><button id="sub">Import Subfolders…</button><button class="primary" id="single">Import Roll…</button></div></header>
+<section id="archive" hidden><h1>All rolls</h1><div id="rows"></div></section>
+<section class="panel" id="sheet"><aside><strong id="batch"></strong><div id="rolls"></div><button id="remove">Remove from Batch</button></aside>
+<div class="fields">
+<h1 id="heading">Import rolls</h1><p id="source">20260803_PointLobos_Ektar100_LeicaM6</p>
+<div id="types" aria-label="Film type">
+<button data-kind="color" aria-pressed="true"><i class="chip"></i>Color</button>
+<button data-kind="bw" aria-pressed="false"><i class="chip"></i>B&amp;W</button>
+
+</div>
+<div id="grid">
+<label>Title<input id="title" value="Point Lobos"></label>
+<label>Date shot<input id="date" type="date" value="2026-08-03"></label>
+<div class="field wide"><label for="film">Film stock</label><input id="film" value="Kodak Ektar 100" placeholder="Search or enter a film stock"></div>
+<div class="field"><label for="camera">Camera</label><input id="camera" value="Leica M6" placeholder="Search or enter a camera"></div>
+<div class="field"><label for="lens">Lens</label><input id="lens" placeholder="Search or enter a lens"></div>
+<label class="wide">Notes<input id="notes" placeholder="Optional"></label>
+</div>
+<button id="edge" role="switch" aria-checked="true"><i></i>Detect frame edges automatically</button>
+<footer><button id="cancel">Cancel</button><button class="primary" id="prepare">Prepare Proofs</button></footer>
+</div>
+</section>
+
+</main>
+<script src="gear-v1.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+for(const key of ['film','camera','lens']){
+  const input=$(key),list=document.createElement('div')
+  list.id=key+'List';list.className='options';list.hidden=true
+  list.setAttribute('role','listbox');input.after(list)
+  input.setAttribute('role','combobox');input.setAttribute('aria-controls',list.id)
+  input.autocomplete='off'
+  let index=-1
+  function close(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')}
+  function show(q=''){
+    index=-1;list.replaceChildren()
+    const items=gear[key].filter(([name,tag])=>(key!=='film'||tag===current.kind)&&name.toLowerCase().includes(q.toLowerCase()))
+    for(const [name] of items.sort()){
+      const b=document.createElement('button')
+      b.setAttribute('role','option');b.tabIndex=-1;b.id=key+list.childElementCount
+      b.textContent=name
+
+      b.onmousedown=e=>e.preventDefault()
+      b.onclick=()=>{input.value=name;current[key]=name;close()}
+      list.append(b)
+    }
+    if(!items.length)list.innerHTML='<p>Press Return to keep this name.</p>'
+    list.hidden=false;input.setAttribute('aria-expanded','true')
+    list.classList.toggle('above',innerHeight-input.getBoundingClientRect().bottom<230&&input.getBoundingClientRect().top>260)
+    list.scrollTop=0
+  }
+  input.onfocus=()=>{input.select();show()}
+  input.onclick=()=>{if(list.hidden)show()}
+  input.addEventListener('input',()=>show(input.value))
+  input.onblur=close
+  input.onkeydown=e=>{
+    if(e.key==='Escape'&&!list.hidden){e.stopPropagation();close();return}
+    if(e.key==='Enter'){if(!list.hidden&&index>=0)list.children[index].click();else close();return}
+    if(!['ArrowUp','ArrowDown'].includes(e.key))return
+    e.preventDefault()
+    if(list.hidden)show()
+    const rows=[...list.querySelectorAll('button')]
+    if(!rows.length)return
+    index=Math.max(0,Math.min(rows.length-1,index+(e.key==='ArrowUp'?-1:1)))
+    rows.forEach((b,i)=>b.classList.toggle('active',i===index))
+    rows[index].scrollIntoView({block:'nearest'});input.setAttribute('aria-activedescendant',rows[index].id)
+  }
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)archive()})
+const samples=[
+  ['Point Lobos','Kodak Ektar 100','Leica M6',36,'color'],
+  ['Carmel','Ilford HP5 Plus','Leica M6',24,'bw'],
+  ['Big Sur','Kodak Gold 200','Pentax K1000',36,'color']
+]
+let current,items,queue=[]
+const land=document.createElement('canvas')
+land.width=224;land.height=136
+function coast(){
+  const c=land.getContext('2d')
+  let seed=97
+  function random(){seed=seed*16807%2147483647;return seed/2147483647}
+  function rect(color,x,y,w,h){c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),w,h)}
+  rect('#9eb8b4',0,0,224,136)
+  for(let i=0;i<360;i++)rect('#e7d5b443',random()*224,random()*45,Math.floor(random()*28),2)
+  rect('#f0d7af',0,34,224,21)
+  for(let x=0;x<224;x++){
+    const y=29+Math.floor(x/8+3*Math.sin(x/12)+random()*2)
+    rect('#7d9390',x,y,1,30)
+    rect('#4c6663',x,37+Math.sin(x/8)*3+x/6+random()*2,1,25)
+  }
+  rect('#457c80',0,56,224,80)
+  for(let i=0;i<680;i++)rect(i%4?'#26565a50':'#ddd6bd80',random()*224,56+random()*80,Math.floor(random()*13),1)
+  for(let x=0;x<156;x++){
+    let y=56+Math.sin(x/14)*4+x*.13+random()*3
+    rect('#283732',x,y,1,30-x*.18)
+    rect('#656547',x,y,1,4)
+    rect('#efddba',x,86-x*.18+Math.sin(x/14)*4+x*.13+random()*3,1,2)
+  }
+  for(let x=0;x<224;x++){
+    const y=84+x*.38+Math.sin(x/12)*7+random()*7
+    rect('#192e28',x,y,1,62);rect('#936840',x,y,1,7);rect('#484933',x,y+4,1,14)
+  }
+  for(let i=0;i<25;i++){
+    rect('#242e26',38+i*.97,90-i*2,8,3)
+    rect('#242e26',47-i*.8,68-i,5,3)
+    rect('#242e26',55+i*1.4,59-i*.76,4,3)
+  }
+  for(const [x,y,w] of [[37,40,32],[72,29,46],[92,39,28],[12,26,35],[56,20,34]]){
+    for(let i=-w;i<w;i++){
+      const h=Math.floor(Math.sqrt(w*w-i*i)*.31)
+      rect('#1d322b',x+i,y-h+random()*3,1,h+random()*5)
+      rect('#435138',x+i,y-h+random()*3,1,3)
+    }
+  }
+}
+coast()
+
+function openBatch(data){
+  items=data.map(([title,film,camera,n,kind])=>({title,film,camera,n,kind,lens:'',notes:'',edge:true,date:'2026-08-03',source:title.replaceAll(' ','')+'_'+film.replaceAll(' ','')}))
+  $('archive').hidden=true
+  $('single').disabled=$('sub').disabled=true
+  $('sheet').hidden=false
+  select(items[0])
+}
+function select(item){
+  current=item
+  $('rolls').replaceChildren()
+  $('sheet').classList.toggle('single',items.length===1)
+  $('heading').textContent=items.length===1?'Import a roll':'Import rolls'
+  $('batch').textContent=items.length+' rolls'
+  for(const row of items){
+    const b=document.createElement('button'),p=document.createElement('p')
+    b.setAttribute('aria-pressed',row===current)
+    b.textContent=row.title
+    p.textContent=row.n+' frames · '+(row.kind==='color'?'Color':'B&W')
+    b.append(p);b.onclick=()=>select(row);$('rolls').append(b)
+  }
+  $('source').textContent=item.source
+  for(const key of ['title','film','camera','lens','notes','date']){
+    $(key).value=item[key]
+    $(key).oninput=()=>{item[key]=$(key).value;if(key==='title')$('rolls').children[items.indexOf(item)].firstChild.textContent=item.title}
+  }
+  $('edge').setAttribute('aria-checked',item.edge)
+
+  document.querySelectorAll('[data-kind]').forEach(b=>{
+    b.setAttribute('aria-pressed',b.dataset.kind===item.kind)
+    b.onclick=()=>{if(item.kind!==b.dataset.kind){item.kind=b.dataset.kind;item.film='';select(item)}}
+  })
+}
+$('edge').onclick=()=>{current.edge=!current.edge;select(current)}
+$('remove').onclick=()=>{items=items.filter(row=>row!==current);select(items[0])}
+$('sub').onclick=()=>openBatch(samples)
+$('single').onclick=()=>openBatch([['Monterey','Kodak Gold 200','Leica M6',36,'color']])
+function archive(){
+  $('archive').hidden=false
+  $('single').disabled=$('sub').disabled=false
+  $('sheet').hidden=true
+  $('rows').replaceChildren()
+  if(!queue.length)$('rows').textContent='Choose a roll folder or import the folders inside a parent folder.'
+  let active=false
+  for(const item of queue){
+    const article=document.createElement('article')
+    const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;article.append(el);return el}
+    const done=item.progress===item.n
+    if(item.progress){
+      const cover=document.createElement('canvas')
+      cover.width=land.width;cover.height=land.height
+      cover.getContext('2d').drawImage(land,0,0)
+      if(item.kind==='bw')cover.style.filter='grayscale(1)'
+      cover.setAttribute('aria-label','Illustrated sample proof')
+      article.append(cover)
+    }else text('div',active?'Queued':item.n+' scans').className='preview'
+    text('h2',item.title);text('p',[item.film,item.camera].filter(Boolean).join('   /   '))
+    if(done)text('span',item.n+' frames · '+item.n+' unreviewed')
+    else if(active)text('span',item.n+' frames')
+    else{
+      const status=text('div',item.progress?'Preparing proofs':'Checking scans')
+      status.className='row'
+      const count=text('span',item.progress+' of '+item.n)
+      count.className='hint';status.append(count)
+      const bar=text('progress','');bar.max=item.n;bar.value=item.progress
+    }
+    if(!done)active=true
+    $('rows').append(article)
+  }
+}
+$('cancel').onclick=archive
+$('prepare').onclick=()=>{queue.push(...items.map(row=>({...row,progress:0})));archive()}
+setInterval(()=>{
+  const next=queue.find(row=>row.progress<row.n)
+  if(next){next.progress++;if(!$('archive').hidden)archive()}
+},500)
+openBatch(samples)
+</script>
+</html>

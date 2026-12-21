@@ -2,6 +2,20 @@
 
 Open a local HTML file to try a design. The previews use the bundled Newsreader font. They do not read scans or save reports.
 
+## [Safelight design system](design-system.html)
+
+Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
+
+## [Import and archive · Version 2](import-v2.html)
+
+The batch preview uses three sample folders. Select a roll to check its details. Choose Color or B&W for each roll. **Remove from Batch** leaves a folder out of this import.
+
+![Batch review with two film choices](previews/import-v2.png)
+
+Select **Prepare Proofs**. Each folder gets a separate card. Try **Import Roll…** during processing to add another roll. Select **Import Subfolders…** to see another sample batch. The mockup uses an illustration and simulates progress.
+
+![One roll processing and two waiting](previews/import-v2-queue.png)
+
 ## [Import dropdown spacing · Version 1](dropdown-v1.html)
 
 Select **Show original spacing** to compare the same four results for `tm`. The search results use the same padding as the dropdown menu.
