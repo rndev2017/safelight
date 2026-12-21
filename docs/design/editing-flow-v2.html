@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-bar="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editing flow · Safelight · Version 2</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<link rel="preload" href="editing-flow-v1/point-lobos.webp" as="image">
+<link rel="preload" href="../media/0680.webp" as="image">
+<link rel="stylesheet" href="dialogs-v2.css">
+<link rel="stylesheet" href="editing-flow-v1/layout.css">
+<link rel="stylesheet" href="editing-flow-v2/layout.css">
+</head>
+<body>
+<main id="editor" class="screen" aria-label="Darkroom" hidden>
+  <header class="row">
+    <div class="row back">
+      <button data-action="sheet" aria-label="Contact Sheet"><img src="../../media/safelight/review/back.svg" alt=""><span>Contact Sheet</span></button>
+      <i class="rule"></i><h1 id="title"></h1>
+    </div>
+    <div class="row frames">
+      <button class="icon" data-action="prev" aria-label="Previous frame"><img src="../../media/safelight/review/back.svg" alt=""></button>
+      <span id="filename" class="mono" aria-live="polite"></span>
+      <button class="icon" data-action="next" aria-label="Next frame"><img src="../../media/safelight/review/next.svg" alt=""></button>
+    </div>
+    <div class="row utilities">
+      <button class="icon" data-action="history" data-glyph="clock" aria-label="History and compare"></button>
+      <button class="icon" data-action="proof" data-glyph="proof" aria-label="Show proof (Space)" aria-keyshortcuts="Space"></button>
+      <i class="rule"></i>
+      <button class="primary" data-action="jpeg">Save JPEG…</button>
+      <button class="icon" id="options" aria-label="More options" aria-expanded="false"><img src="../../media/safelight/review/more.svg" alt=""></button>
+    </div>
+    <div id="extra" class="panel" hidden>
+      <button data-action="archive"><img src="../../media/safelight/review/archive.svg" alt="">All Rolls</button>
+      <button data-action="info"><img src="../../media/safelight/review/info.svg" alt="">Roll Information…</button>
+      <button data-action="print"><img src="../../media/safelight/review/print.svg" alt="">Print Sheet…</button>
+      <button data-action="keys"><img src="../../media/safelight/review/keys.svg" alt="">Keyboard Shortcuts</button>
+      <button data-action="feedback"><img src="../../media/safelight/review/note.svg" alt="">Feedback…</button>
+    </div>
+  </header>
+  <section id="desk" aria-label="Photograph and print controls">
+    <div id="easel"><div id="photo" class="photo" role="img"></div></div>
+    <div id="flag" class="mono" hidden>Proof</div>
+    <aside id="unit" class="panel" aria-label="Print controls">
+      <button id="mini" aria-label="Expand controls" hidden><img src="../../media/safelight/enlarger.svg" alt=""></button>
+      <div class="housing">
+        <div class="handle row">
+          <button class="icon" id="grip" data-glyph="grip" aria-label="Move controls by dragging or with the arrow keys"></button>
+          <img src="../../media/safelight/enlarger.svg" alt=""><h2>Enlarger</h2>
+        </div>
+        <div id="tools">
+          <button id="paper" aria-expanded="false">
+            <span data-glyph="papers"></span><span><b>Paper</b><span id="stock"></span></span>
+            <img src="../../media/safelight/chevron.svg" alt="">
+          </button>
+          <div id="groups" class="row"></div>
+          <div class="row tests">
+            <button class="icon" data-action="strip" data-glyph="strip" aria-label="Test strip"></button>
+            <button class="icon" data-action="pick" data-glyph="pick" aria-label="Pick better"></button>
+            <button class="icon" data-action="ring" data-glyph="ring" aria-label="Ring-around"></button>
+            <i class="rule"></i>
+            <button class="icon" id="transform" data-glyph="rotate" aria-label="Rotate and flip" aria-expanded="false"></button>
+          </div>
+        </div>
+        <div id="dials"></div>
+        <section id="precision" aria-label="Fine adjustments">
+          <div class="row">
+            <button id="return" class="icon" aria-label="Back to tools"><img src="../../media/safelight/review/back.svg" alt=""></button>
+            <div id="choices" class="row"></div>
+            <button id="zero" aria-label="Reset adjustment" data-glyph="reset"></button>
+          </div>
+          <div id="tape" role="slider" tabindex="0" aria-valuemax="100" aria-describedby="help">
+            <div id="ticks" aria-hidden="true"></div><i></i>
+          </div>
+          <div id="help"></div>
+        </section>
+        <button id="fold" class="icon" data-glyph="minus" aria-label="Collapse controls"></button>
+      </div>
+    </aside>
+    <div id="picker" class="panel" hidden>
+      <div class="row"><h2 class="spacer">Paper</h2><button class="icon" aria-label="Close paper picker" data-glyph="close"></button></div>
+      <div id="stocks"></div>
+    </div>
+    <div id="turn" class="row panel orientation" hidden></div>
+  </section>
+  <footer id="study" class="row">
+    <button data-action="guide" class="mono">Editing flow · v2</button>
+    <div class="row" role="group" aria-label="Compare layouts">
+      <button data-layout="toolbar"><span>A</span>Toolbar</button>
+      <button data-layout="enlarger"><span>B</span>Enlarger</button>
+      <button data-layout="bench"><span>C</span>Bench</button>
+    </div>
+    <button id="recenter" data-glyph="recenter" aria-label="Reset controls to their starting position"></button>
+  </footer>
+  <div id="tip" role="tooltip" hidden></div>
+</main>
+<main id="sheet" class="screen" aria-label="Contact sheet" hidden>
+  <header class="row">
+    <button data-action="archive"><img src="../../media/safelight/review/back.svg" alt="">All rolls</button>
+    <i class="rule"></i><h1 id="rollName" class="spacer"></h1>
+    <button data-action="keepers">Edit Keepers</button>
+    <button data-action="review"></button>
+    <button class="icon" data-action="more" aria-label="More options" aria-expanded="false"><img src="../../media/safelight/review/more.svg" alt=""></button>
+    <div id="menu" hidden>
+      <button data-action="info"><img src="../../media/safelight/review/info.svg" alt="">Roll Information…</button>
+      <button data-action="print"><img src="../../media/safelight/review/print.svg" alt="">Print Sheet…</button>
+      <button data-action="keys"><img src="../../media/safelight/review/keys.svg" alt="">Keyboard Shortcuts</button>
+    </div>
+  </header>
+  <div id="filters" class="row"></div>
+  <div id="grid"></div>
+</main>
+<main id="viewer" class="screen" aria-label="Proof" hidden>
+  <header class="row">
+    <button data-action="sheet"><img src="../../media/safelight/review/back.svg" alt="">Contact Sheet</button>
+    <i class="rule"></i><span class="spacer" id="counter"></span>
+    <div class="row orientation"></div>
+  </header>
+  <div id="markActions" class="row">
+    <button data-action="note">Add Note…</button><button data-action="clear">Clear Mark</button>
+  </div>
+  <div class="view-photo">
+    <button data-action="prev" aria-label="Previous frame"><img src="../../media/safelight/review/back.svg" alt=""></button>
+    <button id="loupe" class="photo" data-action="zoom" aria-label="View frame"></button>
+    <button data-action="next" aria-label="Next frame"><img src="../../media/safelight/review/next.svg" alt=""></button>
+  </div>
+  <footer class="row">
+    <div id="counts"></div>
+    <button data-action="undo" aria-label="Undo"><img src="../../media/safelight/review/undo.svg" alt=""><span>Undo</span></button>
+    <button id="reject" data-action="reject"></button>
+    <button id="keep" data-action="keep"></button>
+    <button data-action="skip">Skip<img src="../../media/safelight/review/arrow.svg" alt=""></button>
+    <div class="row orientation" role="group" aria-label="Orientation"></div>
+  </footer>
+</main>
+<main id="archive" class="screen" aria-label="Roll archive" hidden>
+  <header class="row"><h1>Safelight</h1><span class="mono">ROLL ARCHIVE</span></header>
+  <h2>All rolls</h2>
+  <div id="rolls"></div>
+</main>
+<aside id="guide" class="row" aria-label="Preview guidance">
+  <button data-action="guide" title="Open the editing walkthrough">Editing flow…</button>
+  <i class="rule"></i><span id="hint" aria-live="polite"></span>
+</aside>
+<button id="feedback" data-action="feedback" aria-label="Feedback" title="Feedback">
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path d="M22 11c0 4.8-4.5 8.4-10 8.4-1.2 0-2.4-.16-3.5-.5-1.8 1.2-4.1 1.9-6.1 1.8 1.2-1 2.2-2.3 2.7-3.7C3.2 15.4 2 13.4 2 11c0-4.7 4.5-8.5 10-8.5s10 3.8 10 8.5Z"/>
+    <path stroke-width="2.3" d="M7.5 11h.01M12 11h.01M16.5 11h.01"/>
+  </svg>
+</button>
+<div id="toast" role="status" hidden></div>
+<dialog class="mac-window" id="dialog" data-window="Preview">
+  <div class="mac-body" id="body"></div>
+  <form class="actions" method="dialog" id="actions"></form>
+</dialog>
+<dialog class="mac-window" id="roll" data-window="Roll Information" data-size="form">
+  <form id="metadata" autocomplete="off">
+    <div class="mac-body"></div>
+    <div class="actions"><button type="button" class="quiet" data-action="cancel">Cancel</button><button class="cta">Save</button></div>
+  </form>
+</dialog>
+<script src="gear-v1.js"></script>
+<script src="dialogs-v2.js"></script>
+<script src="grease-v2.js"></script>
+<script src="decision-v3.js"></script>
+<script src="editing-flow-v1/photo.js"></script>
+<script src="editing-flow-v2/flow.js"></script>
+<script src="editing-flow-v2/instrument.js"></script>
+</body>
+</html>

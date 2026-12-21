@@ -6,6 +6,20 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Editing flow](editing-flow-v2.html) · Version 2
+
+Switch layouts below the print. The frame and its history stay the same.
+
+- [A · Toolbar](editing-flow-v2.html#toolbar) opens one [scale](editing-flow-v2.html#scale) at a time. Use the back arrow to return to the tools. [Preview](previews/editing-flow-v2-toolbar.jpg)
+- [B · Enlarger](editing-flow-v2.html#enlarger) shows the settings together. Drag a dial up or down, or select it to use the scale. [Preview](previews/editing-flow-v2-enlarger.jpg)
+- [C · Bench](editing-flow-v2.html#bench) keeps the scale below the print. Collapse the bench to give the print more space. [Preview](previews/editing-flow-v2-bench.jpg)
+
+Drag the dotted handle to move the toolbar or the enlarger. Use the minus button to collapse the controls.
+Open [Paper](editing-flow-v2.html#paper) and move the pointer over a stock to preview it. Select a stock to apply it and close the list.
+Drag the scale under the pointer. Use the arrow keys for small changes. Press Space to compare the print with its proof.
+
+The sample print uses Kodak Supra Endura with Color Intensity at −14. The preview simulates print effects and export. Reload to reset the sample rolls.
+
 ## [Editing flow](editing-flow-v1.html) · Version 1
 
 The preview opens the first keeper in the Darkroom. Choose [Editing flow…](editing-flow-v1.html#guide) at the bottom for a walkthrough.
