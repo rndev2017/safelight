@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Print Sheet · Seattle HP5 · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+@font-face{font-family:News;src:url(../../Newsreader.ttf);font-display:swap}
+:root{color-scheme:dark;--ink:#171717;--paper:#f4ebdd;--sub:#bdb7ae;--rule:#363433;--edge:#47443f;--accent:#cdb491}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;background:var(--ink);color:var(--paper);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template:74px 1fr / minmax(0,1fr) 304px}
+header,button,a,.line,footer{display:flex;align-items:center;gap:9px}
+header{grid-column:1/-1;border-bottom:1px solid var(--rule);padding:0 28px;gap:20px}
+a,button{font-weight:500;color:var(--sub);text-decoration:none}
+a:hover,button:hover{color:white}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button{font:inherit;font-weight:500;background:none;cursor:pointer;border:0;border-radius:7px;justify-content:center;padding:0 12px;height:38px}
+button:hover{background:#ffffff0d}
+svg{width:18px;height:18px;stroke-width:1.65;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none}
+header span{font:31px News,Georgia,serif;letter-spacing:-.85px;line-height:22px;padding:5px 0 0 22px;border-left:1px solid var(--edge)}
+main{min-height:0;background:#232322;display:grid;grid-template-rows:1fr auto}
+#stage{min-height:0;overflow:auto;padding:26px 22px 8px;display:flex;scrollbar-width:thin;scrollbar-color:#57544e transparent}
+#paper{margin:auto;max-height:100%;max-width:100%;aspect-ratio:9.5/12;height:auto;width:auto;box-shadow:0 7px 21px #0007,0 0 0 1px #ffffff14;cursor:zoom-in}
+#stage.large #paper{max-height:none;max-width:none;cursor:zoom-out;flex:none}
+footer{padding:8px 20px 14px;justify-content:center;color:var(--sub);gap:18px;font-size:13px}
+footer button{font-size:13px}
+footer i{width:1px;height:16px;background:var(--edge)}
+aside{border-left:1px solid var(--rule);padding:30px 24px 24px;display:flex;flex-direction:column;overflow:auto}
+h1{margin:0 0 30px;font:36px/1.1 News,Georgia,serif;letter-spacing:-1px}
+h2{font:inherit;font-weight:500;margin:0 0 10px}
+section{display:flex;background:#212120;padding:3px;border-radius:9px;border:1px solid var(--rule)}
+section button{flex:1;gap:8px;white-space:nowrap;padding:0 6px;border:1px solid transparent;height:34px}
+section span{font:12px Menlo,monospace;color:var(--sub)}
+section [aria-pressed=true]{background:#3a332b;border-color:#786349;color:var(--paper)}
+section [aria-pressed=true] span{color:var(--accent)}
+#marks{padding:0;justify-content:space-between;color:inherit;margin:17px 0;flex:none}
+#marks:hover{background:none}
+#marks i{background:#514e49;border-radius:14px;width:36px;height:21px;padding:3px}
+#marks i:after{content:"";display:block;width:15px;height:15px;border-radius:50%;background:var(--paper)}
+#marks[aria-checked=true] i{background:var(--accent)}
+#marks[aria-checked=true] i:after{margin-left:auto;background:#22201e}
+#marks[hidden]+dl{margin-top:24px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:12px;margin:0 0 32px;border-top:1px solid var(--rule);padding-top:23px;font-size:13px}
+dt{color:var(--sub)}
+dd{text-align:right;margin:0}
+#match{color:var(--sub);font-size:13px;margin:10px 0 24px}
+#print{margin-top:auto;color:#201e1b;background:var(--paper);font-weight:600;height:42px;flex:none}
+#print:hover{background:white}
+@media(max-width:720px){
+body{grid-template:60px minmax(300px,1fr) auto / 1fr}
+header{padding:0 16px}
+aside{padding:16px;display:grid;grid-template-columns:1fr auto;gap:12px}
+h1{font-size:24px;margin:0;grid-column:1/-1}
+h2,#marks[hidden]+dl{margin-top:24px}
+dl{display:none}
+#marks{margin:0}#print{grid-column:1/-1}
+}
+@media(max-width:460px){aside{grid-template-columns:1fr}}
+#pages{display:none}
+#paper{aspect-ratio:var(--aspect)}
+label{display:block;margin:0 0 12px;font-weight:500}
+#choose{width:100%;border:1px solid var(--edge);justify-content:space-between;background:#232321;color:var(--paper);padding:0 13px;height:40px}
+#sizes{background:#2c2b29;padding:6px;border-radius:10px;border:1px solid var(--edge);box-shadow:0 12px 36px #0007;position:fixed;z-index:2;margin:0}
+#sizes button{width:100%;justify-content:space-between;font-weight:400;color:var(--paper);padding:0 10px}
+#sizes button span{color:var(--sub);font-size:12px}
+#sizes button[aria-pressed=true]{background:#50473b}
+#sizes button:hover{background:#ffffff17}
+#sizes button:focus-visible{outline-offset:-2px}
+#prev,#next{width:28px;padding:0;height:28px}
+#prev:disabled,#next:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+footer{gap:10px}footer i{margin:0 6px}
+@media(max-width:720px){#match{grid-column:1/-1;margin:0}.size{grid-column:1/-1;display:flex;align-items:center;gap:14px}label{white-space:nowrap;margin:0}#choose{flex:1}}
+@media print{
+header,aside,main{display:none}
+body,#pages{display:block;margin:0;padding:0;height:auto}
+#pages img{display:block;width:var(--w);height:var(--h);object-fit:contain;background:#000;print-color-adjust:exact;break-after:page}
+#pages img:last-child{break-after:auto}
+}
+</style>
+<style id="paperCSS"></style>
+</head>
+<body>
+<header>
+<a href="contact-sheet-v5.html#complete"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Contact Sheet</a>
+<span>Seattle HP5</span>
+</header>
+<main>
+<div id="stage"><img id="paper" src="print-v1/all-clean-black.webp" alt="All 37 frames on a black contact print"></div>
+<footer>
+<button id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<span aria-live="polite" id="counter">1 of 1</span>
+<button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><i></i>
+<button id="zoom" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6" /><path id="plus" d="M10 7v6"/></svg><span>Actual Size</span></button>
+</footer>
+</main>
+<aside>
+<h1>Print Sheet</h1>
+<h2 id="label">Frames</h2>
+<section role="group" aria-labelledby="label">
+<button id="all" aria-pressed="true">All <span>37</span></button>
+<button id="keepers" aria-pressed="false">Keepers <span>25</span></button>
+</section>
+<button id="marks" role="switch" aria-checked="false">Grease marks<i></i></button>
+<dl><dt>Film</dt><dd>Ilford HP5 Plus</dd><dt>Format</dt><dd>35 mm</dd></dl>
+<div class="size">
+<label for="choose">Paper size</label>
+<button id="choose" aria-expanded="false" aria-controls="sizes"><span>9½ × 12 in</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="sizes" role="group" aria-label="Paper size" hidden></div>
+</div>
+<p id="match"></p>
+<button id="print"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/></svg>Print…</button>
+</aside>
+<div id="pages" aria-hidden="true"></div>
+<script>
+const $ = id => document.getElementById(id)
+const paper = $('paper'), stage = $('stage')
+let group = 'all', showMarks = false
+const sizes = {
+ '8x10':['8 × 10 in',203.2,254,2], letter:['US Letter',215.9,279.4,2], a4:['A4',210,297,2],
+ standard:['9½ × 12 in',241.3,304.8,1], '11x14':['11 × 14 in',279.4,355.6,1]
+}
+let size=Object.hasOwn(sizes,location.hash.slice(1))?location.hash.slice(1):'standard', page=0
+function render(){
+  const [name,w,h,total]=sizes[size]
+  const count=group==='all'?total:1
+  const label=size==='letter'?'US Letter · 8½ × 11 in':size==='a4'?'A4 · 210 × 297 mm':name
+  $('choose').firstElementChild.textContent=label
+  $('match').textContent='Select '+name+' in the print dialog.'
+  $('counter').textContent=(page+1)+' of '+count
+  $('prev').hidden=$('next').hidden=count===1
+  $('prev').disabled=page===0
+  $('next').disabled=page===count-1
+  $('paperCSS').textContent=':root{--w:'+w+'mm;--h:'+h+'mm;--aspect:'+w+'/'+h+'}@page{size:'+w+'mm '+h+'mm;margin:0}'
+  $('marks').hidden=group==='keepers'
+  const marked=group==='all' && showMarks
+  const variant=group+(marked?'-marked':'-clean')
+  const src=i=>size==='standard'?'print-v1/'+variant+'-black.webp':'print-v2/'+size+'-'+variant+'-'+i+'.webp'
+  $('pages').replaceChildren(...Array.from({length:count},(_,i)=>{ const im = new Image(); im.src=src(i); return im }))
+  for(const option of $('sizes').children) option.setAttribute('aria-pressed',option.value===size)
+  for (const id of ['all','keepers']) $(id).setAttribute('aria-pressed', group === id)
+  $('marks').setAttribute('aria-checked', marked)
+  paper.alt = name+' contact print, page '+(page+1)+' of '+count+(marked?' with grease marks':'')
+  paper.src = src(page)
+}
+function changePage(i=0){ page=i;render();stage.scrollTo(0,0) }
+for (const id of ['all','keepers']) $(id).onclick = () => { group = id; changePage() }
+$('prev').onclick=()=>changePage(page-1)
+$('next').onclick=()=>changePage(page+1)
+const menu=$('sizes'),trigger=$('choose')
+function toggleMenu(show){
+  menu.hidden=!show
+  trigger.setAttribute('aria-expanded',show)
+  if(!show)return
+  const box=trigger.getBoundingClientRect()
+  menu.style.width=box.width+'px'
+  menu.style.left=box.left+'px'
+  menu.style.top=(box.bottom+menu.offsetHeight+8<innerHeight?box.bottom+5:box.top-menu.offsetHeight-5)+'px'
+  menu.querySelector('[aria-pressed=true]').focus()
+}
+for(const [id,[name,w,h,pages]] of Object.entries(sizes)){
+  const btn=document.createElement('button')
+  btn.value=id
+  btn.textContent=name
+  const dimension=document.createElement('span')
+  dimension.textContent=id==='letter'?'8½ × 11 in':id==='a4'?'210 × 297 mm':''
+  btn.append(dimension)
+  btn.onclick=()=>{size=id;toggleMenu(false);changePage();trigger.focus()}
+  menu.append(btn)
+}
+trigger.onclick=()=>toggleMenu(menu.hidden)
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.size'))toggleMenu(false)})
+document.addEventListener('focusin',e=>{if(!e.target.closest('.size'))toggleMenu(false)})
+window.addEventListener('resize',()=>toggleMenu(false))
+document.addEventListener('keydown',e=>{
+  if(menu.hidden)return
+  if(e.key==='Escape'){ toggleMenu(false);trigger.focus() }
+  if(['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault()
+    const buttons=Array.from(menu.children)
+    const i=buttons.indexOf(document.activeElement)
+    buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus()
+  }
+})
+render()
+$('marks').onclick = () => { showMarks = !showMarks; render() }
+$('zoom').onclick = paper.onclick = e => {
+  const box = paper.getBoundingClientRect()
+  const x = e.target === paper ? (e.clientX-box.left)/box.width : .5
+  const y = e.target === paper ? (e.clientY-box.top)/box.height : .5
+  const large = stage.classList.toggle('large')
+  $('zoom').setAttribute('aria-pressed',large)
+  $('zoom').querySelector('span').textContent = large ? 'Fit Sheet' : 'Actual Size'
+  $('plus').style.display = large ? 'none' : ''
+  stage.scrollTo(x*stage.scrollWidth-stage.clientWidth/2,y*stage.scrollHeight-stage.clientHeight/2)
+}
+$('print').onclick = async () => { await Promise.all(Array.from($('pages').children,im=>im.decode())); window.print() }
+</script>
+</body>
+</html>

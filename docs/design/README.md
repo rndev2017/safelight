@@ -6,6 +6,11 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Print Sheet](print-v3.html) · Version 3
+
+Keepers always print clean. All remembers the grease marks setting.
+Choose the same paper in both the preview and the print dialog. Try [US Letter](print-v3.html#letter) for a letter-size printer.
+
 ## [Print Sheet](print-v2.html) · Version 2
 
 Choose a [paper size](previews/print-v2.png). NegPy lays out each dark sheet at the selected size. Use the arrows below the preview to inspect each page.
