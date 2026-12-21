@@ -6,6 +6,22 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Editing flow](editing-flow-v1.html) · Version 1
+
+The preview opens the first keeper in the Darkroom. Choose [Editing flow…](editing-flow-v1.html#guide) at the bottom for a walkthrough.
+
+1. On the [contact sheet](editing-flow-v1.html#sheet), choose Edit Keepers. Use the arrow below [frame 02](editing-flow-v1.html#single) to edit a rejected frame alone.
+2. Choose a paper. Try [Test strip](editing-flow-v1.html#strip) for brightness and contrast or [Ring-around](editing-flow-v1.html#ring) for color.
+3. In [Pick better](editing-flow-v1.html#pick), choose Current to skip a round. Escape cancels the whole comparison.
+4. Scroll the panel to [Look and Finish](editing-flow-v1.html#finish). Press Space to compare the print with the proof.
+5. Open [History & compare on frame 03](editing-flow-v1.html#compare). Restore a version and open the history again to see the new entry.
+6. Try [Save full-size JPEG](editing-flow-v1.html#jpeg). Return to the sheet to see the proofs with their review marks.
+
+The preview uses a [generated color sample](editing-flow-v1/point-lobos.webp) and crops of the [bundled photo](../media/0680.webp) for [black and white](editing-flow-v1.html#bw).
+The browser simulates the print effects and file dialogs. Reload to reset the samples.
+
+![The Darkroom with the print on white paper and the adjustment panel on the right](previews/editing-flow-v1.jpg)
+
 ## [Mac dialogs](dialogs-v2.html) · Version 2
 
 Compare [Import Roll](dialogs-v2.html#import), [Unloaded Rolls](dialogs-v2.html#unloaded) and [Delete Roll](dialogs-v2.html#delete).
