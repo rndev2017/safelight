@@ -10,7 +10,8 @@ Arkivet i Safelight inneholder rullene dine med skannede negativer.
 *   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
 *   **Lag prøvebilder** starter behandlingen. Arkivet viser det første prøvebildet og antallet ferdige prøvebilder.
 *   **Last ut…** skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
-*   **Gjenopprett** viser skjulte ruller. Velg en rull for å hente den tilbake til arkivet.
+*   **Utlastede ruller** viser skjulte ruller. Velg **Gjenopprett** for å hente en rull tilbake til arkivet.
+*   **Slett rull** fjerner prøvebilder, merker, notater og redigeringshistorikk permanent. De opprinnelige skanningene og eksporterte bildene blir på disken.
 *   **Vis alle tilbakemeldinger…** i tilbakemeldingsmenyen viser rapportene og de merkede skjermbildene, med de nyeste først.
 *   **Ny tilbakemelding…** åpner et skjermbilde av Safelight-vinduet. Klikk på snakkeboblen eller trykk på ⌥⌘F. Tegn på skjermbildet eller skriv et notat.
 *   **Angre markering** fjerner den siste markeringen.
@@ -19,6 +20,7 @@ Arkivet i Safelight inneholder rullene dine med skannede negativer.
 *   **Importer undermapper…** lager én rull per mappe med skanninger. Kontroller hver rull. **Fjern fra gruppen** lar mappen ligge på disken. Legg til flere mapper mens prøvebildene blir klare.
 *   **Start gjennomgang** åpner det første bildet uten merke. **Fortsett gjennomgang** beholder merkene. Trykk K for å beholde eller X for å forkaste. N legger et privat notat til det siste forkastede bildet. Z angrer valget.
 *   Bla med ← og → uten å merke bildene. Trykk [ eller ] for å rotere. Trykk H for å speilvende vannrett eller V for å speilvende loddrett.
+*   **Fjern merke** over bildet setter bildet tilbake til Ikke vurdert. Du kan legge til eller endre et notat på avviste bilder.
 *   **Kontaktark** filtrerer etter valg. Åpne et bilde med mellomrom. Bla med piltastene. Endre valget eller fjern merket med viskelæret. **Skjul merker** skjuler strekene. Bruk **Velg** for å rotere flere bilder samtidig.
 *   **Fjern merker** setter de valgte bildene tilbake til Ikke vurdert. Notater og endringer blir værende på bildene. Trykk Z for å gjenopprette merkene. **Opphev alle valg** beholder merkene.
 *   Åpne **Hurtigtaster** med ?. Søk etter handling eller tast. Trykk Esc for å tømme søket og Esc igjen for å lukke vinduet.

@@ -14,7 +14,8 @@ The Safelight archive holds your rolls of scanned negatives.
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
 *   **Prepare Proofs** starts the import. The archive card shows the first proof and counts completed proofs.
 *   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
-*   **Restore** lists hidden rolls. Choose one to return it to the archive.
+*   **Unloaded Rolls** lists hidden rolls. Choose **Restore** to return a roll to the archive.
+*   **Delete Roll** permanently removes the unloaded roll’s proofs, marks, notes and edit history. Original scans and exports stay on disk.
 *   **View All Feedback…** in the Feedback menu shows your reports and marked screenshots, newest first.
 *   **New Feedback…** opens a screenshot of the Safelight window. Click the speech bubble or press Option+Command+F. Draw on the screenshot or type a note.
 *   **Undo Mark** removes the last mark from the screenshot.
@@ -23,6 +24,7 @@ The Safelight archive holds your rolls of scanned negatives.
 *   **Import Subfolders…** creates one roll per folder with scans. Check each roll. **Remove from Batch** leaves the folder on disk. Add more folders during proofing.
 *   **Start Guided Review** opens the first unreviewed frame. **Continue Guided Review** resumes without changing marks. Press K to keep or X to reject. Press N to add a private note to the last rejection. Press Z to undo a decision.
 *   Use ← and → to browse without marking a frame. Press [ or ] to rotate. Press H to flip horizontally or V to flip vertically.
+*   **Clear Mark** above the photo returns a frame to Unreviewed. On rejected frames, choose **Add Note…** or **Edit Note…**.
 *   **Contact Sheet** filters the roll by decision. Open a frame with Space. Use the arrows to browse. Change the decision or clear the mark with the eraser. **Hide Marks** hides the pencil strokes. Use **Select** to turn several frames together.
 *   **Clear Marks** returns selected frames to Unreviewed. Notes and edits stay with each frame. Press Z to restore the group. **Deselect All** keeps the marks.
 *   **Keyboard Shortcuts** opens with ?. Search by action or key. Press Esc to clear a search, then Esc again to close the window.

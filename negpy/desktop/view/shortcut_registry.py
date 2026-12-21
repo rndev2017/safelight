@@ -78,6 +78,8 @@ SAFELIGHT_ACTIONS = {
     "safelight_filter": ShortcutEntry("", tr("Filter"), "Safelight", "safelight"),
     "safelight_history": ShortcutEntry("", tr("View all feedback on this Mac."), "Safelight", "safelight"),
     "safelight_unload": ShortcutEntry("", tr("Hide this roll and keep all files on disk."), "Safelight", "safelight"),
+    "safelight_unloaded": ShortcutEntry("", tr("Unloaded Rolls"), "Safelight", "safelight"),
+    "safelight_delete_roll": ShortcutEntry("", tr("Delete Roll…"), "Safelight", "safelight"),
     "safelight_restore": ShortcutEntry("", tr("Restore a roll to the archive."), "Safelight", "safelight"),
     "safelight_edges": ShortcutEntry("", tr("Detect the edges of each frame."), "Safelight", "safelight"),
     "safelight_prepare": ShortcutEntry("", tr("Prepare the proofs for this roll."), "Safelight", "safelight"),
@@ -556,8 +558,9 @@ def set_current_bindings(bindings: dict[str, str]) -> None:
 
 
 def current_bindings() -> dict[str, str]:
-    if not _CURRENT_BINDINGS:
-        set_current_bindings(default_bindings())
+    # Safelight adds its window actions after the shared bindings can load.
+    if len(_CURRENT_BINDINGS) != len(REGISTRY):
+        set_current_bindings(_CURRENT_BINDINGS)
     return dict(_CURRENT_BINDINGS)
 
 

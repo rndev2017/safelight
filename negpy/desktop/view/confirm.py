@@ -110,6 +110,13 @@ def confirm_unload(parent, *, count: int = 1) -> bool:
     )
 
 
+def confirm_delete_unloaded(dialog) -> bool:
+    """The archive identifies the unloaded roll by its thumbnail and title."""
+    dialog.paragraph(tr("Safelight permanently deletes this roll’s proofs, marks, notes and edit history. You cannot restore the roll."))
+    dialog.paragraph(tr("Your original scans and exported photos stay on disk."))
+    return bool(dialog.run(tr("Delete Roll"), safe_cancel=True, destructive=True))
+
+
 def confirm_delete_named(parent, kind: str, name: str, *, informative: str = "") -> bool:
     """Ask before deleting a named item the user made: a work print, a roll, a flat-field
     profile. No undo brings one back, and the frame cannot rebuild it. Enter confirms; Esc cancels."""

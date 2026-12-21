@@ -15,7 +15,9 @@ Open the extracted folder and double-click **Install.command**. This developer b
 - Choose **Import Roll…** for one folder or **Import Subfolders…** for a group of rolls. Check the title and date. Select Color or B&W for each roll.
 - Search for a film stock, camera or lens. Type a name if it is missing. **Remove from Batch** skips a folder without changing its files.
 - Turn off **Detect frame edges automatically** to keep the full scan. Click **Prepare Proofs**. You can add folders while Safelight prepares the rolls in order.
-- Click **Unload…** to hide a roll. Safelight keeps all files in place. Click **Undo** immediately or **Restore** later to bring it back. A new import creates a separate roll.
+- Click **Unload…** to hide a roll. Safelight keeps all files in place. Click **Undo** immediately or choose **Unloaded Rolls** and **Restore** later.
+- In **Unloaded Rolls**, the trash icon opens a confirmation. **Delete Roll** permanently removes the proofs, marks, notes and edit history. Safelight keeps the original scans and exports.
+- Use **Clear Mark** above the photo to return a frame to Unreviewed. Choose **Add Note…** or **Edit Note…** on a rejected frame.
 - Use **Start Guided Review** or **Continue Guided Review** to review undecided frames. Press K to keep or X to reject. Press N after X to add a private note. Press Z to undo the last decision.
 - Use ← and → to browse without marking a frame. Press [ or ] to rotate. Press H to flip horizontally or V to flip vertically. Press ? to search by action or key. Press Esc to clear a search, then Esc again to close the window.
 - Open **Contact Sheet** to filter the roll. Hover over a marked frame to change its decision, clear the mark or edit that frame. Press Space to inspect it. Press [ or ] to rotate. Use **Select** to turn several frames together.

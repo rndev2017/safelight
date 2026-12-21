@@ -23,6 +23,7 @@ sys.excepthook = fail
 with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
     from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QSlider, QPushButton
+    from PyQt6.QtWidgets import QWidget
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import Qt, QTimer, QPoint
     from safelight_feedback import FeedbackDialog, FeedbackHistory
@@ -56,7 +57,7 @@ with TemporaryDirectory() as temp:
             w.grab().save("/tmp/" + s + ".png")
 
     index = Path(temp) / "feedback.json"
-    from PyQt6.QtWidgets import QLabel, QLineEdit, QPlainTextEdit, QWidget
+    from PyQt6.QtWidgets import QLabel, QLineEdit, QPlainTextEdit
 
     def annotate():
         dialog = app.activeModalWidget()
@@ -243,6 +244,11 @@ with TemporaryDirectory() as temp:
         assert tile.photo.width() > 150
         assert [b.objectName() for b in tile.actions][-3:] == [expected, "clear", "edit"]
     w.open_frame(1)
+    wait()
+    actions = w.page.findChild(QWidget, "markActions")
+    assert actions.findChild(QPushButton, "note").text() == "Add Note…"
+    assert actions.findChild(QPushButton, "clear")
+    assert actions.geometry().bottom() < w.picture.geometry().top()
     before = len(w.undo)
     w.decide("reject")
     assert len(w.undo) == before
@@ -386,13 +392,12 @@ with TemporaryDirectory() as temp:
     assert saved == roll_files() and original == digest()
 
     def restore():
-        menu = app.activePopupWidget()
-        assert menu.actions()[0].data() == key
-        menu.setActiveAction(menu.actions()[0])
-        QTest.keyClick(menu, Qt.Key.Key_Return)
+        dialog = app.activeModalWidget()
+        assert dialog.windowTitle() == "Unloaded Rolls"
+        dialog.findChild(QPushButton, "restore").click()
 
     QTimer.singleShot(0, restore)
-    next(b for b in w.page.findChildren(QPushButton) if b.text().startswith("Restore")).click()
+    w.page.findChild(QPushButton, "unloaded").click()
     wait()
     assert saved == roll_files() and original == digest()
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
@@ -424,4 +429,36 @@ with TemporaryDirectory() as temp:
     assert w.mode == "Archive" and not w.imports
     assert len(list((Path(temp) / "rolls").glob("*/roll.json"))) == 4
     assert original == digest()
-    print("PASS · feedback, queued imports, unload and restore, review marks, notes, print preview, PDFs, JPEG and source preservation")
+    exports = Path(temp) / "exports"
+    exports.mkdir()
+    (exports / "0.jpg").write_bytes((Path(temp) / "rolls" / key / "0.jpg").read_bytes())
+    (exports / "print.pdf").write_bytes(b"sample export")
+    export_files = {path: path.read_bytes() for path in exports.iterdir()}
+    others = {p: data for p, data in roll_files().items() if p.parent.name != key}
+    w.set_visibility(key, True)
+
+    def delete_choice(next_step):
+        dialog = app.activeModalWidget()
+        assert dialog.windowTitle() == "Unloaded Rolls"
+        dialog.findChild(QPushButton, "delete_roll").click()
+        QTimer.singleShot(0, next_step)
+
+    def cancel_delete():
+        dialog = app.activeModalWidget()
+        assert dialog.windowTitle() == "Delete this roll?"
+        QTimer.singleShot(0, retry_delete)
+        QTest.keyClick(dialog, Qt.Key.Key_Return)
+
+    def retry_delete():
+        assert roll_files() == {**saved, **others}
+        delete_choice(lambda: app.activeModalWidget().findChild(QPushButton, "delete_roll").click())
+
+    QTimer.singleShot(0, lambda: delete_choice(cancel_delete))
+    w.page.findChild(QPushButton, "unloaded").click()
+    wait()
+    assert not w.page.findChild(QPushButton, "unloaded")
+    assert roll_files() == others and not (Path(temp) / "rolls" / key).exists()
+    assert original == digest() and all(p.read_bytes() == data for p, data in export_files.items())
+    print(
+        "PASS · feedback, queued imports, unload, restore and delete, review marks, notes, print preview, PDFs, JPEG and source preservation"
+    )

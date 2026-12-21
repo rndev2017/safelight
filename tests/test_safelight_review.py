@@ -28,3 +28,15 @@ def test_named_keys_stay_together_and_chords_get_one_cap_per_key(qapp):
     assert keycaps("[") == ("[",)
     assert keycaps("Ctrl+Alt+F") in (("⌥", "⌘", "F"), ("Ctrl", "Alt", "F"))
     assert keycaps("") == ()
+
+
+def test_note_shortcut_when_shared_bindings_load_before_safelight(qapp, monkeypatch):
+    from negpy.desktop.view import shortcut_registry as registry
+
+    shared = {key: entry for key, entry in registry.REGISTRY.items() if key not in registry.SAFELIGHT_ACTIONS}
+    monkeypatch.setattr(registry, "REGISTRY", shared)
+    monkeypatch.setattr(registry, "_CURRENT_BINDINGS", registry.default_bindings())
+    shared.update(registry.SAFELIGHT_ACTIONS)
+    assert registry.key_for("safelight_note") == "N"
+    registry.set_current_bindings({"safelight_note": ""})
+    assert registry.key_for("safelight_note") == ""

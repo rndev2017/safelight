@@ -14,7 +14,8 @@ L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 *   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
 *   **Prepara provini** avvia il lavoro. L’archivio mostra il primo provino e il numero di provini pronti.
 *   **Chiudi…** nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
-*   **Ripristina** elenca i rullini nascosti. Scegline uno per riportarlo nell’archivio.
+*   **Rullini chiusi** elenca i rullini nascosti. Scegli **Ripristina** per riportare un rullino in archivio.
+*   **Elimina rullino** rimuove definitivamente provini, segni, note e cronologia delle modifiche. Le scansioni originali e le foto esportate restano sul disco.
 *   **Vedi tutti i feedback…** nel menu Feedback mostra le segnalazioni e le istantanee annotate, a partire dalle più recenti.
 *   **Nuovo feedback…** apre un’istantanea della finestra di Safelight. Fai clic sul fumetto o premi ⌥⌘F. Disegna sull’istantanea o scrivi una nota.
 *   **Annulla segno** rimuove l’ultimo segno.
@@ -23,6 +24,7 @@ L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 *   **Importa sottocartelle…** crea un rullino per cartella con scansioni. Controlla ogni rullino. **Rimuovi dal gruppo** lascia la cartella sul disco. Puoi aggiungere cartelle durante la preparazione.
 *   **Avvia revisione guidata** apre il primo fotogramma da esaminare. **Continua revisione guidata** conserva i segni. Premi K per tenere o X per scartare. Con N aggiungi una nota privata all’ultimo scarto. Z annulla la decisione.
 *   Usa ← e → per scorrere i fotogrammi senza contrassegnarli. Premi [ o ] per ruotare il fotogramma. Premi H per ribaltarlo in orizzontale o V per ribaltarlo in verticale.
+*   **Rimuovi segno** sopra la foto riporta il fotogramma in Da esaminare. Per i fotogrammi scartati puoi aggiungere o modificare una nota.
 *   **Provino a contatto** filtra per decisione. Premi la barra spaziatrice per aprire il fotogramma. Sfoglia con le frecce. Cambia la decisione o cancella il segno con la gomma. **Nascondi segni** nasconde i tratti. Usa **Seleziona** per ruotare più fotogrammi insieme.
 *   **Rimuovi segni** riporta i fotogrammi selezionati in Da esaminare. Le note e le modifiche restano associate ai fotogrammi. Premi Z per ripristinare i segni. **Deseleziona tutto** conserva i segni.
 *   Apri **Scorciatoie da tastiera** con ?. Cerca per azione o per tasto. Premi Esc per cancellare la ricerca. Premi ancora Esc per chiudere la finestra.

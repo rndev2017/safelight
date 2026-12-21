@@ -3,7 +3,7 @@
 from functools import partial
 
 from PyQt6.sip import isdeleted
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtCore import QDate, QEvent, QLocale, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap, QTextLayout
 from PyQt6.QtWidgets import (
     QApplication,
@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 )
 from PIL.ImageQt import ImageQt
 
+from negpy.desktop.view.confirm import confirm_delete_unloaded
 from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, key_for, display_key, tooltip_with_shortcut
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.styles.theme import THEME
@@ -313,15 +314,30 @@ class ReviewDialog(QDialog):
         self.body = QVBoxLayout(panel)
         self.body.setContentsMargins(30, 30, 30, 22)
         self.body.setSpacing(14)
-        self.body.addWidget(text(title, f"font:40px 'Newsreader';color:{PAPER}"))
+        self.heading = row()
+        self.heading.addWidget(text(title, f"font:40px 'Newsreader';color:{PAPER}"), 1)
+        self.body.addLayout(self.heading)
 
-    def run(self, verb=None, *, safe_cancel=False):
+    def paragraph(self, message):
+        body = text(message, f"color:{SECONDARY}")
+        body.setWordWrap(True)
+        self.body.addWidget(body)
+
+    def run(self, verb=None, *, safe_cancel=False, destructive=False):
         self.body.addSpacing(8)
         self.body.addWidget(separator())
         actions = row()
         self.body.addLayout(actions)
         actions.addStretch()
-        ok = control("done", self.accept, caption=verb or tr("Close"), primary=True)
+        ok = control("delete_roll" if destructive else "done", self.accept, caption=verb or tr("Close"), primary=not destructive)
+        if destructive:
+            ok.setStyleSheet(
+                ok.styleSheet()
+                + f"""
+                QPushButton {{color:{THEME.error_text};border:1px solid {THEME.error_text};padding:0 16px;font-weight:600}}
+                QPushButton:hover {{background:rgba(255,104,104,26)}}
+            """
+            )
         ok.setToolTip(ok.text())
         if verb:
             cancel = control("escape", self.reject, caption=tr("Cancel"))
@@ -336,7 +352,7 @@ class ReviewDialog(QDialog):
         return run_modal(self)
 
 
-def run_modal(dialog):
+def run_modal(dialog, *, dispose=True):
     parent = dialog.parentWidget()
     shade = QWidget(parent)
     shade.setGeometry(parent.rect())
@@ -348,35 +364,106 @@ def run_modal(dialog):
     finally:
         shade.hide()
         shade.deleteLater()
-        dialog.deleteLater()
+        if dispose:
+            dialog.deleteLater()
 
 
-def confirm_unload(window, roll, thumb):
-    dialog = ReviewDialog(window, tr("Unload this roll?"))
-    identity = row(gap=16)
+def roll_identity(roll, thumb, *, include_date=False):
+    identity = row(gap=18)
     if thumb is not None:
         cover = text("")
-        cover.setPixmap(thumb.scaled(90, 60, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        cover.setFixedSize(96, 64)
+        cover.setAlignment(CENTER)
+        image = thumb.scaled(192, 128, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        image.setDevicePixelRatio(2)
+        cover.setPixmap(image)
         identity.addWidget(cover)
     details = QVBoxLayout()
-    details.setSpacing(2)
+    details.setSpacing(6)
+    details.setAlignment(Qt.AlignmentFlag.AlignVCenter)
     title = text(roll["title"], "font-size:16px;font-weight:600")
     title.setWordWrap(True)
+    title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
     title.setMaximumHeight(48)
     title.setToolTip(roll["title"])
     details.addWidget(title)
     frames = roll["frames"]
-    counts = tr("{total} frames · {kept} keepers", total=len(frames), kept=sum(f["status"] == "keep" for f in frames))
+    if include_date:
+        date = QDate.fromString(roll.get("date") or "", Qt.DateFormat.ISODate)
+        counts = tr("{count} frames", count=len(frames)) if len(frames) != 1 else tr("1 frame")
+        if date.isValid():
+            counts = QLocale().toString(date, "MMM d, yyyy") + " · " + counts
+    else:
+        counts = tr("{total} frames · {kept} keepers", total=len(frames), kept=sum(f["status"] == "keep" for f in frames))
     details.addWidget(text(counts, f"color:{SECONDARY}"))
     identity.addLayout(details, 1)
-    dialog.body.addLayout(identity)
-    body = text(
-        tr("This hides the roll from your archive until you restore it.") + "\n" + tr("Your scans, proofs and edits stay on disk."),
-        f"color:{SECONDARY}",
+    return identity
+
+
+def confirm_unload(window, roll, thumb):
+    dialog = ReviewDialog(window, tr("Unload this roll?"))
+    dialog.body.addLayout(roll_identity(roll, thumb))
+    dialog.paragraph(
+        tr("This hides the roll from your archive until you restore it.") + "\n" + tr("Your scans, proofs and edits stay on disk.")
     )
-    body.setWordWrap(True)
-    dialog.body.addWidget(body)
     return dialog.run(tr("Unload"), safe_cancel=True)
+
+
+def unloaded_rolls(window, entries):
+    dialog = ReviewDialog(window, description("unloaded"))
+    dialog.setFixedWidth(668)
+    dialog.body.setContentsMargins(30, 30, 30, 14)
+    close = symbol("escape", dialog.reject, "x")
+    close.setAccessibleName(tr("Close"))
+    dialog.heading.addWidget(close)
+    area = QScrollArea()
+    area.setStyleSheet(SCROLL_STYLE + "QScrollArea {background:transparent}")
+    area.setWidgetResizable(True)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    body = QWidget()
+    body.setObjectName("rollList")
+    body.setStyleSheet("QWidget#rollList {background:#1e1e1d}")
+    layout = QVBoxLayout(body)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(0)
+    area.setWidget(body)
+    dialog.body.addWidget(area)
+    choice = None
+
+    def choose(index, delete=False):
+        nonlocal choice
+        choice = index, delete
+        dialog.accept()
+
+    for index, (roll, thumb) in enumerate(entries):
+        layout.addWidget(separator())
+        item = roll_identity(roll, thumb, include_date=True)
+        item.setContentsMargins(0, 20, 0, 20)
+        buttons = row(gap=6)
+        restore = control("restore", partial(choose, index), caption=tr("Restore"), primary=True)
+        trash = symbol("delete_roll", partial(choose, index, True), "trash")
+        for btn in (restore, trash):
+            btn.setAccessibleName(btn.accessibleName() + " · " + roll["title"])
+            buttons.addWidget(btn)
+        item.addLayout(buttons)
+        layout.addLayout(item)
+    area.setFixedHeight(min(len(entries) * 105, window.height() - 190))
+    templates.pin_dialog_default(None, scope=dialog)
+    close.setFocus()
+    dialog.setFixedHeight(dialog.sizeHint().height())
+    try:
+        while run_modal(dialog, dispose=False):
+            if not choice or not choice[1]:
+                return choice
+            confirm = ReviewDialog(window, tr("Delete this roll?"))
+            confirm.body.addWidget(separator())
+            confirm.body.addLayout(roll_identity(*entries[choice[0]], include_date=True))
+            confirm.body.addWidget(separator())
+            if confirm_delete_unloaded(confirm):
+                return choice
+        return None
+    finally:
+        dialog.deleteLater()
 
 
 def file_conflict(window, name):
@@ -500,10 +587,6 @@ def header(window, loupe=False):
         title.setToolTip(window.r["title"])
         bar.addWidget(title, 1)
         if window.mode == "Review":
-            if window.row["status"] == "reject":
-                bar.addWidget(note_button(window))
-            if window.row["status"]:
-                bar.addWidget(control("clear", partial(window.decide, "")))
             bar.addWidget(control("sheet", window.sheet, glyph="grid"))
         elif not window.selecting:
             keep = [i for i, f in enumerate(window.rows) if f["status"] == "keep" and "error" not in f]
@@ -537,8 +620,24 @@ def viewer(w, photo):
     loupe = w.mode == "Loupe"
     if not w.zoom:
         header(w, loupe)
+        if w.row["status"]:
+            actions = QFrame()
+            actions.setObjectName("markActions")
+            actions.setStyleSheet(f"""
+                QFrame#markActions {{background:#242422;border-radius:6px}}
+                QFrame#markActions QPushButton {{font-size:12px;text-decoration:underline;color:{PAPER}}}
+            """)
+            links = row(actions, 9)
+            links.setContentsMargins(10, 0, 10, 0)
+            if w.row["status"] == "reject":
+                links.addWidget(note_button(w))
+            links.addWidget(control("clear", partial(w.decide, "")))
+            for index in range(links.count()):
+                links.itemAt(index).widget().setFixedHeight(30)
+            w.content.addWidget(actions, 0, Qt.AlignmentFlag.AlignHCenter)
     stage = row(gap=18)
-    stage.setContentsMargins(24, 22 if not w.zoom else 4, 24, 22 if not w.zoom else 4)
+    top = 6 if w.row["status"] else 22
+    stage.setContentsMargins(24, top if not w.zoom else 4, 24, 22 if not w.zoom else 4)
     w.content.addLayout(stage, 1)
     for action, glyph, step in (("prev", "back", -1), ("next", "next", 1)):
         btn = symbol(action, partial(w.browse, step), glyph)
@@ -563,10 +662,6 @@ def viewer(w, photo):
     bar.addLayout(left, 1)
     if loupe:
         left.addStretch()
-        if w.row["status"]:
-            left.addWidget(control("clear", partial(w.decide, "")))
-        if w.row["status"] == "reject":
-            right.addWidget(note_button(w))
         right.addStretch()
     else:
         info = QVBoxLayout()
@@ -695,18 +790,21 @@ class Tile(QWidget):
         self.update_actions()
 
 
-class SheetArea(QScrollArea):
-    def __init__(self, window):
-        super().__init__()
-        self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setStyleSheet("""
+SCROLL_STYLE = """
             QScrollArea{border:0}
             QScrollBar:vertical{background:transparent;width:7px;margin:0}
             QScrollBar::handle:vertical{background:#57544e;border-radius:3px;min-height:28px}
             QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0}
             QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent}
-        """)
+        """
+
+
+class SheetArea(QScrollArea):
+    def __init__(self, window):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setStyleSheet(SCROLL_STYLE)
         canvas = QWidget()
         self.setWidget(canvas)
         self.grid = QGridLayout(canvas)

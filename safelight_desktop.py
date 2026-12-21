@@ -2,6 +2,7 @@
 # ruff: noqa: E402 -- isolate NegPy storage before its first import
 
 import os
+import hashlib
 import sys
 import json
 import uuid
@@ -24,7 +25,6 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QGridLayout,
     QMenuBar,
-    QMenu,
     QLabel,
     QPushButton,
     QScrollArea,
@@ -39,7 +39,7 @@ from PyQt6.QtWidgets import (
 from PIL import Image, ImageOps
 from safelight_engine import prepare, render
 from safelight_feedback import FeedbackDialog, FeedbackHistory, load_reports, show_toast
-from safelight_archive import PendingRoll, ProofProgress, files_at, scan_subfolders, set_unloaded, unloaded_keys
+from safelight_archive import PendingRoll, ProofProgress, delete_unloaded, files_at, scan_subfolders, set_unloaded, unloaded_keys
 from safelight_import import RollDialog
 import safelight_review as review_ui
 from negpy.desktop.view.styles import templates
@@ -85,7 +85,9 @@ def ingest(folder, meta, progress):
         row = dict(asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version("Original proof", BASE)])
         try:
             output = dest / f"{i}.jpg"
-            atomic(output, render(f))
+            data = render(f)
+            atomic(output, data)
+            row["proof_sha256"] = hashlib.sha256(data).hexdigest()
         except Exception as ex:
             row["error"] = str(ex)
         else:
@@ -451,9 +453,10 @@ class Window(QWidget):
         removed = [p for p in paths if p.parent.name in hidden]
         bar = line(self.content, label(tr("All rolls"), "title"), None)
         if removed:
-            restore = templates.labeled_action("", tr("Restore") + f" ({len(removed)})", "")
+            restore = review_ui.control(
+                "unloaded", partial(self.unloaded_rolls, removed), glyph="archive", caption=tr("Unloaded Rolls") + f" ({len(removed)})"
+            )
             restore.setEnabled(idle)
-            bind_safelight_actions({"safelight_restore": (restore, partial(self.restore_menu, restore, removed))})
             bar.addWidget(restore)
         if not loaded and not pending:
             self.content.addWidget(label(tr("No rolls loaded"), "brand"))
@@ -493,16 +496,38 @@ class Window(QWidget):
         if review_ui.confirm_unload(self, roll, thumb):
             self.set_visibility(roll["key"], True)
 
-    def restore_menu(self, button, paths):
-        menu = QMenu(self)
-        for path in paths:
-            r = json.loads(path.read_text())
-            name = r["title"] + " · " + (r.get("date") or Path(r["folder"]).name)
-            menu.addAction(name.replace("&", "&&")).setData(path.parent.name)
-        selected = menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
-        if selected:
-            self.set_visibility(selected.data(), False)
-        menu.deleteLater()
+    def unloaded_rolls(self, paths):
+        if self.busy or self.discovery is not None:
+            return
+        self.dismiss_notice()
+        entries = []
+        try:
+            for path in paths:
+                if path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink():
+                    raise ValueError(path)
+                roll = json.loads(path.read_bytes())
+                if roll["key"] != path.parent.name:
+                    raise ValueError(path)
+                cover = next((i for i, frame in enumerate(roll["frames"]) if "error" not in frame), None)
+                try:
+                    thumb = pix(proof(roll, cover, (240, 160))) if cover is not None else None
+                except OSError:
+                    thumb = None
+                entries.append((roll, thumb))
+            choice = review_ui.unloaded_rolls(self, entries)
+            if choice is None:
+                return
+            index, delete = choice
+            key = paths[index].parent.name
+            if not delete:
+                return self.set_visibility(key, False)
+            delete_unloaded(ROOT, key, entries[index][0])
+        except (OSError, ValueError, KeyError, TypeError):
+            self.archive()
+            review_ui.notice(self, tr("Could not update the roll. Check the archive files."), [])
+            return
+        self.archive()
+        show_toast(self, tr("Roll deleted from Safelight"))
 
     def set_visibility(self, key, unloaded):
         try:
@@ -954,6 +979,7 @@ class Window(QWidget):
     def retry(self, i):
         def done(data):
             atomic(ROOT / "rolls" / self.r["key"] / f"{i}.jpg", data)
+            self.rows[i]["proof_sha256"] = hashlib.sha256(data).hexdigest()
             self.rows[i].pop("error", None)
             self.save()
             self.sheet()
@@ -1216,8 +1242,10 @@ class Window(QWidget):
         if p.exists():
             review_ui.file_conflict(self, p.name)
             return
-        if p.resolve() in [Path(f["asset"]["path"]).resolve() for f in self.rows]:
-            QMessageBox.warning(self, "Original scan", "Choose another location to preserve your source scan.")
+        destination = str(p.resolve()).casefold()
+        private = str((ROOT / "rolls").resolve()).casefold() + os.sep
+        if destination.startswith(private) or any(destination == str(Path(f["asset"]["path"]).resolve()).casefold() for f in self.rows):
+            QMessageBox.warning(self, tr("Save"), tr("Save a new file outside the Safelight archive."))
             return
         self.work(
             tr("Saving {name}", name=p.name),

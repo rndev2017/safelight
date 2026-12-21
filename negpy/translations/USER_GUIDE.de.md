@@ -10,7 +10,8 @@ Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 *   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
 *   **Proben erstellen** startet die Verarbeitung. Im Archiv siehst du die erste Probe und die Anzahl fertiger Proben.
 *   **Entladen…** blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
-*   **Wiederherstellen** zeigt ausgeblendete Rollen. Wähle eine Rolle für das Archiv.
+*   **Entladene Rollen** zeigt ausgeblendete Rollen. **Wiederherstellen** holt die Rolle ins Archiv zurück.
+*   **Rolle löschen** entfernt Proben, Markierungen, Notizen und Bearbeitungsverlauf endgültig. Originalscans und Exporte bleiben auf der Festplatte.
 *   **Gesamtes Feedback anzeigen…** im Menü Feedback zeigt Berichte und markierte Bildschirmfotos, die neuesten zuerst.
 *   **Neues Feedback…** öffnet ein Bildschirmfoto des Safelight-Fensters. Klicke auf die Sprechblase oder drücke ⌥⌘F. Zeichne auf dem Bild oder schreibe eine Notiz.
 *   **Markierung zurücknehmen** entfernt die letzte Markierung.
@@ -19,6 +20,7 @@ Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 *   **Unterordner importieren…** erstellt pro Ordner mit Scans eine Rolle. Prüfe jede Rolle. **Aus Stapel entfernen** lässt den Ordner auf der Festplatte. Füge während der Verarbeitung weitere Ordner hinzu.
 *   **Sichtung starten** öffnet das erste ungesichtete Bild. **Sichtung fortsetzen** behält die Markierungen. Drücke K zum Behalten und X zum Verwerfen. Mit N ergänzt du eine private Notiz zum letzten verworfenen Bild. Z macht die Entscheidung rückgängig.
 *   Blättere mit ← und →, ohne die Bilder zu markieren. Drehe das Bild mit [ oder ]. Spiegle es mit H horizontal oder mit V vertikal.
+*   **Markierung entfernen** über dem Foto setzt das Bild auf Ungesichtet. Bei verworfenen Bildern kannst du eine Notiz hinzufügen oder bearbeiten.
 *   **Kontaktbogen** filtert nach Entscheidung. Öffne ein Bild mit der Leertaste. Blättere mit den Pfeiltasten. Ändere die Entscheidung oder entferne die Markierung mit dem Radierer. **Markierungen ausblenden** verbirgt die Striche. Mit **Auswählen** drehst du mehrere Bilder zusammen.
 *   **Markierungen entfernen** setzt die ausgewählten Bilder auf Ungesichtet. Notizen und Änderungen bleiben erhalten. Z stellt die Markierungen wieder her. **Auswahl aufheben** behält die Markierungen bei.
 *   Öffne **Tastenkürzel** mit ?. Suche nach einer Aktion oder Taste. Esc leert die Suche. Drücke erneut Esc, um das Fenster zu schließen.
