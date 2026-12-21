@@ -6,6 +6,10 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Contact sheet](contact-sheet-v4.html) and [guided review](review-v4.html) · Version 4
+
+Compare the strokes on adjacent frames. The pencil pressure and angle vary slightly. Each frame keeps its own marks when you change filters.
+
 ## [Contact sheet](contact-sheet-v3.html) and [guided review](review-v3.html) · Version 3
 
 Hover over frames 02 and 03. The first icon switches the decision. The eraser clears the mark. The arrow opens the editing preview. Unreviewed frames offer Reject and Keep before the arrow.
