@@ -6,6 +6,17 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Guided review](review-v6.html) · Version 6 and [contact sheet](contact-sheet-v7.html) · Version 7
+
+Press ? to open [Keyboard Shortcuts](review-v6.html#shortcuts). Search by action or key, or choose a category.
+Press Esc to clear a search. Press Esc again to close the window.
+
+Hover over a tool or use Tab to see its [shortcut](review-v6.html#tooltip).
+On the sheet, change a mark and open the three-dot menu to find [Undo Decision](contact-sheet-v7.html#undo).
+Press Z to undo the last decision. After a rejection, the message also offers Undo.
+
+Press X and then N to try the [rejection note](contact-sheet-v7.html#note). The sample roll keeps notes until you reload the page.
+
 ## [Guided review](review-v5.html) · Version 5 and [contact sheet](contact-sheet-v6.html) · Version 6
 
 Use ← and → to browse. Rotate with [ and ]. Press H to flip horizontally or V to flip vertically.

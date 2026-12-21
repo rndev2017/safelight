@@ -1,0 +1,85 @@
+#shortcuts {
+  width: min(680px, 100vw - 32px);
+  height: min(540px, 100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+#shortcuts:not([open]) { display: none }
+#shortcuts .heading { display: flex; align-items: center; justify-content: space-between; padding: 21px 18px 14px 26px }
+#shortcuts h2 { margin: 0; font-size: 32px; letter-spacing: -.7px; padding-top: 5px }
+#shortcuts .icon { width: 34px; height: 34px; color: var(--sub) }
+#shortcuts .search {
+  display: flex;
+  align-items: center;
+  margin: 0 26px 20px;
+  padding: 0 5px 0 13px;
+  background: #292927;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  color: var(--sub);
+}
+#shortcuts .search:focus-within { border-color: #a08b70 }
+#shortcuts .search > svg { width: 18px; height: 18px; flex: none }
+#shortcuts input { background: transparent; border: 0; margin: 0; padding: 0 10px; font-size: 14px; height: 40px }
+#shortcuts .browser { min-height: 0; flex: 1; display: grid; grid-template-columns: 186px 1fr; border-top: 1px solid var(--rule) }
+#shortcuts nav { padding: 14px 12px; background: #1a1a19; border-right: 1px solid var(--rule); overflow: auto }
+#shortcuts nav button { width: 100%; justify-content: start; padding: 0 13px; margin-bottom: 4px; color: var(--sub); font-weight: 450 }
+#shortcuts nav button[aria-pressed=true] { color: var(--paper); background: #39332b; border-color: #705e46; font-weight: 550 }
+#shortcuts nav button:hover { color: var(--paper) }
+#shortcuts nav svg { width: 17px; height: 17px }
+#shortcuts .results { padding: 18px 26px 24px; overflow: auto; scrollbar-width: thin; scrollbar-color: #595650 transparent }
+#shortcuts .results:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px }
+#shortcuts h3 { font: 11px/18px var(--mono); color: var(--accent); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 5px }
+#shortcuts section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule) }
+#shortcuts .command { display: flex; align-items: center; justify-content: space-between; min-height: 42px; gap: 14px }
+#shortcuts .keys, #tip .keys { display: inline-flex; gap: 5px; align-items: center; flex: none }
+#shortcuts kbd, #tip kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 29px;
+  height: 27px;
+  padding: 0 7px;
+  font: 13px/1 var(--sans);
+  color: var(--paper);
+  border-radius: 6px;
+  background: #302f2c;
+  border: 1px solid #524f49;
+  box-shadow: 0 1px 0 #121212;
+}
+#shortcuts .keys .arrow { font-size: 16px }
+#shortcuts .empty { display: grid; justify-items: center; align-content: center; height: 100%; gap: 12px }
+#shortcuts .empty p { margin: 0; color: var(--text) }
+#tip {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  max-width: min(300px, 100vw - 24px);
+  padding: 8px 11px;
+  gap: 12px;
+  background: #2b2a28;
+  border: 1px solid #504d47;
+  box-shadow: 0 4px 16px #0006;
+  color: var(--paper);
+  font: 500 13px/1.4 var(--sans);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#tip:has(kbd) { padding: 6px 7px 6px 11px }
+#tip kbd { height: 21px; min-width: 21px; font-size: 12px; border-radius: 4px; background: #393734; padding: 0 5px }
+#tip .keys { gap: 3px }
+#tip .excerpt { color: var(--sub); margin-top: 3px; font-weight: 400; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3 }
+@media(max-width:590px) {
+  #shortcuts .browser { display: flex; flex-direction: column }
+  #shortcuts nav { display: flex; flex: none; flex-wrap: wrap; gap: 5px; padding: 7px 12px; border-bottom: 1px solid var(--rule); scrollbar-width: thin }
+  #shortcuts nav button { width: auto; margin: 0; padding: 0 8px; height: 33px; font-size: 13px }
+  #shortcuts nav svg { display: none }
+  #shortcuts .heading { padding: 12px 10px 10px 16px }
+  #shortcuts h2 { font-size: 26px }
+  #shortcuts .search { margin: 0 16px 14px }
+  #shortcuts .results { padding: 14px 16px; flex: 1 }
+  #shortcuts .command { font-size: 13px }
+}
