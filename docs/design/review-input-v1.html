@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-bar="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review controls · Safelight · Version 1</title>
+<link rel="stylesheet" href="dialogs-v2.css">
+<style>
+@font-face{font-family:Newsreader;src:url("../../Newsreader.ttf")}
+:root{color-scheme:dark;--paper:#f4ebdd;--sub:#bdb7ae;--rule:#393835;--gold:#cdb491}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#171717;color:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+header,nav,.bar,footer,.actions,#notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;background:#1e1e1d;padding:16px 3vw;color:var(--sub)}
+header,.bar{border-bottom:1px solid var(--rule)}
+small,output{font:12px/1.6 Menlo,monospace}
+button,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+body>header button,select,main button{border:1px solid #44413e;background:#242422;border-radius:7px;min-height:38px;padding:0 16px}
+button:disabled{color:#888;cursor:default}
+main button:hover:enabled,header button:hover{background:#343331}
+button[aria-pressed=true]{color:var(--paper);background:#3a342c;border-color:var(--gold)}
+main button.primary{background:var(--paper);color:#171717;font-weight:600}
+main button.primary:hover:enabled{background:white}
+main{max-width:1240px;margin:auto}
+.bar,.controls{padding:18px 3vw;justify-content:space-between}
+h1{font:32px/1 Newsreader,Georgia,serif;margin:0}
+#stage{display:flex;gap:24px;align-items:center;justify-content:center;padding:22px 3vw;min-height:42vh}
+figure{margin:0;width:min(72vh,100%);min-width:0}
+figure .photo{display:block;width:100%;padding:0;border-radius:0;border:0}
+figure svg{display:block;width:100%;aspect-ratio:3/2}
+figure.active .photo{outline:2px solid var(--gold);outline-offset:3px}
+figcaption{display:flex;gap:10px;align-items:center}figcaption span{margin-right:auto}
+#stage.loupe figure{width:min(88vh,100%)}
+#stage:not(.loupe) figure{width:min(380px,47%)}
+#empty{text-align:center;font:32px Newsreader,serif}
+footer{flex-direction:column}
+figcaption{margin-top:10px;color:var(--sub)}
+.controls,footer{border-top:1px solid var(--rule)}
+footer{justify-content:center;text-align:center}
+#notice{justify-content:center;margin:0 auto 18px;color:var(--sub)}
+textarea{display:block;resize:vertical;margin-top:6px;width:100%;padding:12px;background:#282827;border:1px solid #44413e;border-radius:6px}
+@media(max-width:720px){#stage{gap:12px}.controls{justify-content:center}}
+</style>
+</head>
+<body>
+<header>
+  <small>SAFELIGHT / REVIEW CONTROLS 01</small>
+  <nav aria-label="Preview controls">
+    <button id="fail" aria-pressed="false">Fail Next Save</button>
+    <button id="reset">Reset</button>
+  </nav>
+</header>
+<main>
+  <div class="bar"><h1>Seattle HP5</h1><span id="context"></span><button id="back" hidden>Contact Sheet</button></div>
+  <div id="stage"></div>
+  <div id="notice" hidden><span></span><button id="add">Add Note…</button></div>
+</main>
+<footer>
+  <output id="record" aria-live="polite"></output>
+  <div>Click a photo or press Space for the loupe. Use the arrow keys to move between frames.<br>
+    K keeps a frame. X rejects it. N opens a rejection note. Z undoes a decision, even on an empty sheet.</div>
+</footer>
+<dialog class="mac-window" id="warning" aria-labelledby="warningTitle">
+  <div class="mac-title"><button class="mac-close" aria-label="Close"></button><span id="warningTitle">Review</span></div>
+  <div class="mac-body"><p>Could not save the review. Check the available disk space and try again.</p></div>
+  <form method="dialog" class="actions"><button class="cta" autofocus>Close</button></form>
+</dialog>
+<dialog class="mac-window" id="editor" aria-labelledby="editorTitle">
+  <div class="mac-title"><button class="mac-close" aria-label="Close"></button><span id="editorTitle"></span></div>
+  <div class="mac-body"><label>Rejection note<textarea rows="3" id="note" autofocus></textarea></label></div>
+  <form method="dialog" class="actions"><button class="quiet" value="cancel">Cancel</button><button class="cta" value="save">Save</button></form>
+</dialog>
+<script>
+const get = id => document.getElementById(id)
+const crops = ['184 137 2428 1612','1460 940 1050 704']
+const pending = () => [0,1].filter(i => !marks[i])
+let marks, notes, undo, active, recent, loupe, writes
+function arm(on) { get('fail').setAttribute('aria-pressed',String(on)) }
+function reset() {
+  marks = ['', '']
+  notes = ['', '']
+  undo = []
+  active = writes = 0
+  recent = null
+  loupe = false
+  arm(false)
+  draw()
+}
+function draw() {
+  const visible = pending()
+  get('context').textContent = loupe ? 'Loupe · Frame 0'+(active+6) : 'Unreviewed   '+visible.length
+  get('back').hidden = !loupe
+  const stage = get('stage')
+  stage.replaceChildren()
+  stage.classList.toggle('loupe',loupe)
+  if (!visible.length) stage.innerHTML = '<div id="empty">Every frame has a mark.</div>'
+  for (const i of loupe ? [active] : visible) {
+    const frame = document.createElement('figure')
+    if (active === i && !loupe) frame.className = 'active'
+    frame.innerHTML = '<button class="photo" aria-label="Frame 0'+(6+i)+'"><svg viewBox="'+crops[i]+'"><image href="../media/0680.webp" width="3436" height="2078"/></svg></button>'+
+      '<figcaption><span>0'+(6+i)+'</span><button>Reject</button><button class="primary">Keep</button></figcaption>'
+    const [photo,reject,keep] = frame.querySelectorAll('button')
+    photo.onclick = () => toggle(i)
+    reject.onclick = () => decide(i,'reject')
+    keep.onclick = () => decide(i,'keep')
+    stage.append(frame)
+  }
+  get('notice').hidden = recent === null
+  get('notice').firstElementChild.textContent = 'Frame 0'+(6+recent)+' rejected'
+  get('add').textContent = notes[recent] ? 'Edit Note…' : 'Add Note…'
+  get('record').textContent = 'Preview · Saves '+writes+' · Undo groups '+undo.length+' · '+marks.map((m,i) =>
+    '0'+(6+i)+' '+(m || 'unreviewed')+(notes[i] ? ' ('+notes[i]+')' : '')).join(' · ')
+}
+function save(change) {
+  if (get('fail').getAttribute('aria-pressed') === 'true') {
+    arm(false)
+    get('warning').showModal()
+    return
+  }
+  change()
+  writes++
+  draw()
+}
+function decide(i,mark) {
+  if (!pending().includes(i)) return
+  save(() => {
+    undo.push(i)
+    marks[i] = mark
+    recent = mark === 'reject' ? i : null
+    active = pending()[0] ?? i
+    if (!pending().length) loupe = false
+  })
+}
+function toggle(i) {
+  if (!pending().includes(i)) return
+  if (!loupe) recent = null
+  active = i
+  loupe = !loupe
+  draw()
+}
+get('back').onclick = () => toggle(active)
+get('add').onclick = () => {
+  get('editorTitle').textContent = 'Frame 0'+(6+recent)
+  get('note').value = notes[recent]
+  get('editor').returnValue = 'cancel'
+  get('editor').showModal()
+}
+get('editor').onclose = () => {
+  const value = get('note').value.trim()
+  if (get('editor').returnValue === 'save' && value !== notes[recent]) save(() => { notes[recent] = value })
+}
+document.addEventListener('keydown', event => {
+  if (document.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
+  const key = event.key.toLowerCase()
+  if (key === 'z' && undo.length) save(() => {
+    active = undo.pop()
+    marks[active] = ''
+    recent = null
+  })
+  if (key === 'x' || key === 'k') decide(active,key === 'x' ? 'reject' : 'keep')
+  if (key === "n" && recent !== null) { event.preventDefault(); get("add").click() }
+  if (key === 'escape' && loupe) toggle(active)
+  if (key === ' ' && (!event.target.closest('button') || event.target.matches('.photo'))) {
+    event.preventDefault()
+    toggle(active)
+  }
+  if (pending().length === 2 && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+    active = Number(event.key === 'ArrowRight')
+    draw()
+  }
+})
+for (const button of document.querySelectorAll('.mac-close')) button.onclick = () => button.closest('dialog').close('cancel')
+get('fail').onclick = () => arm(get('fail').getAttribute('aria-pressed') !== 'true')
+get('reset').onclick = reset
+reset()
+</script>
+</body>
+</html>
