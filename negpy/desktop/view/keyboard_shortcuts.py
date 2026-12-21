@@ -3,7 +3,7 @@ from collections.abc import Callable
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut
+from PyQt6.QtGui import QAction, QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from negpy.desktop.session import ToolMode
@@ -40,7 +40,8 @@ from negpy.desktop.view.widgets.collapsible import hidden_by_gating
 
 def bind_safelight_actions(actions: dict) -> None:
     for action_id, (button, callback) in actions.items():
-        button.clicked.connect(callback)
+        signal = button.triggered if isinstance(button, QAction) else button.clicked
+        signal.connect(callback)
         button.setToolTip(tooltip_with_shortcut(REGISTRY[action_id].description, action_id))
         if key := key_for(action_id):
             button.setShortcut(QKeySequence(key))

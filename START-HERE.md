@@ -12,7 +12,10 @@ Open the extracted folder and double-click **Install.command**. This developer b
 ## First roll
 
 - Use a copy of a small folder of consecutive negative scans, ideally 3–6 CR3 or TIFF files from one film stock. Exclude positives, unrelated images, and existing exports. Originals remain linked at their current path. Existing NegPy edits are not imported.
-- Choose **Import Roll…** and check the inferred metadata. Select Color negative or Black and white negative manually if needed. Automatic crop is optional. If edges are wrong, import again with crop off. Each import creates a separate entry.
+- Choose **Import Roll…** and check the title and date. Choose **Color** or **B&W**. Safelight does not process slides.
+- Search for the film stock, camera and lens. You can enter a name that is missing from the list.
+- Turn off **Detect frame edges automatically** to keep the full scan. Click **Prepare Proofs**. The archive shows the first proof and counts the completed proofs.
+- Click **Unload…** on a roll to hide it. Safelight records its ID in `unloaded.json` and leaves all files in place. Choose **Restore** in the archive to bring it back with its edits. Importing the folder again creates a separate roll.
 - Review with K or X. Press N after X for a note, Z to undo, and [ or ] to rotate. Use the contact sheet at any time. Checkboxes select a batch for orientation changes. The light outline marks the active frame for review and single-image export.
 - Choose **Edit keepers**. Adjustments render after slider release. Density and contrast are relative control values, not calibrated stops. Use Show proof and History & compare before saving a full-size JPEG. Export also makes marked or clean US Letter PDF sheets.
 - Metadata, decisions, history and cached proofs are in `~/Library/Application Support/Safelight/rolls`. Keep the scans in place to edit and export. Back up both. Removing the launcher leaves this data alone.
@@ -20,6 +23,8 @@ Open the extracted folder and double-click **Install.command**. This developer b
 ## Report a problem
 
 Click the speech bubble or press **Option+Command+F**. Draw on the screenshot or type a note. Use **Undo Mark** to remove the last stroke. Click **Save** to keep the report or **Cancel** to discard it.
+
+Choose **Feedback → View All Feedback…** in the menu bar to read your reports and see the marked screenshots.
 
 Safelight stores reports in `~/Library/Application Support/Safelight/feedback.json`. Each entry includes the view, frame number when available, time, note and a relative path to a PNG in `feedback/`. The screenshot includes visible photos and file names. Nothing uploads to GitHub.
 

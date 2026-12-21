@@ -10,8 +10,13 @@ For the math behind each step, read [PIPELINE.md](PIPELINE.md).
 
 The Safelight archive holds your rolls of scanned negatives.
 
-*   **Import Roll…** opens a folder picker. Check the film type and click Prepare proofs to see each frame as a positive.
-*   **Feedback** opens a screenshot of the Safelight window. Click the speech bubble or press Option+Command+F. Draw on the screenshot or type a note.
+*   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W. Slide is unavailable.
+*   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
+*   **Prepare Proofs** starts the import. The archive card shows the first proof and counts completed proofs.
+*   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
+*   **Restore** lists hidden rolls. Choose one to return it to the archive.
+*   **View All Feedback…** in the Feedback menu shows your reports and marked screenshots, newest first.
+*   **New Feedback…** opens a screenshot of the Safelight window. Click the speech bubble or press Option+Command+F. Draw on the screenshot or type a note.
 *   **Undo Mark** removes the last mark from the screenshot.
 *   **Save** stores the report in `feedback.json` and the marked screenshot in the `feedback` folder. Both stay in `~/Library/Application Support/Safelight`.
 *   **Cancel** discards the report and screenshot.

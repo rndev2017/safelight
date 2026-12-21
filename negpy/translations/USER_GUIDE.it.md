@@ -10,8 +10,13 @@ Per la matematica dietro ogni passaggio, leggi [PIPELINE.md](PIPELINE.md).
 
 L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 
-*   **Importa rullino…** apre la finestra di scelta della cartella. Controlla il tipo di pellicola e fai clic su Prepare proofs per vedere i positivi.
-*   **Segnalazione** apre un’istantanea della finestra di Safelight. Fai clic sul fumetto o premi ⌥⌘F. Disegna sull’istantanea o scrivi una nota.
+*   **Importa rullino…** Cerca la pellicola, la fotocamera o l’obiettivo. Scrivi il nome se manca. Scegli Colore o B/N. Le diapositive non sono disponibili.
+*   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
+*   **Prepara provini** avvia il lavoro. L’archivio mostra il primo provino e il numero di provini pronti.
+*   **Chiudi…** nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
+*   **Ripristina** elenca i rullini nascosti. Scegline uno per riportarlo nell’archivio.
+*   **Vedi tutti i feedback…** nel menu Feedback mostra le segnalazioni e le istantanee annotate, a partire dalle più recenti.
+*   **Nuovo feedback…** apre un’istantanea della finestra di Safelight. Fai clic sul fumetto o premi ⌥⌘F. Disegna sull’istantanea o scrivi una nota.
 *   **Annulla segno** rimuove l’ultimo segno.
 *   **Salva** registra la segnalazione in `feedback.json` e l’istantanea nella cartella `feedback`. Entrambe rimangono in `~/Library/Application Support/Safelight`.
 *   **Annulla** elimina la segnalazione e l’istantanea prima del salvataggio.

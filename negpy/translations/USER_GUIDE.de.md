@@ -6,8 +6,13 @@ NegPy ist eine virtuelle Dunkelkammer, die Filmscans zu fertigen Bildern macht. 
 
 Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 
-*   **Rolle importieren…** öffnet die Ordnerauswahl. Prüfe den Filmtyp und klicke auf Prepare proofs, um jedes Bild als Positiv zu sehen.
-*   **Feedback** öffnet ein Bildschirmfoto des Safelight-Fensters. Klicke auf die Sprechblase oder drücke ⌥⌘F. Zeichne auf dem Bild oder schreibe eine Notiz.
+*   **Rolle importieren…** Suche die Filmsorte, die Kamera oder das Objektiv. Gib fehlende Namen ein. Wähle Farbe oder S/W. Dias sind nicht verfügbar.
+*   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
+*   **Proben erstellen** startet die Verarbeitung. Im Archiv siehst du die erste Probe und die Anzahl fertiger Proben.
+*   **Entladen…** blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
+*   **Wiederherstellen** zeigt ausgeblendete Rollen. Wähle eine Rolle für das Archiv.
+*   **Gesamtes Feedback anzeigen…** im Menü Feedback zeigt Berichte und markierte Bildschirmfotos, die neuesten zuerst.
+*   **Neues Feedback…** öffnet ein Bildschirmfoto des Safelight-Fensters. Klicke auf die Sprechblase oder drücke ⌥⌘F. Zeichne auf dem Bild oder schreibe eine Notiz.
 *   **Markierung zurücknehmen** entfernt die letzte Markierung.
 *   **Speichern** legt den Bericht in `feedback.json` und das Bildschirmfoto im Ordner `feedback` ab. Beides bleibt in `~/Library/Application Support/Safelight`.
 *   **Abbrechen** verwirft den Bericht und das Bildschirmfoto.

@@ -21,10 +21,10 @@ def fail(*exc):
 sys.excepthook = fail
 with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
-    from safelight_desktop import application, Window, ingest, develop, pdf, partial, QMessageBox, QSlider, QPushButton
+    from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QSlider, QPushButton
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import Qt, QTimer, QPoint
-    from safelight_feedback import FeedbackDialog
+    from safelight_feedback import FeedbackDialog, FeedbackHistory
 
     app = application()
     QMessageBox.warning = lambda w, t, s: fail(RuntimeError, RuntimeError(s), None)
@@ -104,21 +104,67 @@ with TemporaryDirectory() as temp:
         assert image.width == w.grab().width()
         assert image.convert("RGB").getpixel((image.width // 2, image.height // 2)) == (255, 89, 60)
 
-    w.work(
-        "Testing",
-        partial(
-            ingest,
-            folder,
-            dict(title="The Badlands", bw=False, crop=True, camera="Leica M6", film="Gold 200", notes="", date="September 2026", lens=""),
-        ),
-        w.open_roll,
+    example = RollDialog(w, Path("20260803_PointLobos_Ektar100_LeicaM6"), {})
+    data = example.values()
+    assert (data["title"], data["date"], data["film"], data["camera"], data["lens"]) == (
+        "Point Lobos",
+        "2026-08-03",
+        "Kodak Ektar 100",
+        "Leica M6",
+        "",
     )
+    assert not example.process.is_choice_enabled(2)
+    example.process.setCurrentIndex(1)
+    assert example.fields["film"].findText("Ilford HP5 Plus") >= 0 and example.fields["film"].findText("Kodak Ektar 100") == -1
+    example.process.setCurrentIndex(0)
+    assert example.values() == data
+    example.deleteLater()
+
+    def configure_roll():
+        dialog = app.activeModalWidget()
+        assert isinstance(dialog, RollDialog)
+        assert dialog.values()["film"] == "Kodak Gold 200" and dialog.values()["camera"] == "Leica M6"
+        dialog.fields["title"].setText("The Badlands")
+        dialog.fields["camera"].setEditText("Leica M6")
+        dialog.fields["film"].setEditText("Kodak Gold 200")
+        dialog.fields["lens"].setEditText("Custom lens")
+        dialog.submit.click()
+
+    QTimer.singleShot(0, configure_roll)
+    progress = []
+    original_progress = w.proof_progress
+
+    def verify_progress(state):
+        original_progress(state)
+        progress.append(state.done)
+        assert state.total == 3
+        if state.done:
+            assert not w.cover.pixmap().isNull() and w.meter.value() == state.done
+
+    w.proof_progress = verify_progress
+    w.metadata(folder)
+    assert w.busy and w.phase.text() == "Checking scans" and not w.message.isVisible()
     wait()
+    assert progress == [0, 1, 2, 3]
+    assert w.r["lens"] == "Custom lens"
     shot("review")
     QTimer.singleShot(0, annotate)
     w.feedback.click()
     previous, second = json.loads(index.read_text())
     assert previous == first and second["frame"] == 1 and second["view"] == "Review" and second["screenshot"] != first["screenshot"]
+
+    def check_history():
+        dialog = app.activeModalWidget()
+        assert isinstance(dialog, FeedbackHistory)
+        assert dialog.entries.count() == 2 and dialog.reports[0] == second and not dialog.original.isNull()
+        dialog.entries.setCurrentRow(1)
+        assert dialog.note.toPlainText() == first["description"]
+        dialog.accept()
+
+    w.update_report_count()
+    assert "(2)" in w.reports_action.text()
+    QTimer.singleShot(0, check_history)
+    w.reports_action.trigger()
     assert w.row["status"] == "" and len(w.row["history"]) == 1
     assert [v["asset"]["name"] for v in w.rows] == ["1.tif", "2.tif", "10.tif"]
     for key in [Qt.Key.Key_K, Qt.Key.Key_X, Qt.Key.Key_K]:
@@ -157,5 +203,44 @@ with TemporaryDirectory() as temp:
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
     assert len(w.rows[0]["history"]) == 3
+    key = w.r["key"]
+    w.archive()
+    wait()
+
+    def roll_files():
+        return {p: p.read_bytes() for p in (Path(temp) / "rolls").rglob("*") if p.is_file()}
+
+    saved = roll_files()
+
+    def confirm_unload():
+        dialog = app.activeModalWidget()
+        for b in dialog.buttons():
+            if dialog.buttonRole(b) == QMessageBox.ButtonRole.AcceptRole:
+                b.click()
+                return
+        raise AssertionError("Missing Unload action")
+
+    QTimer.singleShot(0, confirm_unload)
+    next(b for b in w.page.findChildren(QPushButton) if b.text() == "Unload…").click()
+    wait()
+    assert not any(b.objectName() == "tile" for b in w.page.findChildren(QPushButton))
+    assert json.loads((Path(temp) / "unloaded.json").read_text()) == [key]
+    assert saved == roll_files() and original == digest()
+
+    def restore():
+        menu = app.activePopupWidget()
+        assert menu.actions()[0].data() == key
+        menu.setActiveAction(menu.actions()[0])
+        QTest.keyClick(menu, Qt.Key.Key_Return)
+
+    QTimer.singleShot(0, restore)
+    next(b for b in w.page.findChildren(QPushButton) if b.text().startswith("Restore")).click()
+    wait()
+    assert saved == roll_files() and original == digest()
+    next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
+    wait()
+    assert w.r["key"] == key and len(w.rows[0]["history"]) == 3
     assert original == digest()
-    print("PASS · feedback, markup, import, K/X, batch rotation, PDF, density, proof toggle, JPEG, archive reload, source preservation")
+    print(
+        "PASS · feedback history, markup, import progress, unload, restore, K/X, batch rotation, PDF, density, proof toggle, JPEG, archive reload, source preservation"
+    )

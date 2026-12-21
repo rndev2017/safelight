@@ -29,6 +29,11 @@ LIVE_VIEW = "live_view"
 
 # Safelight registers its window actions only in its own process.
 SAFELIGHT_ACTIONS = {
+    "safelight_history": ShortcutEntry("", tr("View all feedback on this Mac."), "Safelight", "safelight"),
+    "safelight_unload": ShortcutEntry("", tr("Hide this roll and keep all files on disk."), "Safelight", "safelight"),
+    "safelight_restore": ShortcutEntry("", tr("Restore a roll to the archive."), "Safelight", "safelight"),
+    "safelight_edges": ShortcutEntry("", tr("Detect the edges of each frame."), "Safelight", "safelight"),
+    "safelight_prepare": ShortcutEntry("", tr("Prepare the proofs for this roll."), "Safelight", "safelight"),
     "safelight_feedback": ShortcutEntry("Ctrl+Alt+F", tr("Report a problem with a screenshot of this window."), "Safelight", "safelight"),
     "safelight_undo_mark": ShortcutEntry("", tr("Remove the last mark."), "Safelight", "safelight"),
     "safelight_save_feedback": ShortcutEntry("", tr("Save the report and screenshot on this Mac."), "Safelight", "safelight"),

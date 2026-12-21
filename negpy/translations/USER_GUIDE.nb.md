@@ -6,8 +6,13 @@ NegPy gjør skanninger av filmnegativer og dias til ferdige bilder. Originalfile
 
 Arkivet i Safelight inneholder rullene dine med skannede negativer.
 
-*   **Importer rull…** åpner en mappevelger. Kontroller filmtypen og klikk på Prepare proofs for å se hvert bilde som et positiv.
-*   **Tilbakemelding** åpner et skjermbilde av Safelight-vinduet. Klikk på snakkeboblen eller trykk på ⌥⌘F. Tegn på skjermbildet eller skriv et notat.
+*   **Importer rull…** Søk etter filmtype, kamera eller objektiv. Skriv inn navn som mangler. Velg farge eller svart-hvitt. Lysbilder er ikke tilgjengelige.
+*   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
+*   **Lag prøvebilder** starter behandlingen. Arkivet viser det første prøvebildet og antallet ferdige prøvebilder.
+*   **Last ut…** skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
+*   **Gjenopprett** viser skjulte ruller. Velg en rull for å hente den tilbake til arkivet.
+*   **Vis alle tilbakemeldinger…** i tilbakemeldingsmenyen viser rapportene og de merkede skjermbildene, med de nyeste først.
+*   **Ny tilbakemelding…** åpner et skjermbilde av Safelight-vinduet. Klikk på snakkeboblen eller trykk på ⌥⌘F. Tegn på skjermbildet eller skriv et notat.
 *   **Angre markering** fjerner den siste markeringen.
 *   **Lagre** legger rapporten i `feedback.json` og skjermbildet i mappen `feedback`. Begge ligger i `~/Library/Application Support/Safelight`.
 *   **Avbryt** forkaster rapporten og skjermbildet.

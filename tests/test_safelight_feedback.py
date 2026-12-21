@@ -61,3 +61,19 @@ def test_failed_index_write_keeps_prior_report_and_only_its_screenshot(tmp_path,
         save_report(tmp_path, screenshot(), "Second", "Review", 6)
     assert index.read_bytes() == previous
     assert set(tmp_path.rglob("*")) == {index, original.parent, original}
+
+
+def test_history_reads_only_the_reports_own_screenshot(tmp_path):
+    from safelight_feedback import load_reports, report_image
+
+    assert load_reports(tmp_path) == []
+    save_report(tmp_path, screenshot(), "Archive", "Archive", None)
+    (report,) = load_reports(tmp_path)
+    assert report_image(tmp_path, report).size() == screenshot().size()
+    shot = tmp_path / report["screenshot"]
+    different = tmp_path / "other.png"
+    shot.rename(different)
+    assert report_image(tmp_path, report).isNull()
+    assert report_image(tmp_path, dict(report, screenshot="../other.png")).isNull()
+    shot.symlink_to(different)
+    assert report_image(tmp_path, report).isNull()

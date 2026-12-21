@@ -7,22 +7,49 @@ from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
-from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit, QVBoxLayout, QWidget
+from PyQt6.QtGui import QPixmap, QColor, QImage, QPainter, QPen, QPolygonF
+from PyQt6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QSizePolicy,
+    QMessageBox,
+    QPlainTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
 from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.widgets.dialog_geometry import remember_dialog_geometry
 from negpy.kernel.system.i18n import tr
-from safelight_view import ANNOTATION, FEEDBACK_INSET, INK, PAPER, paper_button
+from safelight_view import RULE, ANNOTATION, FEEDBACK_INSET, INK, PAPER, paper_button
+
+
+def load_reports(root: Path) -> list[dict]:
+    index = root / "feedback.json"
+    reports = json.loads(index.read_text(encoding="utf-8")) if index.exists() else []
+    if not isinstance(reports, list) or any(not isinstance(row, dict) for row in reports):
+        raise ValueError(index)
+    return reports
+
+
+def report_image(root: Path, report: dict) -> QImage:
+    key = report.get("id")
+    if not isinstance(key, str) or len(key) != 32 or any(c not in "0123456789abcdef" for c in key):
+        return QImage()
+    path = root / "feedback" / f"{key}.png"
+    if path.is_symlink() or path.parent.is_symlink() or report.get("screenshot") != path.relative_to(root).as_posix():
+        return QImage()
+    return QImage(str(path), "PNG")
 
 
 def save_report(root: Path, image: QImage, description: str, view: str, frame: int | None) -> Path:
     """The Safelight library lock permits one writer. Publish the PNG before its reference."""
     index = root / "feedback.json"
-    reports = json.loads(index.read_text(encoding="utf-8")) if index.exists() else []
-    if not isinstance(reports, list):
-        raise ValueError(index)
+    reports = load_reports(root)
     key = uuid4().hex
     screenshot = root / "feedback" / f"{key}.png"
     screenshot.parent.mkdir(exist_ok=True)
@@ -50,10 +77,11 @@ def save_report(root: Path, image: QImage, description: str, view: str, frame: i
     return index
 
 
-def show_feedback_toast(window: QWidget) -> None:
+def show_toast(window: QWidget, message: str) -> None:
     toast = window.findChild(QLabel, "feedbackToast", Qt.FindChildOption.FindDirectChildrenOnly)
     if toast is None:
-        toast = QLabel(tr("Saved feedback"), window)
+        toast = QLabel(window)
+        toast.setTextFormat(Qt.TextFormat.PlainText)
         toast.setObjectName("feedbackToast")
         toast.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         toast.setStyleSheet(f"background:{PAPER};color:{INK};padding:8px 16px;border-radius:16px;font-weight:500")
@@ -62,6 +90,7 @@ def show_feedback_toast(window: QWidget) -> None:
         timer.timeout.connect(toast.hide)
     else:
         timer = toast.findChild(QTimer)
+    toast.setText(message)
     toast.adjustSize()
     toast.move((window.width() - toast.width()) // 2, window.height() - toast.height() - FEEDBACK_INSET)
     toast.show()
@@ -196,3 +225,99 @@ class FeedbackDialog(QDialog):
             )
             return
         super().accept()
+
+
+class FeedbackHistory(QDialog):
+    def __init__(self, parent, root, reports, *, repo=None):
+        super().__init__(parent)
+        self.root = root
+        self.setWindowTitle(tr("Feedback"))
+        self.resize(900, 620)
+        body = QVBoxLayout(self)
+        body.setContentsMargins(24, 20, 24, 20)
+        self.title = QLabel()
+        self.title.setObjectName("title")
+        self.title.setIndent(0)
+        header = QHBoxLayout()
+        header.addWidget(self.title, 1)
+        new = templates.labeled_action("", tr("New Feedback…"), tr("Report a problem with a screenshot of this window."))
+        new.clicked.connect(parent.report)
+        header.addWidget(new)
+        body.addLayout(header)
+        row = QHBoxLayout()
+        body.addLayout(row, 1)
+        self.entries = QListWidget()
+        self.entries.setToolTip(tr("View all feedback on this Mac."))
+        self.entries.setWordWrap(True)
+        self.entries.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.entries.setStyleSheet(
+            f"QListWidget {{border:0}} QListWidget::item {{padding:12px}} QListWidget::item:selected {{background:{RULE};color:{PAPER};border-radius:6px}}"
+        )
+        self.entries.currentRowChanged.connect(self.select)
+        row.addWidget(self.entries, 1)
+        detail = QVBoxLayout()
+        row.addLayout(detail, 2)
+        self.note = QPlainTextEdit()
+        self.note.setReadOnly(True)
+        self.note.setMaximumHeight(112)
+        detail.addWidget(self.note)
+        self.photo = QLabel()
+        self.photo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.photo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        detail.addWidget(self.photo, 1)
+        self.original = QPixmap()
+        footer = QHBoxLayout()
+        footer.addStretch()
+        close = paper_button(tr("Close"), tr("Close"), height=38)
+        close.clicked.connect(self.accept)
+        footer.addWidget(close)
+        body.addLayout(footer)
+        templates.pin_dialog_default(close, scope=self)
+        self.populate(reports)
+        remember_dialog_geometry(self, repo, "safelight_history")
+
+    def refresh(self):
+        try:
+            self.populate(load_reports(self.root))
+        except (OSError, ValueError):
+            QMessageBox.warning(self, tr("Feedback"), tr("Could not read feedback.json."))
+
+    def populate(self, reports):
+        self.title.setText(tr("Feedback") + f" ({len(reports)})")
+        self.entries.clear()
+        self.reports = reports[::-1]
+        for row in self.reports:
+            stamp = str(row.get("created_at", ""))[:16].replace("T", " ")
+            view = str(row.get("view", ""))
+            if row.get("frame") is not None:
+                view += f" · {row['frame']}"
+            text = str(row.get("description", "")).strip() or tr("Screenshot")
+            item = QListWidgetItem(stamp + "  ·  " + view + "\n" + " ".join(text.split())[:68])
+            self.entries.addItem(item)
+        self.entries.setVisible(bool(reports))
+        self.note.setVisible(bool(reports))
+        if reports:
+            self.entries.setCurrentRow(0)
+        else:
+            self.photo.setText(tr("No saved feedback"))
+
+    def select(self, index):
+        if index < 0:
+            return
+        report = self.reports[index]
+        self.note.setPlainText(str(report.get("description", "")))
+        self.original = QPixmap.fromImage(report_image(self.root, report))
+        if self.original.isNull():
+            self.photo.setText(tr("Screenshot unavailable"))
+        else:
+            self.scale_photo()
+
+    def scale_photo(self):
+        if not self.original.isNull():
+            self.photo.setPixmap(
+                self.original.scaled(self.photo.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            )
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.scale_photo()

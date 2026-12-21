@@ -26,7 +26,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QGridLayout,
-    QFormLayout,
+    QMenuBar,
+    QMenu,
     QLabel,
     QPushButton,
     QScrollArea,
@@ -34,7 +35,6 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QDialog,
     QDialogButtonBox,
-    QLineEdit,
     QComboBox,
     QCheckBox,
     QSlider,
@@ -44,8 +44,12 @@ from PyQt6.QtWidgets import (
 )
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from safelight_engine import prepare, render
-from safelight_feedback import FeedbackDialog, show_feedback_toast
-from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, RULE, SECONDARY, EmptyArchive, feedback_button, import_button
+from safelight_feedback import FeedbackDialog, FeedbackHistory, load_reports, show_toast
+from safelight_archive import ProofProgress, set_unloaded, unloaded_keys
+from safelight_import import RollDialog
+from negpy.desktop.view.confirm import confirm_action
+from negpy.desktop.view.styles import templates
+from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, PAPER, RULE, SECONDARY, EmptyArchive, feedback_button, import_button
 from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
 from negpy.desktop.view.shortcut_registry import REGISTRY, SAFELIGHT_ACTIONS
 from negpy.kernel.system.i18n import tr
@@ -85,18 +89,22 @@ def ingest(folder, meta, progress):
     paths = files_at(folder)
     if not paths:
         raise ValueError("No supported negative scans in this folder.")
-    progress("Metering the roll and checking frame edges…")
+    progress(ProofProgress(0, len(paths)))
     frames = prepare(paths, meta["bw"], meta["crop"])
     project: dict = dict(**meta, folder=str(folder), key=uuid.uuid4().hex, frames=[], cursor=0)
     dest = ROOT / "rolls" / project["key"]
     dest.mkdir(parents=True)
+    completed = 0
     for i, f in enumerate(frames):
-        progress(f"Straight Proof   ·   {i + 1} / {len(frames)}   ·   {f.name}")
         row = dict(asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version("Original proof", BASE)])
         try:
-            atomic(dest / f"{i}.jpg", render(f))
+            output = dest / f"{i}.jpg"
+            atomic(output, render(f))
         except Exception as ex:
             row["error"] = str(ex)
+        else:
+            completed += 1
+            progress(ProofProgress(completed, len(frames), output if completed == 1 else None))
         project["frames"].append(row)
     if all("error" in f for f in project["frames"]):
         raise RuntimeError(project["frames"][0]["error"])
@@ -171,7 +179,7 @@ def pdf(r, indices, marks):
 
 
 class Task(QThread):
-    progress = pyqtSignal(str)
+    progress = pyqtSignal(object)
 
     def __init__(self, fn):
         super().__init__()
@@ -264,7 +272,15 @@ class Window(QWidget):
         self.busy = False
         self.page = None
         self.r: dict = {}
-        self.message = label("", "accent")
+        self.menus = QMenuBar(self)
+        self.menus.setNativeMenuBar(True)
+        self.outer.setMenuBar(self.menus)
+        feedback_menu = self.menus.addMenu(tr("Feedback"))
+        feedback_menu.addAction(tr("New Feedback…")).triggered.connect(self.report)
+        self.reports_action = feedback_menu.addAction(tr("View All Feedback…"))
+        bind_safelight_actions({"safelight_history": (self.reports_action, self.show_reports)})
+        feedback_menu.aboutToShow.connect(self.update_report_count)
+        self.message = label("", "mono")
         self.outer.addWidget(self.message)
         self.feedback = feedback_button(self)
         bind_safelight_actions({"safelight_feedback": (self.feedback, self.report)})
@@ -283,6 +299,24 @@ class Window(QWidget):
                     return True
         return False
 
+    def update_report_count(self):
+        try:
+            total = len(load_reports(ROOT))
+        except (ValueError, OSError):
+            self.reports_action.setText(tr("View All Feedback…"))
+        else:
+            self.reports_action.setText(tr("View All Feedback…") + f"  ({total})")
+
+    def show_reports(self):
+        try:
+            reports = load_reports(ROOT)
+        except (ValueError, OSError):
+            QMessageBox.warning(self, tr("Feedback"), tr("Could not read feedback.json."))
+            return
+        dialog = FeedbackHistory(self, ROOT, reports, repo=None)
+        dialog.exec()
+        dialog.deleteLater()
+
     def report(self):
         target = QApplication.activeModalWidget() or self
         if isinstance(target, FeedbackDialog):
@@ -291,25 +325,28 @@ class Window(QWidget):
         frame = None if self.mode == "Archive" else self.i + 1
         dialog = FeedbackDialog(target, shot, ROOT, self.mode, frame, repo=None)
         if dialog.exec():
-            show_feedback_toast(target)
+            show_toast(target, tr("Saved feedback"))
+            if isinstance(target, FeedbackHistory):
+                target.refresh()
         dialog.deleteLater()
 
     def closeEvent(self, e):
         if self.busy:
-            self.message.setText("Finishing the render. Close again when ready.")
+            show_toast(self, tr("Wait for processing to finish."))
             e.ignore()
         else:
             e.accept()
 
-    def work(self, text, fn, done):
+    def work(self, text, fn, done, *, on_progress=None):
         if self.busy:
             return
         self.busy = True
-        self.page.setEnabled(False)
-        self.message.show()
-        self.message.setText(text)
+        if on_progress is None:
+            self.page.setEnabled(False)
+            self.message.show()
+            self.message.setText(text)
         self.worker = Task(fn)
-        self.worker.progress.connect(self.message.setText)
+        self.worker.progress.connect(on_progress or self.message.setText)
 
         def finish():
             self.busy = False
@@ -318,6 +355,8 @@ class Window(QWidget):
             if self.mode == "Archive":
                 self.message.hide()
             if self.worker.error:
+                if on_progress is not None:
+                    self.archive()
                 (ROOT / "last-error.log").write_text(self.worker.error)
                 QMessageBox.warning(
                     self, "Safelight", self.worker.error.strip().splitlines()[-1] + "\nSee last-error.log in the Safelight data folder."
@@ -365,30 +404,139 @@ class Window(QWidget):
             top.addWidget(button("Export ↗", self.export, "edge"))
         self.content = content
 
-    def archive(self):
+    def archive(self, pending=None):
         self.setup_page("Archive")
         paths = sorted((ROOT / "rolls").glob("*/roll.json"), key=lambda p: p.stat().st_mtime, reverse=True)
-        if not paths:
+        if not paths and not pending:
             self.content.addWidget(EmptyArchive(self.new), 1)
             return
-        line(self.content, label("All rolls", "title"), None, import_button(self.new))
+        try:
+            hidden = unloaded_keys(ROOT)
+        except (ValueError, OSError):
+            hidden = set()
+            QMessageBox.warning(self, tr("Roll Archive"), tr("Could not read unloaded.json."))
+        loaded = [p for p in paths if p.parent.name not in hidden]
+        removed = [p for p in paths if p.parent.name in hidden]
+        add = import_button(self.new)
+        add.setEnabled(not pending)
+        bar = line(self.content, label(tr("All rolls"), "title"), None)
+        if removed:
+            restore = templates.labeled_action("", tr("Restore") + f" ({len(removed)})", "")
+            restore.setEnabled(not pending)
+            bind_safelight_actions({"safelight_restore": (restore, partial(self.restore_menu, restore, removed))})
+            bar.addWidget(restore)
+        bar.addWidget(add)
+        if not loaded and not pending:
+            self.content.addWidget(label(tr("No rolls loaded"), "brand"))
+            self.content.addStretch()
+            return
         grid = scroll(self.content)
-        grid.setAlignment(Qt.AlignmentFlag.AlignTop)
-        for j, path in enumerate(paths):
+        grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        grid.setSpacing(24)
+        if pending:
+            grid.addWidget(self.import_card(pending), 0, 0)
+        for j, path in enumerate(loaded, start=int(bool(pending))):
             r = json.loads(path.read_text())
             frames = r["frames"]
             k = sum(x["status"] == "keep" for x in frames)
             u = sum(not x["status"] for x in frames)
             panel = QWidget()
+            panel.setFixedWidth(360)
             col = QVBoxLayout(panel)
             b = button("", partial(self.open_roll, r), "tile")
-            b.setIcon(QIcon(pix(proof(r, 0, (640, 420)))))
+            b.setEnabled(not pending)
+            first = next((i for i, frame in enumerate(frames) if "error" not in frame), 0)
+            b.setIcon(QIcon(pix(proof(r, first, (640, 420)))))
             b.setIconSize(QSize(310, 200))
             col.addWidget(b)
-            col.addWidget(label(r["title"], "brand"))
-            col.addWidget(label(r["film"] + "   /   " + r["camera"], "mono"))
-            col.addWidget(label(f"{len(frames)} frames     {k} keepers     {u} unreviewed"))
-            grid.addWidget(panel, j // 2, j % 2)
+            unload = templates.labeled_action("", tr("Unload…"), "")
+            unload.setEnabled(not pending)
+            bind_safelight_actions({"safelight_unload": (unload, partial(self.unload, path.parent.name, r["title"]))})
+            title = label(r["title"], "brand")
+            title.setWordWrap(True)
+            line(col, title, None, unload)
+            info = label("   /   ".join(filter(None, (r["film"], r["camera"]))), "mono")
+            info.setWordWrap(True)
+            col.addWidget(info)
+            col.addWidget(label(tr("{total} frames · {kept} keepers · {left} unreviewed", total=len(frames), kept=k, left=u)))
+            col.addStretch()
+            grid.addWidget(panel, j // 2, j % 2, Qt.AlignmentFlag.AlignTop)
+
+    def unload(self, key, title):
+        if not self.busy and confirm_action(
+            self,
+            tr("Unload"),
+            tr("Unload “{title}”?", title=title),
+            tr("Unload"),
+            tr("This removes the roll from Safelight. Your scans, proofs and edits stay on disk."),
+            destructive=False,
+            default_cancel=True,
+        ):
+            self.set_visibility(key, True)
+
+    def restore_menu(self, button, paths):
+        menu = QMenu(self)
+        for path in paths:
+            r = json.loads(path.read_text())
+            name = r["title"] + " · " + (r.get("date") or Path(r["folder"]).name)
+            menu.addAction(name.replace("&", "&&")).setData(path.parent.name)
+        selected = menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+        if selected:
+            self.set_visibility(selected.data(), False)
+        menu.deleteLater()
+
+    def set_visibility(self, key, unloaded):
+        try:
+            set_unloaded(ROOT, key, unloaded)
+        except (ValueError, OSError):
+            QMessageBox.warning(self, tr("Roll Archive"), tr("Could not save unloaded.json."))
+            return
+        if unloaded and self.r.get("key") == key:
+            self.r = {}
+        self.archive()
+        show_toast(self, tr("Roll unloaded") if unloaded else tr("Roll restored"))
+
+    def import_card(self, meta):
+        panel = QWidget()
+        panel.setFixedWidth(360)
+        col = QVBoxLayout(panel)
+        self.cover = label("")
+        self.cover.setAlignment(CENTER)
+        self.cover.setFixedSize(340, 216)
+        self.cover.setStyleSheet(f"background:{RULE};border-radius:8px")
+        col.addWidget(self.cover)
+        title = label(meta["title"], "brand")
+        title.setWordWrap(True)
+        col.addWidget(title)
+        info = label("   /   ".join(filter(None, (meta["film"], meta["camera"]))), "mono")
+        info.setWordWrap(True)
+        col.addWidget(info)
+        self.phase = label(tr("Checking scans"))
+        self.count = label("", "mono")
+        line(col, self.phase, None, self.count)
+        self.meter = QProgressBar()
+        self.meter.setRange(0, 0)
+        self.meter.setTextVisible(False)
+        self.meter.setStyleSheet(f"QProgressBar::chunk {{background:{PAPER}}}")
+        col.addWidget(self.meter)
+        col.addStretch()
+        return panel
+
+    def proof_progress(self, state):
+        if state.done:
+            self.phase.setText(tr("Preparing proofs"))
+            self.count.setText(tr("{done} of {total}", done=state.done, total=state.total))
+            self.meter.setRange(0, state.total)
+            self.meter.setValue(state.done)
+        if state.cover:
+            image = QPixmap(str(state.cover))
+            self.cover.setPixmap(
+                image.scaled(self.cover.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            )
+
+    def import_roll(self, path, meta):
+        self.archive(pending=meta)
+        self.work("", partial(ingest, path, meta), self.open_roll, on_progress=self.proof_progress)
 
     def new(self):
         folder = QFileDialog.getExistingDirectory(self, "Select one roll of negatives")
@@ -396,47 +544,16 @@ class Window(QWidget):
             self.metadata(Path(folder))
 
     def metadata(self, path):
-        d = QDialog(self)
-        d.setWindowTitle("Roll information")
-        d.resize(520, 420)
-        content = QVBoxLayout(d)
-        form = QFormLayout()
-        title = path.name if path else self.r["title"]
-        name = title.replace("_", " ").replace("-", " ")
-
-        def match(pattern):
-            m = re.search(pattern, name, re.I)
-            return m.group().strip() if m else ""
-
-        cam = match(r"Leica\s*M\s*(?:240|6|3|4|7)|Pentax\s*K1000|Minolta\s*XE\s*5|Nikon\s*N4004S|\bM6\b|K1000")
-        film = match(
-            r"(?:(?:Kodak|Ilford|FujiFilm)\s*)?(?:Portra|Gold|Ultra\s*max|Ektar|Ektacolor|HP5\+?|Kentmere|T\s*Max|Fomapan|CineStill|Delta|Tri\s*X|Superia)\s*\d*[TD]?"
-        )
-        data = dict(title=title, camera=cam, film=film, lens="", date="", notes="") if path else self.r
-        fields = {}
-        content.addWidget(label("Import roll" if path else "Roll information", "title"))
-        content.addLayout(form)
-        for key in ["title", "camera", "film", "lens", "date", "notes"]:
-            fields[key] = QLineEdit(data[key])
-            form.addRow(key.capitalize(), fields[key])
-        if path:
-            bw = QComboBox()
-            bw.addItems(["Color negative", "Black and white negative"])
-            bw.setCurrentIndex(int(bool(re.search(r"HP5|Kentmere|Max|Fomapan|Delta|Tri", film, re.I))))
-            form.addRow("Process", bw)
-            crop = QCheckBox("Detect frame edges automatically")
-            crop.setChecked(True)
-            content.addWidget(crop)
-        if confirm(d, content, "Prepare proofs" if path else "Save"):
-            result = {k: v.text().strip() for k, v in fields.items()}
-            result["title"] = result["title"] or title
+        dialog = RollDialog(self, path, self.r)
+        if dialog.exec():
+            result = dialog.values()
             if path:
-                result.update(bw=bool(bw.currentIndex()), crop=crop.isChecked())
-                self.work("Opening scans…", partial(ingest, path, result), self.open_roll)
+                self.import_roll(path, result)
             else:
                 self.r.update(result)
                 self.save()
                 self.sheet()
+        dialog.deleteLater()
 
     def save(self):
         atomic(ROOT / "rolls" / self.r["key"] / "roll.json", json.dumps(self.r).encode())

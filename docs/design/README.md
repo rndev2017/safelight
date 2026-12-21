@@ -8,6 +8,8 @@ Compare [A, the simple form](import-v1.html#a), with [B, the film label](import-
 
 ![Simple roll form](previews/import-v1-a.png)
 
+The Mac app uses the simple form. Compare the [Color capture](previews/import-v1-mac-color.png) and [B&W capture](previews/import-v1-mac-bw.png) with the preview. The second capture shows automatic edge detection off.
+
 ![Roll form with a film label](previews/import-v1-b.png)
 
 Select **Prepare Proofs** for a simulated import. The [new card](import-v1.html#progress) shows the first proof and the number of completed proofs. The coast is an illustration.
