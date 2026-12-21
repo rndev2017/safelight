@@ -6,6 +6,17 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Print Sheet](print-v1.html) · Version 1
+
+Preview [a dark contact print](previews/print-v1.png) from NegPy’s `ContactSheetService`. The sample uses the bundled photo and HP5 Plus film edges.
+Choose all frames or keepers. Turn on grease marks or click a frame to inspect the print. Print opens the browser print dialog for the sample.
+
+## [Contact sheet](contact-sheet-v5.html#continue) · Version 5
+
+Compare [a new roll](contact-sheet-v5.html#start), [a partial review](contact-sheet-v5.html#continue) and [a finished roll](contact-sheet-v5.html#complete).
+Guided Review starts at an unreviewed frame. Edit Keepers becomes the main action when all frames have a mark.
+Print Sheet opens the sample print. It uses fixed samples and does not print local photos or changes to the example roll.
+
 ## [Contact sheet](contact-sheet-v4.html) and [guided review](review-v4.html) · Version 4
 
 Compare the strokes on adjacent frames. The pencil pressure and angle vary slightly. Each frame keeps its own marks when you change filters.
