@@ -2,6 +2,24 @@
 
 Open a local HTML file to try a design. The previews use the bundled Newsreader font. They do not read scans or save reports.
 
+## [Import and archive · Version 1](import-v1.html)
+
+Compare [A, the simple form](import-v1.html#a), with [B, the film label](import-v1.html#b). Type a name in Film stock, Camera or Lens. Use the arrow keys and Return to select a match. The offline lists in `gear-v1.js` come from the bundled NegPy catalogs in `gear/`. Slide is a preview only.
+
+![Simple roll form](previews/import-v1-a.png)
+
+![Roll form with a film label](previews/import-v1-b.png)
+
+Select **Prepare Proofs** for a simulated import. The [new card](import-v1.html#progress) shows the first proof and the number of completed proofs. The coast is an illustration.
+
+![Progress on the new roll](previews/import-v1-progress.png)
+
+Open [Archive](import-v1.html#ready). Select **Unload…** and confirm. Select **Restore Point Lobos** to bring back the sample roll.
+
+Open [Feedback](import-v1.html#history) for sample reports. Use **New Feedback…** to mark the example screenshot. Reload the page to clear the demo.
+
+![Feedback with a marked screenshot](previews/import-v1-history.png)
+
 ## [Version 2 · Enlarger and floating feedback](archive-v2.html)
 
 The graphite enlarger projects warm white light onto the paper. The wordmark opens the archive.
