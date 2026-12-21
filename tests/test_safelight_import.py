@@ -54,3 +54,13 @@ def test_edge_switch_keyboard_and_pointer(dialog):
     assert not dialog.values()["crop"]
     QTest.mouseClick(dialog.crop, Qt.MouseButton.LeftButton)
     assert dialog.values()["crop"]
+
+
+@pytest.mark.parametrize(("name", "query"), [("film", "tm"), ("camera", "Leica"), ("lens", "Summicron")])
+def test_typed_suggestions_match_dropdown_spacing(dialog, name, query):
+    dialog.process.setCurrentIndex(1)
+    field = dialog.fields[name]
+    completer = field.completer()
+    completer.setCompletionPrefix(query)
+    assert completer.completionCount() > 0
+    assert completer.popup().sizeHintForRow(0) == field.view().sizeHintForRow(0)

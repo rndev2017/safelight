@@ -2,6 +2,12 @@
 
 Open a local HTML file to try a design. The previews use the bundled Newsreader font. They do not read scans or save reports.
 
+## [Import dropdown spacing · Version 1](dropdown-v1.html)
+
+Select **Show original spacing** to compare the same four results for `tm`. The search results use the same padding as the dropdown menu.
+
+![Film stock suggestions on macOS](previews/dropdown-v1-mac.png)
+
 ## [Import and archive · Version 1](import-v1.html)
 
 Compare [A, the simple form](import-v1.html#a), with [B, the film label](import-v1.html#b). Type a name in Film stock, Camera or Lens. Use the arrow keys and Return to select a match. The offline lists in `gear-v1.js` come from the bundled NegPy catalogs in `gear/`. Slide is a preview only.

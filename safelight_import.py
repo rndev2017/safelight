@@ -30,6 +30,10 @@ from negpy.services.assets.gear import GearProfiles
 from safelight_view import ART, PAPER, SECONDARY, paper_button
 
 NEGATIVES = (FilmColorType.COLOR_NEGATIVE, FilmColorType.BW_NEGATIVE)
+MENU_STYLE = f"""
+    QAbstractItemView {{color:{PAPER};background:#31302e;selection-background-color:#50473b;selection-color:{PAPER};outline:none}}
+    QAbstractItemView::item {{min-height:30px;padding:2px 8px}}
+"""
 
 
 def compact(name):
@@ -199,6 +203,8 @@ def gear_field():
         QComboBox QLineEdit {{padding:0;border:none;background:transparent}}
     """)
     box.completer().setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+    # The completion popup is a separate window and does not inherit the dialog style.
+    box.completer().popup().setStyleSheet(MENU_STYLE)
     box.completer().setFilterMode(Qt.MatchFlag.MatchContains)
     box.completer().setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
     box.setMaxVisibleItems(8)
@@ -217,8 +223,7 @@ class RollDialog(QDialog):
             QLabel#mono {{font:12px Menlo,monospace;color:{SECONDARY}}}
             QLineEdit,QComboBox {{font-size:15px;color:{PAPER};background:#282827;border:1px solid #44413e;border-radius:6px;padding:0 10px}}
             QLineEdit:focus,QComboBox:focus {{border-color:#a08b70}}
-            QAbstractItemView {{color:{PAPER};background:#31302e;selection-background-color:#50473b;selection-color:{PAPER};outline:none}}
-            QAbstractItemView::item {{min-height:30px;padding:2px 8px}}
+            {MENU_STYLE}
         """)
         self.setWindowTitle(tr("Import Roll") if path else tr("Roll Information"))
         self.library = GearProfiles.load_library()

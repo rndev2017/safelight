@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safelight · Import · Dropdown spacing</title>
+<style>
+*{box-sizing:border-box}
+body{color-scheme:dark;background:#1e1e1d;color:#f4ebdd;margin:0;padding:32px 16px;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{margin:auto;max-width:528px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px;color:#bdb7ae;font:11px Menlo,monospace;letter-spacing:.08em}
+button,input{color:inherit;font:inherit;border:0}
+button{cursor:pointer}
+header button{background:#373532;border-radius:5px;padding:7px 12px;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+label{display:block;font-size:13px;font-weight:500;color:#ddd8d0}
+input{display:block;margin-top:6px;padding:0 36px 0 12px;height:40px;width:100%;background:#282827 url(../../media/safelight/chevron.svg) no-repeat right 12px center;border:1px solid #a08b70;border-radius:6px;font-size:15px;outline:none}
+#results{border:1px solid #44413e;background:#31302e;max-height:274px;overflow:auto}
+#results button{display:block;text-align:left;width:100%;line-height:18px;padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:transparent}
+#results button:hover,#results button.active{background:#50473b}
+.before #results{background:#171717}
+.before #results button{padding:0 3px;line-height:17px}
+</style>
+<main>
+<header>SAFELIGHT / IMPORT 01<button id="compare">Show original spacing</button></header>
+<label for="query">Film stock</label>
+<input id="query" value="tm" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="results">
+<div id="results" role="listbox"></div>
+</main>
+<script src="gear-v1.js"></script>
+<script>
+const field=document.querySelector('#query'),list=document.querySelector('#results')
+const names=gear.film.filter(([,type])=>type==='bw').map(([name])=>name).sort()
+let current=-1
+function closeList(){
+  list.hidden=true
+  field.setAttribute('aria-expanded','false')
+  field.removeAttribute('aria-activedescendant')
+}
+function show(){
+  current=-1
+  list.replaceChildren()
+  field.removeAttribute('aria-activedescendant')
+  for(const name of names.filter(n=>n.toLowerCase().includes(field.value.toLowerCase()))){
+    const row=document.createElement('button')
+    row.textContent=name
+    row.id='stock'+list.childElementCount
+    row.setAttribute('role','option')
+    row.onclick=()=>{field.value=name;closeList()}
+    list.append(row)
+  }
+  list.scrollTop=0
+  list.hidden=!list.childElementCount
+  field.setAttribute('aria-expanded',String(!list.hidden))
+}
+field.oninput=field.onclick=show
+field.onkeydown=e=>{
+  if(e.key==='Escape') closeList()
+  if(e.key==='Enter'&&!list.hidden) list.children[current]?.click()
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return
+  e.preventDefault()
+  if(list.hidden)show()
+  if(!list.childElementCount)return
+  current=Math.max(0,Math.min(list.childElementCount-1,current+(e.key==='ArrowDown'?1:-1)))
+  Array.from(list.children).forEach((row,i)=>row.classList.toggle('active',i===current))
+  list.children[current].scrollIntoView({block:'nearest'})
+  field.setAttribute('aria-activedescendant',list.children[current].id)
+}
+document.querySelector('#compare').onclick=e=>{
+  const before=document.body.classList.toggle('before')
+  e.target.textContent=before?'Show new spacing':'Show original spacing'
+}
+show()
+</script>
+</html>
