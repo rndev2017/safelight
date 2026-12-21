@@ -24,10 +24,11 @@ build="$(mktemp -d "$root/build.XXXXXXXX")"
 scratch="$(mktemp -d "$root/tools.XXXXXXXX")"
 trap 'echo "Setup stopped at line $LINENO. See $log"' ERR
 trap 'rm -rf "$scratch"' EXIT
-export CARGO_HOME="$scratch/cargo" RUSTUP_HOME="$scratch/rust" UV_CACHE_DIR="$scratch/cache" UV_PYTHON_INSTALL_DIR="$build/python"
+export CARGO_HOME="$scratch/cargo" RUSTUP_HOME="$scratch/rust" CARGO_TARGET_DIR="$scratch/target"
+export UV_CACHE_DIR="$scratch/cache" UV_PYTHON_INSTALL_DIR="$build/python"
 export PATH="$CARGO_HOME/bin:$scratch:/usr/bin:/bin:/usr/sbin:/sbin"
 export RUSTUP_TOOLCHAIN=1.99.1 CARGO_BUILD_JOBS=3 UV_LINK_MODE=copy
-unset PYTHONHOME PYTHONPATH VIRTUAL_ENV UV_PROJECT_ENVIRONMENT
+unset ARCHFLAGS PYTHONHOME PYTHONPATH VIRTUAL_ENV UV_PROJECT_ENVIRONMENT QT_PLUGIN_PATH
 arch="$(uname -m)"
 case "$arch" in
  arm64)
@@ -55,9 +56,10 @@ chmod +x "$scratch/rustup-init"
 "$scratch/rustup-init" -y --no-modify-path --profile minimal --default-toolchain 1.99.1
 echo "2/5   Copying Safelight source"
 mkdir -p "$build/source"
-for name in negpy negpy_core pyproject.toml uv.lock VERSION README.md LICENSE NOTICE.md media gear icc crosstalk docs safelight_desktop.py safelight_engine.py check_engine.py check_desktop.py Newsreader.ttf Newsreader-OFL.txt; do
-  cp -R "$src/$name" "$build/source/"
-done
+tar --exclude='__pycache__' --exclude='negpy_core/target' -cf - \
+  negpy negpy_core pyproject.toml uv.lock VERSION README.md LICENSE NOTICE.md media gear icc crosstalk docs \
+  safelight_desktop.py safelight_engine.py check_engine.py check_desktop.py Newsreader.ttf Newsreader-OFL.txt \
+  | tar -xf - -C "$build/source"
 cd "$build/source"
 echo "3/5   Building NegPy with Python 3.13 and Rust. This may take several minutes."
 uv python install 3.13 --no-bin

@@ -28,6 +28,8 @@ all: format rust lint type test
 
 # Rust checks for negpy_core: format, clippy (warnings fail), unit tests
 .PHONY: rust
+# Apple's system Python can be older than the extension's minimum ABI.
+rust: export PYO3_PYTHON ?= $(shell uv python find '>=3.13')
 rust:
 	@echo "Running Rust checks (cargo fmt, clippy, test)..."
 	@$(CARGO) fmt --check

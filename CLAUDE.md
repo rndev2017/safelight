@@ -12,6 +12,10 @@ Guidance for Claude Code in this repository. It holds rules and traps the code d
 
 ## Commands
 
+Safelight has its own entry point. Use `SAFELIGHT_HOME="$PWD/user/safelight-dev" uv run python safelight_desktop.py` for a separate development library.
+Run `uv run python check_engine.py` and `uv run python check_desktop.py` for the synthetic roll checks.
+`Install.command` builds the Mac app from a private copy. Keep `VERSION` with the source for packaging.
+
 ```bash
 make run          # Launch the desktop app
 make run-sim      # Launch with a simulated camera, Scanlight and film scanners

@@ -82,7 +82,7 @@ def ingest(folder, meta, progress):
         raise ValueError("No supported negative scans in this folder.")
     progress("Metering the roll and checking frame edges…")
     frames = prepare(paths, meta["bw"], meta["crop"])
-    project = dict(**meta, folder=str(folder), key=uuid.uuid4().hex, frames=[], cursor=0)
+    project: dict = dict(**meta, folder=str(folder), key=uuid.uuid4().hex, frames=[], cursor=0)
     dest = ROOT / "rolls" / project["key"]
     dest.mkdir(parents=True)
     for i, f in enumerate(frames):
@@ -255,7 +255,7 @@ class Window(QWidget):
         self.outer.setContentsMargins(34, 20, 34, 20)
         self.busy = False
         self.page = None
-        self.r = None
+        self.r: dict = {}
         self.message = label("", "accent")
         self.outer.addWidget(self.message)
         self.archive()
