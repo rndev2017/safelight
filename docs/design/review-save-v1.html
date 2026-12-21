@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-bar="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review saves · Safelight · Version 1</title>
+<link rel="stylesheet" href="dialogs-v2.css">
+<style>
+@font-face{font-family:Newsreader;src:url("../../Newsreader.ttf")}
+:root{color-scheme:dark;--paper:#f4ebdd;--sub:#bdb7ae;--rule:#393835;--gold:#cdb491}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#171717;color:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+header,nav,.bar,footer,.actions,#notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;background:#1e1e1d;padding:16px 3vw;color:var(--sub)}
+header,.bar{border-bottom:1px solid var(--rule)}
+small,output{font:12px/1.6 Menlo,monospace}
+button,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+body>header button,select,main button{border:1px solid #44413e;background:#242422;border-radius:7px;min-height:38px;padding:0 16px}
+button:disabled{color:#888;cursor:default}
+main button:hover:enabled,header button:hover{background:#343331}
+button[aria-pressed=true]{color:var(--paper);background:#3a342c;border-color:var(--gold)}
+main button.primary{background:var(--paper);color:#171717;font-weight:600}
+main button.primary:hover:enabled{background:white}
+main{max-width:1240px;margin:auto}
+.bar,.controls{padding:18px 3vw;justify-content:space-between}
+h1{font:32px/1 Newsreader,Georgia,serif;margin:0}
+#stage{display:flex;gap:24px;align-items:center;justify-content:center;padding:22px 3vw;min-height:42vh}
+figure{margin:0;width:min(72vh,100%);min-width:0}
+figure>svg{display:block;width:100%;aspect-ratio:3/2}
+figcaption{margin-top:10px;color:var(--sub)}
+.selected svg{outline:2px solid var(--gold);outline-offset:5px}
+.controls,footer{border-top:1px solid var(--rule)}
+footer{justify-content:center;text-align:center}
+#notice{justify-content:center;margin:0 auto 18px;color:var(--sub)}
+textarea{display:block;resize:vertical;margin-top:6px;width:100%;padding:12px;background:#282827;border:1px solid #44413e;border-radius:6px}
+@media(max-width:720px){#stage{gap:12px}.controls{justify-content:center}}
+</style>
+</head>
+<body>
+<header>
+  <small>SAFELIGHT / REVIEW SAVES 01</small>
+  <nav aria-label="Preview controls">
+    <label for="example">Preview</label>
+    <select id="example"><option>Guided Review</option><option>Clear Marks</option></select>
+    <button id="fail" aria-pressed="true">Fail Next Save</button>
+    <button id="reset">Reset</button>
+  </nav>
+</header>
+<main>
+  <div class="bar"><h1>Seattle HP5</h1><span id="context"></span></div>
+  <div id="stage"></div>
+  <div id="notice" hidden><span>Frame 06 rejected</span><button id="add">Add Note…</button></div>
+  <div class="actions controls">
+    <div id="position"></div>
+    <div class="actions">
+      <button id="undo">Undo</button>
+      <button id="reject">Reject</button><button class="primary" id="keep">Keep</button>
+      <button id="clear">Clear Marks</button>
+    </div>
+  </div>
+</main>
+<footer>
+  <output id="record" aria-live="polite"></output>
+  <div id="hint"></div>
+</footer>
+<dialog class="mac-window" id="warning" aria-labelledby="warningTitle">
+  <div class="mac-title"><button class="mac-close" aria-label="Close"></button><span id="warningTitle">Review</span></div>
+  <div class="mac-body"><p>Could not save the review. Check the available disk space and try again.</p></div>
+  <form method="dialog" class="actions"><button class="cta" autofocus>OK</button></form>
+</dialog>
+<dialog class="mac-window" id="editor" aria-labelledby="editorTitle">
+  <div class="mac-title"><button class="mac-close" aria-label="Close"></button><span id="editorTitle">Rejection Note</span></div>
+  <div class="mac-body"><label>Frame 06<textarea rows="3" id="note" autofocus></textarea></label></div>
+  <form method="dialog" class="actions"><button class="quiet" value="cancel">Cancel</button><button class="cta" value="save">Save</button></form>
+</dialog>
+<script>
+const get = id => document.getElementById(id)
+const crops = ['184 137 2428 1612','1460 940 1050 704']
+let group, marks, undo, note, writes, selected
+function arm(on) { get('fail').setAttribute('aria-pressed',String(on)) }
+function reset() {
+  group = get('example').selectedIndex === 1
+  marks = group ? ['keep','reject'] : ['','']
+  selected = group
+  undo = []
+  note = ''
+  writes = 0
+  arm(true)
+  draw()
+  get('hint').textContent = group ? 'Try Clear Marks twice. The first save fails. Both frames stay selected.' :
+    'Try Reject twice. The first save fails. The second saves the decision and advances to frame 07.'
+}
+function draw() {
+  const i = group || !marks[0] ? 0 : 1
+  const sheet = group || Boolean(marks[1])
+  get('context').textContent = sheet ? 'Contact Sheet' : 'Guided Review'
+  get('stage').replaceChildren()
+  for (const [j, crop] of crops.entries()) {
+    if (!sheet && i !== j) continue
+    const frame = document.createElement('figure')
+    if (selected) frame.className = 'selected'
+    const mark = !sheet || !marks[j] ? '' : marks[j] === 'keep' ?
+      '<rect x="3" y="3" width="294" height="194" fill="none"/>' : '<path d="M5 5L295 195M295 5L5 195"/>'
+    frame.innerHTML = '<svg viewBox="0 0 300 200"><svg width="300" height="200" viewBox="'+crop+'"><image href="../media/0680.webp" width="3436" height="2078"/></svg><g stroke="#ff593c" stroke-width="3">'+mark+'</g></svg>'
+    if (sheet) frame.insertAdjacentHTML('beforeend','<figcaption>0'+(6+j)+(selected?' · Selected':'')+'</figcaption>')
+    get('stage').append(frame)
+  }
+  get('position').textContent = selected ? '2 selected' : sheet ? 'All frames' : 'Frame 0'+(6+i)+' of 7'
+  get('undo').disabled = !undo.length
+  get('keep').hidden = get('reject').hidden = sheet
+  get('clear').hidden = !selected
+  get('notice').hidden = group || marks[0] !== 'reject' || sheet
+  get('add').textContent = note ? 'Edit Note…' : 'Add Note…'
+  get('record').textContent = 'Preview · Saves '+writes+' · Saved frame 0'+(i+6)+' · Undo groups '+undo.length+' · Note on 06 '+(note || '—')
+}
+function save(change) {
+  if (get('fail').getAttribute('aria-pressed') === 'true') {
+    arm(false)
+    get('warning').showModal()
+    get('hint').textContent = 'Nothing changed. Repeat the same action to try again.'
+    return
+  }
+  change()
+  writes++
+  draw()
+  get('hint').textContent = 'Choose Fail Next Save before another action to test recovery. These controls only affect the preview.'
+}
+for (const action of ['keep','reject','clear']) {
+  get(action).onclick = () => save(() => {
+    undo.push([...marks])
+    if (group) { marks = ['','']; selected = false }
+    else marks[marks[0] ? 1 : 0] = action
+  })
+}
+get('undo').onclick = () => save(() => { marks = undo.pop() })
+get('add').onclick = () => {
+  get('note').value = note
+  get('editor').returnValue = 'cancel'
+  get('editor').showModal()
+}
+get('editor').onclose = () => {
+  if (get('editor').returnValue === 'save' && get('note').value !== note) save(() => { note = get('note').value })
+}
+for (const button of document.querySelectorAll('.mac-close')) button.onclick = () => button.closest('dialog').close('cancel')
+get('fail').onclick = () => arm(get('fail').getAttribute('aria-pressed') !== 'true')
+get('reset').onclick = get('example').onchange = reset
+reset()
+</script>
+</body>
+</html>

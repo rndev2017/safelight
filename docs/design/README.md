@@ -14,6 +14,7 @@ The [dialog standard](design-system.html#dialogs) covers the shared frame and ac
 
 ## Roll archive and review
 
+- [Review saves](review-save-v1.html) starts on frame 06. Try Reject twice, add a note, then test a failed Undo or Clear Marks.
 - [Roll storage](storage-v1.html) shows an unreadable roll, a damaged list of unloaded rolls and a failed proof. Try Retry twice.
 - [Unloaded Rolls](restore-v1.html) shows two sample rolls. Try Restore or the trash icon. Reload the preview to reset both rolls.
 - [Rejected frame](review-rejected-v1.html) opens the narrow Guided Review layout from version 7. Add Note and Clear Mark sit above the photo.
