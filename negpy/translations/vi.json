@@ -1534,6 +1534,7 @@
   "Import a folder as a roll, add single files, or scan film": "Nhập một thư mục thành cuộn, thêm từng tệp, hoặc quét phim",
   "Import a folder as a roll, or its subfolders as one roll each": "Nhập một thư mục thành cuộn, hoặc mỗi thư mục con thành một cuộn",
   "Import an ICC profile into {user_icc_dir}": "Nhập hồ sơ ICC vào {user_icc_dir}",
+  "Import each subfolder of scans as a separate roll.": "Nhập mỗi thư mục con chứa ảnh quét thành một cuộn phim riêng.",
   "Imported {value}": "Đã nhập {value}",
   "Imported {value} from “{value1}”": "Đã nhập {value} từ “{value1}”",
   "Include {value}": "Bao gồm {value}",

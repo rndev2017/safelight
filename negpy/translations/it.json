@@ -1534,6 +1534,7 @@
   "Import a folder as a roll, add single files, or scan film": "Importa una cartella come rullino, aggiungi singoli file o esegui la scansione della pellicola",
   "Import a folder as a roll, or its subfolders as one roll each": "Importa una cartella come rullino, oppure le sue sottocartelle come un rullino ciascuna",
   "Import an ICC profile into {user_icc_dir}": "Importa un profilo ICC in {user_icc_dir}",
+  "Import each subfolder of scans as a separate roll.": "Importa ogni sottocartella con scansioni come un rullino separato.",
   "Imported {value}": "Importati {value}",
   "Imported {value} from “{value1}”": "Importati {value} da “{value1}”",
   "Include {value}": "Includi {value}",

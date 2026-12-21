@@ -9,6 +9,7 @@ from io import BytesIO
 import numpy as np
 from PIL import Image
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from hashlib import sha256
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -24,7 +25,7 @@ with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
     from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QSlider, QPushButton
     from PyQt6.QtWidgets import QWidget
-    from safelight_view import SafelightAlert, SafelightDialog
+    from safelight_view import EmptyArchive, SafelightAlert, SafelightDialog
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import Qt, QTimer, QPoint
     from safelight_feedback import FeedbackDialog, FeedbackHistory
@@ -44,6 +45,19 @@ with TemporaryDirectory() as temp:
     original = digest()
     w = Window()
     w.show()
+    app.processEvents()
+    empty = w.page.findChild(EmptyArchive)
+    assert empty is not None
+    assert w.archive_header.itemAtPosition(0, 2) is None
+    assert empty.single.geometry().right() < empty.subfolders.geometry().left()
+    assert abs(empty.single.geometry().center().y() - empty.subfolders.geometry().center().y()) <= 1
+    with patch("safelight_desktop.QFileDialog.getExistingDirectory", return_value="") as picker:
+        empty.single.click()
+        picker.assert_called_once_with(w, "Import Roll")
+        picker.reset_mock()
+        empty.subfolders.click()
+        picker.assert_called_once_with(w, "Import Subfolders as Rolls")
+    assert not w.imports and w.discovery is None
 
     def wait():
         t = time.monotonic()
@@ -171,6 +185,9 @@ with TemporaryDirectory() as temp:
 
     w.proof_progress = verify_progress
     w.metadata(folder)
+    assert w.page.findChild(EmptyArchive) is None
+    actions = w.archive_header.itemAtPosition(0, 2).layout()
+    assert [actions.itemAt(i).widget().text().strip() for i in range(actions.count())] == ["Import Subfolders…", "Import Roll…"]
     assert w.busy and w.phase.text() == "Checking scans" and not w.message.isVisible()
     wait()
     assert progress == [0, 1, 2, 3]

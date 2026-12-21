@@ -1534,6 +1534,7 @@
   "Import a folder as a roll, add single files, or scan film": "导入文件夹为胶卷、添加单个文件或扫描胶片",
   "Import a folder as a roll, or its subfolders as one roll each": "导入：将文件夹作为胶卷，或将其各子文件夹分别作为胶卷",
   "Import an ICC profile into {user_icc_dir}": "将 ICC 配置导入 {user_icc_dir}",
+  "Import each subfolder of scans as a separate roll.": "将每个包含扫描图像的子文件夹导入为单独的胶卷。",
   "Imported {value}": "已导入 {value}",
   "Imported {value} from “{value1}”": "已从“{value1}”导入 {value}",
   "Include {value}": "包含{value}",

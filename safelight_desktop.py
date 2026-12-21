@@ -426,20 +426,20 @@ class Window(QWidget):
         paths = sorted((ROOT / "rolls").glob("*/roll.json"), key=lambda p: p.stat().st_mtime, reverse=True)
         pending = self.imports
         idle = not pending and self.discovery is None
-        buttons = QHBoxLayout()
-        buttons.setSpacing(10)
-        self.archive_header.addLayout(buttons, 0, 2, Qt.AlignmentFlag.AlignRight)
         sub = templates.labeled_action("", tr("Import Subfolders…"), "")
         sub.setCursor(Qt.CursorShape.PointingHandCursor)
         sub.setEnabled(self.discovery is None)
-        sub.setFixedHeight(38)
         bind_safelight_actions({"safelight_subfolders": (sub, self.new_subfolders)})
-        buttons.addWidget(sub)
         if not paths and not pending:
-            empty = EmptyArchive(self.new)
+            empty = EmptyArchive(self.new, sub)
             empty.setEnabled(self.discovery is None)
             self.content.addWidget(empty, 1)
             return
+        buttons = QHBoxLayout()
+        buttons.setSpacing(10)
+        self.archive_header.addLayout(buttons, 0, 2, Qt.AlignmentFlag.AlignRight)
+        sub.setFixedHeight(38)
+        buttons.addWidget(sub)
         add = import_button(self.new)
         add.setFixedHeight(38)
         add.setEnabled(self.discovery is None)

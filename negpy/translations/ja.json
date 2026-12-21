@@ -1534,6 +1534,7 @@
   "Import a folder as a roll, add single files, or scan film": "フォルダーをロールとしてインポートするか、単一ファイルを追加するか、フィルムをスキャンします",
   "Import a folder as a roll, or its subfolders as one roll each": "インポート — フォルダーをロールとして、またはそのサブフォルダーをそれぞれ 1 つのロールとして",
   "Import an ICC profile into {user_icc_dir}": "ICC プロファイルを {user_icc_dir} にインポートする",
+  "Import each subfolder of scans as a separate roll.": "スキャン画像を含む各サブフォルダを個別のロールとして読み込みます。",
   "Imported {value}": "{value} をインポートしました",
   "Imported {value} from “{value1}”": "「{value1}」から {value} をインポートしました",
   "Include {value}": "{value}を含める",

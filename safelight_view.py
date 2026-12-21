@@ -5,8 +5,9 @@ from pathlib import Path
 from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QRadialGradient
 from PyQt6.QtSvg import QSvgRenderer
-from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QBoxLayout, QDialog, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
+from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
@@ -213,7 +214,7 @@ class Enlarger(QWidget):
 
 
 class EmptyArchive(QWidget):
-    def __init__(self, callback):
+    def __init__(self, callback, subfolders):
         super().__init__()
         layout = QHBoxLayout(self)
         layout.setSpacing(0)
@@ -232,13 +233,31 @@ class EmptyArchive(QWidget):
         self.detail.setIndent(0)
         col.addWidget(self.detail)
         col.addSpacing(2 * THEME.space_xl)
-        col.addWidget(import_button(callback), 0, Qt.AlignmentFlag.AlignLeft)
+        self.single = import_button(callback)
+        self.subfolders = subfolders
+        subfolders.setFixedHeight(42)
+        subfolders.setToolTip(tooltip_with_shortcut(tr("Import each subfolder of scans as a separate roll."), "safelight_subfolders"))
+        subfolders.setStyleSheet(f"""
+            QPushButton {{background:transparent;color:{PAPER};font-weight:500;padding:0 14px;border-radius:6px}}
+            QPushButton:hover {{background:#302f2d}}
+            QPushButton:focus {{border:1px solid #cdb491}}
+            QPushButton:disabled {{color:{THEME.text_muted}}}
+        """)
+        self.actions = QHBoxLayout()
+        self.actions.addWidget(self.single, 0, Qt.AlignmentFlag.AlignLeft)
+        self.actions.addWidget(subfolders, 0, Qt.AlignmentFlag.AlignLeft)
+        col.addLayout(self.actions)
+        col.setAlignment(self.actions, Qt.AlignmentFlag.AlignLeft)
         col.addStretch()
         layout.addWidget(Enlarger(), 47)
 
     def resizeEvent(self, event):
         inset = round(self.width() * 0.055)
         self.layout().setContentsMargins(inset, 0, inset, 0)
+        available = (self.width() - 2 * inset) * 0.53
+        stacked = self.window().width() <= 855 or self.single.sizeHint().width() + 10 + self.subfolders.sizeHint().width() > available
+        self.actions.setDirection(QBoxLayout.Direction.TopToBottom if stacked else QBoxLayout.Direction.LeftToRight)
+        self.actions.setSpacing(5 if stacked else 10)
         size = min(83, round(self.width() * 0.07))
         self.title.setStyleSheet(f"font-family:Newsreader;font-size:{size}px;color:{PAPER}")
         self.detail.setStyleSheet(f"font-size:{min(19, round(self.width() * 0.017))}px;color:{SECONDARY}")

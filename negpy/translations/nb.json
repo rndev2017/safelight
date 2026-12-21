@@ -1534,6 +1534,7 @@
   "Import a folder as a roll, add single files, or scan film": "Importer en mappe som en rull, legg til enkeltfiler, eller skann film",
   "Import a folder as a roll, or its subfolders as one roll each": "Importer en mappe som en rull, eller undermappene som én rull hver",
   "Import an ICC profile into {user_icc_dir}": "Importer en ICC-profil til {user_icc_dir}",
+  "Import each subfolder of scans as a separate roll.": "Importer hver undermappe med skannede bilder som en egen rull.",
   "Imported {value}": "Importerte {value}",
   "Imported {value} from “{value1}”": "Importerte {value} fra «{value1}»",
   "Include {value}": "Ta med {value}",
