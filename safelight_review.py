@@ -261,7 +261,7 @@ def orient(layout, window, enabled=True):
 
 
 def decision_button(window, status):
-    selected = window.row["status"] == status
+    selected = window.session.current_frame["status"] == status
     label = (tr("Kept") if status == "keep" else tr("Rejected")) if selected else description(status)
     btn = control(status, partial(window.decide, status), caption=label)
     btn.setFixedSize(110 if window.width() < 1030 else 124, 42)
@@ -393,7 +393,7 @@ def file_conflict(window, name):
 
 
 def rejection_note(window, index):
-    frame = window.rows[index]
+    frame = window.session.frames[index]
     dialog = SafelightAlert(window, tr("Frame {number}", number=f"{index + 1:02}"))
     fields = QVBoxLayout()
     fields.setSpacing(6)
@@ -505,9 +505,9 @@ def header(window):
         bar.addStretch()
         orient(bar, window)
     else:
-        title = text(window.r["title"], f"font:31px 'Newsreader';color:{PAPER};padding:5px 0 0")
+        title = text(session.roll["title"], f"font:31px 'Newsreader';color:{PAPER};padding:5px 0 0")
         title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        title.setToolTip(window.r["title"])
+        title.setToolTip(session.roll["title"])
         bar.addWidget(title, 1)
         if session.state.surface == "Review":
             bar.addWidget(control("sheet", window.sheet, glyph="grid"))
@@ -532,18 +532,21 @@ def header(window):
 
 
 def frame_count(w):
-    return tr("Frame {number} of {total}", number=f"{w.session.state.index + 1:02}", total=len(w.rows))
+    return tr("Frame {number} of {total}", number=f"{w.session.state.index + 1:02}", total=len(w.session.frames))
 
 
 def note_button(w):
-    return control("note", partial(w.note, w.session.state.index), caption=tr("Edit Note…") if w.row["note"] else tr("Add Note…"))
+    return control(
+        "note", partial(w.note, w.session.state.index), caption=tr("Edit Note…") if w.session.current_frame["note"] else tr("Add Note…")
+    )
 
 
 def viewer(w, photo):
     loupe = w.session.state.surface == "Loupe"
+    marked = bool(w.session.current_frame["status"])
     if not w.zoom:
         header(w)
-        if w.row["status"]:
+        if marked:
             actions = QFrame()
             actions.setObjectName("markActions")
             actions.setStyleSheet(f"""
@@ -559,7 +562,7 @@ def viewer(w, photo):
                 links.itemAt(index).widget().setFixedHeight(30)
             w.content.addWidget(actions, 0, Qt.AlignmentFlag.AlignHCenter)
     stage = row(gap=18)
-    top = 6 if w.row["status"] else 22
+    top = 6 if marked else 22
     stage.setContentsMargins(24, top if not w.zoom else 4, 24, 22 if not w.zoom else 4)
     w.content.addLayout(stage, 1)
     for action, glyph, step in (("prev", "back", -1), ("next", "next", 1)):
@@ -621,7 +624,7 @@ class Tile(QWidget):
         self.index = i
         self.owner = w
         state = w.session.state
-        frame = w.rows[i]
+        frame = w.session.frames[i]
         status = frame["status"]
         failed = "error" in frame
         title = tr("Frame {number}", number=f"{i + 1:02}")

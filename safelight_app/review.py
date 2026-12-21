@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from .roll import RollData, Status, with_frame_updates
+from .roll import FrameData, RollData, Status, with_frame_updates
 
 FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject"}
 DECISIONS = {"": ("reject", "keep"), "keep": ("reject", ""), "reject": ("keep", "")}
@@ -79,7 +79,7 @@ class ReviewSession:
         return True
 
     def replace_roll(self, candidate: RollData) -> bool:
-        source = self.roll["frames"]
+        source = self.frames
         frames = candidate["frames"]
         if (
             candidate["key"] != self.roll["key"]
@@ -90,6 +90,14 @@ class ReviewSession:
         if candidate == self.roll:
             return False
         return self._commit(self.state, candidate)
+
+    @property
+    def frames(self) -> list[FrameData]:
+        return self.roll["frames"]
+
+    @property
+    def current_frame(self) -> FrameData:
+        return self.frames[self.state.index]
 
     def visible(self) -> list[int]:
         return _indices(self.roll, self.state.filter)
@@ -108,7 +116,7 @@ class ReviewSession:
         return len(_indices(self.roll, title))
 
     def has_marks(self, indices: Iterable[int] | None = None) -> bool:
-        rows = self.roll["frames"]
+        rows = self.frames
         if indices is None:
             return any(row["status"] for row in rows)
         return any(rows[i]["status"] for i in indices)
@@ -120,12 +128,12 @@ class ReviewSession:
         return [i] if i in self.selectable() else []
 
     def marked_selection(self) -> list[int]:
-        return [i for i in self.selectable() if i in self.state.selected and self.roll["frames"][i]["status"]]
+        return [i for i in self.selectable() if i in self.state.selected and self.frames[i]["status"]]
 
     def note_target(self, index: int | None = None) -> int | None:
         if index is None:
             index = self.state.recent if self.state.recent is not None else self.state.index
-        frames = self.roll["frames"]
+        frames = self.frames
         if self.state.selecting or not 0 <= index < len(frames) or frames[index]["status"] != "reject":
             return None
         return index
@@ -208,14 +216,14 @@ class ReviewSession:
         return self._commit(replace(self.state, index=index, selecting=True, selected=updated, recent=recent))
 
     def _mark(self, indices: list[int], status: Status) -> tuple[RollData, ReviewState]:
-        rows = self.roll["frames"]
+        rows = self.frames
         group = UndoGroup(tuple((i, rows[i]["status"]) for i in indices), self.state.filter)
         roll = self._statuses(tuple((i, status) for i in indices))
         state = replace(self.state, index=indices[0], recent=indices[0] if status == "reject" else None, undo=(*self.state.undo, group))
         return roll, state
 
     def _statuses(self, changes: tuple[tuple[int, Status], ...]) -> RollData:
-        rows = self.roll["frames"]
+        rows = self.frames
         candidate = with_frame_updates(self.roll, {i: rows[i] for i, _ in changes})
         for i, flag in changes:
             candidate["frames"][i]["status"] = flag
@@ -233,7 +241,7 @@ class ReviewSession:
         i = self.state.index if index is None else index
         if self.state.selecting or i not in self.selectable():
             return False
-        previous = self.roll["frames"][i]["status"]
+        previous = self.frames[i]["status"]
         if flag not in DECISIONS[previous]:
             return False
         roll, state = self._mark([i], flag)
@@ -259,7 +267,7 @@ class ReviewSession:
     def set_note(self, index: int, value: str) -> bool:
         if self.note_target(index) is None:
             return False
-        frame = self.roll["frames"][index]
+        frame = self.frames[index]
         if frame["note"] == value:
             return False
         candidate = with_frame_updates(self.roll, {index: frame})

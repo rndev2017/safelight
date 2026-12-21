@@ -3,14 +3,29 @@
 import json
 import sys
 from functools import partial
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
 from PyQt6.QtCore import QEvent
 
+from safelight_app.storage import RollStore
+
 
 @pytest.fixture
-def safelight(tmp_path, monkeypatch):
+def store(tmp_path):
+    return RollStore(tmp_path)
+
+
+@pytest.fixture
+def save_roll(safelight, monkeypatch):
+    save = Mock(wraps=safelight.STORE.save)
+    monkeypatch.setattr(safelight.STORE, "save", save)
+    return save
+
+
+@pytest.fixture
+def safelight(tmp_path, monkeypatch, store):
     # The desktop entry point creates its library and sets the engine path at import.
     monkeypatch.setenv("SAFELIGHT_HOME", str(tmp_path))
     monkeypatch.setenv("NEGPY_USER_DIR", str(tmp_path / "engine"))
@@ -18,6 +33,7 @@ def safelight(tmp_path, monkeypatch):
     import safelight_desktop
 
     monkeypatch.setattr(safelight_desktop, "ROOT", tmp_path)
+    monkeypatch.setattr(safelight_desktop, "STORE", store)
     yield safelight_desktop
     if not loaded:
         sys.modules.pop("safelight_desktop")

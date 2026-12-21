@@ -45,6 +45,7 @@ The [dialog standard](design-system.html#dialogs) covers the shared frame and ac
 ## Roll archive and review
 
 - [First import](archive-v3.html#together) compares both import actions together with the subfolder action in the header.
+- [Resume review](review-resume-v1.html) shows two rolls. Switch rolls after a decision. Reopen a finished roll to see its contact sheet.
 - [Review controls](review-input-v1.html) shows the same decisions with a click or a key. Try Fail Next Save, then undo on an empty sheet.
 - [Review saves](review-save-v1.html) starts on frame 06. Try Reject twice, add a note, then test a failed Undo or Clear Marks.
 - [Roll storage](storage-v1.html) shows an unreadable roll, a damaged list of unloaded rolls and a failed proof. Try Retry twice.
