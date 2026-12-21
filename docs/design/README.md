@@ -6,6 +6,12 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Contact sheet](contact-sheet-v3.html) and [guided review](review-v3.html) · Version 3
+
+Hover over frames 02 and 03. The first icon switches the decision. The eraser clears the mark. The arrow opens the editing preview. Unreviewed frames offer Reject and Keep before the arrow.
+
+![Keeper and rejected thumbnails with the eraser in the middle](previews/contact-sheet-v3.png)
+
 ## [Dialogs · Version 1](dialogs-v1.html)
 
 Check the roll thumbnail before you choose **Unload**. Return and Escape cancel the request by default. Use **Undo** or **Restore** to bring the sample roll back. The preview never changes files.
