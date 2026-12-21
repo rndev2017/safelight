@@ -7,7 +7,6 @@ from PyQt6.QtCore import QDate, QEvent, QLocale, QObject, QPoint, QRect, QRectF,
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap, QTextLayout
 from PyQt6.QtWidgets import (
     QApplication,
-    QDialog,
     QFrame,
     QGraphicsDropShadowEffect,
     QGridLayout,
@@ -27,7 +26,7 @@ from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, key_for, dis
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
-from safelight_view import ART, INK, PAPER, RULE, SECONDARY
+from safelight_view import SafelightDialog, SafelightAlert, ART, INK, PAPER, RULE, SECONDARY
 from safelight_marks import pencil
 from safelight_shortcuts import ShortcutBrowser, keycaps
 
@@ -294,80 +293,6 @@ def decision_button(window, status):
     return btn
 
 
-class ReviewDialog(QDialog):
-    def __init__(self, parent, title):
-        super().__init__(parent, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-        self.setWindowTitle(title)
-        self.setFixedWidth(480)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        box = QVBoxLayout(self)
-        box.setContentsMargins(0, 0, 0, 0)
-        panel = QFrame()
-        panel.setObjectName("panel")
-        panel.setStyleSheet(f"""
-            QFrame#panel {{background:#1e1e1d;border:1px solid {EDGE};border-radius:15px}}
-            QLabel {{background:transparent}}
-            QPlainTextEdit {{background:#282827;border:1px solid {EDGE};border-radius:6px;padding:10px}}
-            QPlainTextEdit:focus {{border-color:{FOCUS}}}
-        """)
-        box.addWidget(panel)
-        self.body = QVBoxLayout(panel)
-        self.body.setContentsMargins(30, 30, 30, 22)
-        self.body.setSpacing(14)
-        self.heading = row()
-        self.heading.addWidget(text(title, f"font:40px 'Newsreader';color:{PAPER}"), 1)
-        self.body.addLayout(self.heading)
-
-    def paragraph(self, message):
-        body = text(message, f"color:{SECONDARY}")
-        body.setWordWrap(True)
-        self.body.addWidget(body)
-
-    def run(self, verb=None, *, safe_cancel=False, destructive=False):
-        self.body.addSpacing(8)
-        self.body.addWidget(separator())
-        actions = row()
-        self.body.addLayout(actions)
-        actions.addStretch()
-        ok = control("delete_roll" if destructive else "done", self.accept, caption=verb or tr("Close"), primary=not destructive)
-        if destructive:
-            ok.setStyleSheet(
-                ok.styleSheet()
-                + f"""
-                QPushButton {{color:{THEME.error_text};border:1px solid {THEME.error_text};padding:0 16px;font-weight:600}}
-                QPushButton:hover {{background:rgba(255,104,104,26)}}
-            """
-            )
-        ok.setToolTip(ok.text())
-        if verb:
-            cancel = control("escape", self.reject, caption=tr("Cancel"))
-            actions.addWidget(cancel)
-            templates.pin_dialog_default(cancel, ok) if safe_cancel else templates.pin_dialog_default(ok, cancel)
-            if safe_cancel:
-                cancel.setFocus()
-        else:
-            templates.pin_dialog_default(ok)
-        actions.addWidget(ok)
-        self.setFixedHeight(self.sizeHint().height())
-        return run_modal(self)
-
-
-def run_modal(dialog, *, dispose=True):
-    parent = dialog.parentWidget()
-    shade = QWidget(parent)
-    shade.setGeometry(parent.rect())
-    shade.setStyleSheet("background:rgba(0,0,0,155)")
-    shade.show()
-    dialog.move(parent.mapToGlobal(parent.rect().center()) - dialog.rect().center())
-    try:
-        return dialog.exec()
-    finally:
-        shade.hide()
-        shade.deleteLater()
-        if dispose:
-            dialog.deleteLater()
-
-
 def roll_identity(roll, thumb, *, include_date=False):
     identity = row(gap=18)
     if thumb is not None:
@@ -395,13 +320,13 @@ def roll_identity(roll, thumb, *, include_date=False):
             counts = QLocale().toString(date, "MMM d, yyyy") + " · " + counts
     else:
         counts = tr("{total} frames · {kept} keepers", total=len(frames), kept=sum(f["status"] == "keep" for f in frames))
-    details.addWidget(text(counts, f"color:{SECONDARY}"))
+    details.addWidget(text(counts, f"color:{SECONDARY};font-size:13px"))
     identity.addLayout(details, 1)
     return identity
 
 
 def confirm_unload(window, roll, thumb):
-    dialog = ReviewDialog(window, tr("Unload this roll?"))
+    dialog = SafelightAlert(window, tr("Unload this roll?"))
     dialog.body.addLayout(roll_identity(roll, thumb))
     dialog.paragraph(
         tr("This hides the roll from your archive until you restore it.") + "\n" + tr("Your scans, proofs and edits stay on disk.")
@@ -410,12 +335,8 @@ def confirm_unload(window, roll, thumb):
 
 
 def unloaded_rolls(window, entries):
-    dialog = ReviewDialog(window, description("unloaded"))
-    dialog.setFixedWidth(668)
-    dialog.body.setContentsMargins(30, 30, 30, 14)
-    close = symbol("escape", dialog.reject, "x")
-    close.setAccessibleName(tr("Close"))
-    dialog.heading.addWidget(close)
+    dialog = SafelightDialog(window, description("unloaded"), width=SafelightDialog.LIST)
+    dialog.body.setContentsMargins(dialog.INSET, 4, dialog.INSET, 4)
     area = QScrollArea()
     area.setStyleSheet(SCROLL_STYLE + "QScrollArea {background:transparent}")
     area.setWidgetResizable(True)
@@ -436,7 +357,8 @@ def unloaded_rolls(window, entries):
         dialog.accept()
 
     for index, (roll, thumb) in enumerate(entries):
-        layout.addWidget(separator())
+        if index:
+            layout.addWidget(separator())
         item = roll_identity(roll, thumb, include_date=True)
         item.setContentsMargins(0, 20, 0, 20)
         buttons = row(gap=6)
@@ -447,16 +369,15 @@ def unloaded_rolls(window, entries):
             buttons.addWidget(btn)
         item.addLayout(buttons)
         layout.addLayout(item)
-    area.setFixedHeight(min(len(entries) * 105, window.height() - 190))
+    area.setFixedHeight(min(layout.sizeHint().height(), dialog.screen().availableGeometry().height() - 80))
     templates.pin_dialog_default(None, scope=dialog)
-    close.setFocus()
-    dialog.setFixedHeight(dialog.sizeHint().height())
+    area.setFocus()
+    dialog.fit()
     try:
-        while run_modal(dialog, dispose=False):
+        while dialog.exec():
             if not choice or not choice[1]:
                 return choice
-            confirm = ReviewDialog(window, tr("Delete this roll?"))
-            confirm.body.addWidget(separator())
+            confirm = SafelightAlert(window, tr("Delete Roll"))
             confirm.body.addLayout(roll_identity(*entries[choice[0]], include_date=True))
             confirm.body.addWidget(separator())
             if confirm_delete_unloaded(confirm):
@@ -467,21 +388,20 @@ def unloaded_rolls(window, entries):
 
 
 def file_conflict(window, name):
-    dialog = ReviewDialog(window, tr("File already exists"))
-    body = text(tr("This folder already contains {name}. Choose a different name to save your print.", name=name))
-    body.setWordWrap(True)
-    dialog.body.addWidget(body)
-    dialog.run()
+    SafelightAlert.warning(
+        window, tr("File already exists"), tr("This folder already contains {name}. Choose a different name to save your print.", name=name)
+    )
 
 
 def rejection_note(window, index):
     frame = window.rows[index]
-    dialog = ReviewDialog(window, tr("Frame {number}", number=f"{index + 1:02}"))
+    dialog = SafelightAlert(window, tr("Frame {number}", number=f"{index + 1:02}"))
     fields = QVBoxLayout()
     fields.setSpacing(6)
     fields.addWidget(text(tr("Rejection note")))
     note = QPlainTextEdit()
     note.setPlaceholderText(tr("Why did you reject this frame?"))
+    note.setToolTip(note.placeholderText())
     note.setPlainText(frame["note"])
     note.setFixedHeight(110)
     fields.addWidget(note)
@@ -493,7 +413,9 @@ def rejection_note(window, index):
 
 
 def shortcuts(window):
-    run_modal(ShortcutBrowser(window))
+    dialog = ShortcutBrowser(window)
+    dialog.exec()
+    dialog.deleteLater()
 
 
 class ReviewMenu(QMenu):

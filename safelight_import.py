@@ -11,10 +11,8 @@ from PyQt6.QtWidgets import (
     QCalendarWidget,
     QComboBox,
     QCompleter,
-    QDialog,
     QFrame,
     QGridLayout,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -34,7 +32,7 @@ from negpy.features.metadata.gear_models import FilmColorType
 from negpy.kernel.system.i18n import tr
 from negpy.services.assets.gear import GearProfiles
 from safelight_archive import PendingRoll
-from safelight_view import ART, PAPER, SECONDARY, paper_button
+from safelight_view import SafelightDialog, ART, PAPER, SECONDARY
 
 NEGATIVES = (FilmColorType.COLOR_NEGATIVE, FilmColorType.BW_NEGATIVE)
 MENU_STYLE = f"""
@@ -259,23 +257,27 @@ def gear_field():
     return box
 
 
-class RollDialog(QDialog):
+class RollDialog(SafelightDialog):
     def __init__(self, parent, path, roll, *, batch=None):
-        super().__init__(parent)
         self.sources = dict(batch or {})
+        super().__init__(
+            parent,
+            tr("Import Roll") if path else tr("Roll Information"),
+            width=self.BATCH if len(self.sources) > 1 else self.FORM,
+            scroll=True,
+        )
         self.drafts = {}
         self.folder = path
-        self.setFixedWidth(854 if len(self.sources) > 1 else 590)
-        self.setStyleSheet(f"""
-            QDialog, QLabel {{background:#1e1e1d;color:{PAPER}}}
+        self.setStyleSheet(
+            self.styleSheet()
+            + f"""
             QLabel {{font-size:{THEME.font_size_base}px;font-weight:500;color:#ddd8d0}}
-            QLabel#title {{color:{PAPER};font:40px 'Newsreader';padding:4px 0 0}}
             QLabel#mono {{font:12px Menlo,monospace;color:{SECONDARY}}}
             QLineEdit,QComboBox {{font-size:15px;color:{PAPER};background:#282827;border:1px solid #44413e;border-radius:6px;padding:0 10px}}
             QLineEdit:focus,QComboBox:focus {{border-color:#a08b70}}
             {MENU_STYLE}
-        """)
-        self.setWindowTitle(tr("Import Roll") if path else tr("Roll Information"))
+        """
+        )
         self.library = GearProfiles.load_library()
         self.index = gear_index(self.library)
         self.slides = {
@@ -288,22 +290,11 @@ class RollDialog(QDialog):
         self.mode = int(data["bw"])
         self.stocks = ["", ""]
         self.stocks[self.mode] = data["film"]
-        columns = QHBoxLayout(self)
-        columns.setSpacing(0)
-        columns.setContentsMargins(0, 0, 0, 0)
         if len(self.sources) > 1:
             self.build_sidebar()
-            columns.addWidget(self.sidebar)
-        body = QVBoxLayout()
-        columns.addLayout(body, 1)
-        body.setContentsMargins(31, 27, 31, 23)
+            self.columns.insertWidget(0, self.sidebar)
+        body = self.body
         body.setSpacing(0)
-        self.heading = title = QLabel(tr("Import a roll") if path else tr("Roll information"))
-        title.setObjectName("title")
-        title.setIndent(0)
-        title.setFixedHeight(44)
-        body.addWidget(title)
-        body.addSpacing(4)
         if path:
             self.source = source = QLabel()
             source.setTextFormat(Qt.TextFormat.PlainText)
@@ -319,7 +310,7 @@ class RollDialog(QDialog):
             self.process.currentChanged.connect(self.switch)
             body.addWidget(self.process)
 
-        body.addSpacing(20)
+            body.addSpacing(20)
         grid = QGridLayout()
         grid.setColumnStretch(0, 29)
         grid.setColumnStretch(1, 20)
@@ -379,34 +370,13 @@ class RollDialog(QDialog):
             body.addWidget(self.crop)
             bind_safelight_actions({"safelight_edges": (self.crop, self.sync_crop)})
             self.sync_crop(True)
-        body.addSpacing(13)
-        rule = QLabel()
-        rule.setStyleSheet("background:#393835")
-        rule.setFixedHeight(1)
-        body.addWidget(rule)
-        body.addSpacing(16)
-        footer = QHBoxLayout()
-        footer.setSpacing(10)
-        body.addLayout(footer)
-        footer.addStretch()
-        cancel = templates.labeled_action("", tr("Cancel"), tr("Cancel"))
-        cancel.setStyleSheet(
-            f"QPushButton {{color:{PAPER};background:transparent;font-weight:500;padding:0 15px}} QPushButton:hover {{background:#343331}}"
-        )
-        cancel.clicked.connect(self.reject)
-        footer.addWidget(cancel)
-        self.submit = paper_button(tr("Prepare Proofs") if path else tr("Save"), tr("Save"), height=38)
-        footer.addWidget(self.submit)
-        templates.pin_dialog_default(self.submit, scope=self)
+        self.submit = self.footer(tr("Prepare Proofs") if path else tr("Save"))
         if path:
             bind_safelight_actions({"safelight_prepare": (self.submit, self.accept)})
             self.fields["film"].currentTextChanged.connect(self.check_stock)
             self.check_stock()
         else:
             self.submit.clicked.connect(self.accept)
-        self.submit.setStyleSheet(
-            self.submit.styleSheet() + "QPushButton {padding:0 15px;border-radius:7px} QPushButton:focus {border:1px solid #ddcbb0}"
-        )
         if len(self.sources) > 1:
             self.load_list()
             self.check_stock()
@@ -414,12 +384,12 @@ class RollDialog(QDialog):
             self.fields["film"].currentTextChanged.connect(self.refresh_item)
             self.process.currentChanged.connect(self.refresh_item)
             self.rolls.currentRowChanged.connect(self.select_item)
-        self.setFixedHeight(self.sizeHint().height())
-        self.submit.setFocus()
+        self.fit()
+        self.fields["title"].setFocus()
 
     def build_sidebar(self):
         self.sidebar = QWidget()
-        self.sidebar.setFixedWidth(264)
+        self.sidebar.setFixedWidth(self.BATCH - self.FORM)
         self.sidebar.setObjectName("batch")
         self.sidebar.setStyleSheet(f"""
             QWidget#batch {{background:#191918;border-right:1px solid #44413e}}
@@ -447,7 +417,7 @@ class RollDialog(QDialog):
         layout.addWidget(self.remove)
 
     def load_list(self):
-        self.heading.setText(tr("Import rolls") if len(self.sources) > 1 else tr("Import a roll"))
+        self.setWindowTitle(tr("Import Rolls") if len(self.sources) > 1 else tr("Import Roll"))
         self.total.setText(tr("{count} rolls", count=len(self.sources)))
         with QSignalBlocker(self.rolls):
             self.rolls.clear()
@@ -515,7 +485,7 @@ class RollDialog(QDialog):
         self.select_item(0)
         if len(self.sources) == 1:
             self.sidebar.hide()
-            self.setFixedWidth(590)
+            self.setFixedWidth(self.FORM)
             self.move(self.x() + 132, self.y())
 
     def pending_rolls(self):

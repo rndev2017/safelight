@@ -6,12 +6,12 @@ import re
 import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QScrollArea, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QScrollArea, QVBoxLayout, QWidget
 
 from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, display_key, key_for
 from negpy.desktop.view.styles import templates
 from negpy.kernel.system.i18n import tr
-from safelight_view import ART, PAPER, RULE, SECONDARY
+from safelight_view import SafelightDialog, ART, PAPER, RULE, SECONDARY
 
 _ALIASES = {
     "←": "left",
@@ -68,14 +68,9 @@ def _icon(name):
     return QIcon(str(ART / "review" / f"{name}.svg"))
 
 
-def _button(caption, callback, glyph=""):
-    if glyph:
-        button = templates.header_button(_icon(glyph), caption)
-        button.setFixedSize(34, 34)
-        button.setIconSize(QSize(19, 19))
-    else:
-        button = templates.labeled_action("", caption, caption)
-        button.setFixedHeight(38)
+def _button(caption, callback):
+    button = templates.labeled_action("", caption, caption)
+    button.setFixedHeight(38)
     button.setAutoDefault(False)
     button.setStyleSheet("")
     button.setAccessibleName(caption)
@@ -84,17 +79,15 @@ def _button(caption, callback, glyph=""):
     return button
 
 
-class ShortcutBrowser(QDialog):
+class ShortcutBrowser(SafelightDialog):
     def __init__(self, parent):
-        super().__init__(parent, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-        self.setWindowTitle(SAFELIGHT_ACTIONS["safelight_keys"].description)
-        self.setFixedSize(680, 540)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setStyleSheet(f"""
-            QFrame#panel {{background:#1e1e1d;border:1px solid #44413e;border-radius:15px}}
-            QWidget {{background:transparent}}
+        super().__init__(parent, SAFELIGHT_ACTIONS["safelight_keys"].description, full_bleed=True)
+        self.setFixedSize(self.LIST, 480)
+        self.setStyleSheet(
+            self.styleSheet()
+            + f"""
+            QScrollArea QWidget {{background:transparent}}
             QToolTip {{background:#2b2a28;color:{PAPER};border:1px solid #504d47;padding:6px 10px}}
-            QLabel#heading {{color:{PAPER};font:32px 'Newsreader';padding-top:5px}}
             QPushButton {{border:1px solid transparent;border-radius:7px;padding:0;color:{SECONDARY}}}
             QPushButton:hover {{background:#302f2d;color:{PAPER}}}
             QPushButton:focus {{border-color:#cdb491}}
@@ -116,26 +109,11 @@ class ShortcutBrowser(QDialog):
             QLabel#keycap[arrow=true] {{font-size:16px}}
             QPushButton#reset {{background:#242422;color:{PAPER};border-color:#47443f;padding:0 12px}}
             QPushButton#reset:focus {{border-color:#cdb491}}
-        """)
-        box = QVBoxLayout(self)
-        box.setContentsMargins(0, 0, 0, 0)
-        panel = QFrame()
-        panel.setObjectName("panel")
-        box.addWidget(panel)
-        body = QVBoxLayout(panel)
-        body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(0)
-        top = QHBoxLayout()
-        top.setContentsMargins(26, 21, 18, 14)
-        heading = QLabel(self.windowTitle())
-        heading.setObjectName("heading")
-        heading.setIndent(0)
-        heading.setFixedHeight(40)
-        top.addWidget(heading, 1)
-        top.addWidget(_button(tr("Close"), self.close, "x"))
-        body.addLayout(top)
+        """
+        )
+        body = self.body
         search = QHBoxLayout()
-        search.setContentsMargins(26, 0, 26, 20)
+        search.setContentsMargins(self.INSET, 24, self.INSET, 20)
         self.query = QLineEdit()
         self.query.setObjectName("query")
         self.query.setPlaceholderText(tr("Search shortcuts"))
@@ -195,6 +173,7 @@ class ShortcutBrowser(QDialog):
         groups.addWidget(self.empty, 1)
         groups.addStretch()
         self.results.setWidget(content)
+        templates.pin_dialog_default(None, scope=self)
         self.query.textChanged.connect(lambda: self.filter())
         self.filter()
         self.query.setFocus()

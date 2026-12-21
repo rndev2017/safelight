@@ -8,7 +8,6 @@ from PyQt6.QtGui import QColor, QIcon, QPageLayout, QPageSize, QPainter, QPen, Q
 from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
 from PyQt6.QtWidgets import (
     QComboBox,
-    QDialog,
     QLabel,
     QScrollArea,
     QSizePolicy,
@@ -24,7 +23,7 @@ from negpy.desktop.view.widgets.step_combo import StepCombo
 from negpy.kernel.system.i18n import tr
 from safelight_print import PAPERS, ContactPrint
 from safelight_review import CENTER, EDGE, FOCUS, control, description, row, separator, symbol, text
-from safelight_view import ART, INK, PAPER, RULE, SECONDARY
+from safelight_view import SafelightDialog, ART, INK, PAPER, RULE, SECONDARY
 
 
 def paper_labels():
@@ -213,10 +212,9 @@ class RenderPage(QThread):
             self.error = str(error) or type(error).__name__
 
 
-class PrintDialog(QDialog):
+class PrintDialog(SafelightDialog):
     def __init__(self, parent, roll, proof, *, repo=None):
-        super().__init__(parent)
-        self.setWindowTitle(tr("Print Sheet"))
+        super().__init__(parent, tr("Print Sheet"), full_bleed=True)
         self.setMinimumSize(760, 580)
         self.resize(parent.size())
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -224,9 +222,7 @@ class PrintDialog(QDialog):
         self.task = None
         self.painter = None
         self.page = 0
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout = self.body
         header = QWidget()
         header.setFixedHeight(74)
         bar = row(header, 20)
@@ -271,10 +267,8 @@ class PrintDialog(QDialog):
         card.setStyleSheet(f"#printControls{{border-left:1px solid {RULE}}}")
         card.setFixedWidth(304)
         box = QVBoxLayout(card)
-        box.setContentsMargins(24, 30, 24, 24)
+        box.setContentsMargins(self.INSET, 24, self.INSET, 22)
         box.setSpacing(0)
-        box.addWidget(text(tr("Print Sheet"), f"font:36px 'Newsreader';color:{PAPER}"))
-        box.addSpacing(30)
         box.addWidget(text(description("print_frames")))
         box.addSpacing(10)
         self.frames = FrameChoice(roll["frames"])
@@ -323,8 +317,10 @@ class PrintDialog(QDialog):
             box.addWidget(hint)
             box.addSpacing(10)
         box.addStretch()
+        box.addWidget(separator())
+        box.addSpacing(16)
         self.submit = control("print_submit", self.print_sheet, primary=True)
-        self.submit.setFixedHeight(42)
+        self.submit.setFixedHeight(38)
         self.submit.setText(templates.icon_text(description("print_submit")))
         self.submit.setIcon(QIcon(str(ART / "print" / "print.svg")))
         box.addWidget(self.submit)

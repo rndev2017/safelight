@@ -29,7 +29,6 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QFileDialog,
-    QMessageBox,
     QDialog,
     QComboBox,
     QSlider,
@@ -43,6 +42,7 @@ from safelight_archive import PendingRoll, ProofProgress, delete_unloaded, files
 from safelight_import import RollDialog
 import safelight_review as review_ui
 from negpy.desktop.view.styles import templates
+from safelight_view import SafelightAlert as QMessageBox, SafelightDialog
 from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, PAPER, RULE, SECONDARY, EmptyArchive, feedback_button, import_button
 from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions, safelight_shortcut
 from negpy.desktop.view.shortcut_registry import REGISTRY, SAFELIGHT_ACTIONS
@@ -1140,10 +1140,8 @@ class Window(QWidget):
             return images
 
         def pick(images):
-            d = QDialog(self)
-            d.setWindowTitle(name)
-            content = QVBoxLayout(d)
-            content.addWidget(label(name, "brand"))
+            d = SafelightDialog(self, name)
+            content = d.body
             content.addWidget(
                 label(
                     {
@@ -1168,6 +1166,7 @@ class Window(QWidget):
                 cap.setAlignment(CENTER)
                 grid.addWidget(cap, 2 * (j // 3) + 1, j % 3)
             ix = d.exec() - 1
+            d.deleteLater()
             if ix < 0:
                 return
             v = choices[ix][1]
@@ -1185,11 +1184,9 @@ class Window(QWidget):
 
     def history(self):
         hist = self.row["history"]
-        d = QDialog(self)
-        d.setWindowTitle("Compare prints")
+        d = SafelightDialog(self, tr("Compare Prints"))
         d.resize(920, 570)
-        content = QVBoxLayout(d)
-        content.addWidget(label("Compare prints", "title"))
+        content = d.body
         boxes = [QComboBox(), QComboBox()]
         for b in boxes:
             b.addItems([f"V{j}   {v['name']}" for j, v in enumerate(hist)])
@@ -1225,6 +1222,7 @@ class Window(QWidget):
             box.activated.connect(lambda _: refresh())
         refresh()
         d.exec()
+        d.deleteLater()
 
     def output(self, name, ext, fn):
         path, _ = QFileDialog.getSaveFileName(

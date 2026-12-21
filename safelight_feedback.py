@@ -9,13 +9,11 @@ from uuid import uuid4
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPixmap, QColor, QImage, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import (
-    QDialog,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QSizePolicy,
-    QMessageBox,
     QPlainTextEdit,
     QVBoxLayout,
     QWidget,
@@ -25,7 +23,7 @@ from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.widgets.dialog_geometry import remember_dialog_geometry
 from negpy.kernel.system.i18n import tr
-from safelight_view import RULE, ANNOTATION, FEEDBACK_INSET, INK, PAPER, SECONDARY, paper_button
+from safelight_view import SafelightDialog, SafelightAlert, RULE, ANNOTATION, FEEDBACK_INSET, INK, PAPER, SECONDARY
 
 
 def load_reports(root: Path) -> list[dict]:
@@ -173,27 +171,19 @@ class Markup(QWidget):
         return image
 
 
-class FeedbackDialog(QDialog):
+class FeedbackDialog(SafelightDialog):
     def __init__(self, parent, shot, root, view, frame, *, repo=None):
-        super().__init__(parent)
+        super().__init__(parent, tr("Feedback"))
         self.root, self.view, self.frame = root, view, frame
-        self.setWindowTitle(tr("Feedback"))
         self.resize(860, 640)
-        body = QVBoxLayout(self)
-        body.setContentsMargins(26, FEEDBACK_INSET, 26, 24)
+        body = self.body
         body.setSpacing(0)
         bar = QHBoxLayout()
         body.addLayout(bar)
-        title = QLabel(tr("Feedback"))
-        title.setObjectName("brand")
-        title.setIndent(0)
-        title.setStyleSheet("font-size:32px")
-        bar.addWidget(title, 1)
         self.canvas = Markup(shot)
         self.undo = templates.labeled_action("", tr("Undo Mark"), "")
+        bar.addWidget(templates.hint_label(self.canvas.toolTip()), 1)
         bar.addWidget(self.undo)
-        body.addSpacing(4)
-        body.addWidget(templates.hint_label(self.canvas.toolTip()))
         body.addSpacing(14)
         body.addWidget(self.canvas, 1)
         body.addSpacing(16)
@@ -203,20 +193,10 @@ class FeedbackDialog(QDialog):
         self.note.setStyleSheet("QPlainTextEdit {padding:12px 14px; border-radius:6px}")
         self.note.setMaximumHeight(max(86, self.note.fontMetrics().lineSpacing() * 5))
         body.addWidget(self.note)
-        body.addSpacing(FEEDBACK_INSET)
-        footer = QHBoxLayout()
-        footer.setSpacing(10)
-        body.addLayout(footer)
         privacy = templates.hint_label(tr("Reports saved locally"))
         privacy.setStyleSheet(f"color:{SECONDARY};font-size:13px")
-        footer.addWidget(privacy, 1)
-        cancel = templates.labeled_action("", tr("Cancel"), tr("Discard this report."))
-        self.save = paper_button(tr("Save"), "", height=38)
+        self.save = self.footer(tr("Save"), hint=privacy)
         self.save.setMinimumWidth(80)
-        footer.addWidget(cancel)
-        footer.addWidget(self.save)
-        templates.pin_dialog_default(self.save, scope=self)
-        cancel.clicked.connect(self.reject)
         bind_safelight_actions({"safelight_undo_mark": (self.undo, self.canvas.undo), "safelight_save_feedback": (self.save, self.accept)})
         self.note.textChanged.connect(self.sync)
         self.canvas.changed.connect(self.sync)
@@ -232,26 +212,21 @@ class FeedbackDialog(QDialog):
         try:
             save_report(self.root, self.canvas.annotated(), self.note.toPlainText().strip(), self.view, self.frame)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(
+            SafelightAlert.warning(
                 self, tr("Feedback"), tr("Could not save the report. Check {path} and try again.", path=str(self.root)) + "\n" + str(exc)
             )
             return
         super().accept()
 
 
-class FeedbackHistory(QDialog):
+class FeedbackHistory(SafelightDialog):
     def __init__(self, parent, root, reports, *, repo=None):
-        super().__init__(parent)
+        super().__init__(parent, tr("Feedback"))
         self.root = root
-        self.setWindowTitle(tr("Feedback"))
         self.resize(900, 620)
-        body = QVBoxLayout(self)
-        body.setContentsMargins(24, 20, 24, 20)
-        self.title = QLabel()
-        self.title.setObjectName("title")
-        self.title.setIndent(0)
+        body = self.body
         header = QHBoxLayout()
-        header.addWidget(self.title, 1)
+        header.addStretch()
         new = templates.labeled_action("", tr("New Feedback…"), tr("Report a problem with a screenshot of this window."))
         new.clicked.connect(parent.report)
         header.addWidget(new)
@@ -278,13 +253,7 @@ class FeedbackHistory(QDialog):
         self.photo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
         detail.addWidget(self.photo, 1)
         self.original = QPixmap()
-        footer = QHBoxLayout()
-        footer.addStretch()
-        close = paper_button(tr("Close"), tr("Close"), height=38)
-        close.clicked.connect(self.accept)
-        footer.addWidget(close)
-        body.addLayout(footer)
-        templates.pin_dialog_default(close, scope=self)
+        templates.pin_dialog_default(None, scope=self)
         self.populate(reports)
         remember_dialog_geometry(self, repo, "safelight_history")
 
@@ -292,10 +261,10 @@ class FeedbackHistory(QDialog):
         try:
             self.populate(load_reports(self.root))
         except (OSError, ValueError):
-            QMessageBox.warning(self, tr("Feedback"), tr("Could not read feedback.json."))
+            SafelightAlert.warning(self, tr("Feedback"), tr("Could not read feedback.json."))
 
     def populate(self, reports):
-        self.title.setText(tr("Feedback") + f" ({len(reports)})")
+        self.setWindowTitle(tr("Feedback") + f" ({len(reports)})")
         self.entries.clear()
         self.reports = reports[::-1]
         for row in self.reports:

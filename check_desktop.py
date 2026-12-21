@@ -24,6 +24,7 @@ with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
     from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QSlider, QPushButton
     from PyQt6.QtWidgets import QWidget
+    from safelight_view import SafelightAlert, SafelightDialog
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import Qt, QTimer, QPoint
     from safelight_feedback import FeedbackDialog, FeedbackHistory
@@ -59,8 +60,29 @@ with TemporaryDirectory() as temp:
     index = Path(temp) / "feedback.json"
     from PyQt6.QtWidgets import QLabel, QLineEdit, QPlainTextEdit
 
+    def check_window(dialog):
+        assert isinstance(dialog, SafelightDialog)
+        assert dialog.windowFlags() & Qt.WindowType.WindowCloseButtonHint
+        assert not dialog.windowFlags() & Qt.WindowType.FramelessWindowHint
+        assert dialog.windowTitle() and not any(label.text() == dialog.windowTitle() for label in dialog.findChildren(QLabel))
+
+    def inspect_warning():
+        dialog = app.activeModalWidget()
+        check_window(dialog)
+        assert dialog.height() <= dialog.screen().availableGeometry().height()
+        assert dialog.scroller.verticalScrollBar().maximum() > 0
+        close = dialog.findChild(QPushButton, "done")
+        assert close.isVisible() and not dialog.scroller.isAncestorOf(close)
+        dialog.windowHandle().close()
+
+    warning = SafelightAlert(w, "Warning")
+    warning.paragraph("Check the file. " * 1000)
+    QTimer.singleShot(0, inspect_warning)
+    assert not warning.run()
+
     def annotate():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert isinstance(dialog, FeedbackDialog)
         assert not dialog.save.isEnabled()
         assert dialog.save.mapTo(dialog, QPoint()).y() - dialog.note.geometry().bottom() - 1 >= 22
@@ -125,7 +147,10 @@ with TemporaryDirectory() as temp:
 
     def configure_roll():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert isinstance(dialog, RollDialog)
+        assert dialog.windowTitle() == "Import Roll" and dialog.width() == 590
+        assert not dialog.scroller.isAncestorOf(dialog.submit)
         assert dialog.values()["film"] == "Kodak Gold 200" and dialog.values()["camera"] == "Leica M6"
         dialog.fields["title"].setText("The Badlands")
         dialog.fields["camera"].setEditText("Leica M6")
@@ -157,6 +182,7 @@ with TemporaryDirectory() as temp:
 
     def search_shortcuts():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         query = dialog.findChild(QLineEdit, "query")
         for char in "flip":
             QTest.keyClick(query, char)
@@ -202,6 +228,7 @@ with TemporaryDirectory() as temp:
 
     def check_history():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert isinstance(dialog, FeedbackHistory)
         assert dialog.entries.count() == 2 and dialog.reports[0] == second and not dialog.original.isNull()
         dialog.entries.setCurrentRow(1)
@@ -271,6 +298,7 @@ with TemporaryDirectory() as temp:
 
     def write_note():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert dialog.findChild(QPlainTextEdit).placeholderText() == "Why did you reject this frame?"
         for char in "X K Z H V [] blurred":
             QTest.keyClick(dialog.findChild(QPlainTextEdit), char)
@@ -335,6 +363,7 @@ with TemporaryDirectory() as temp:
 
     def inspect_print():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert isinstance(dialog, PrintDialog)
         dialog.marks.click()
         assert dialog.job.marks and dialog.job.count == 3
@@ -378,6 +407,7 @@ with TemporaryDirectory() as temp:
 
     def confirm_unload():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert dialog.windowTitle() == "Unload this roll?"
         dialog.findChild(QPushButton, "done").click()
 
@@ -393,6 +423,7 @@ with TemporaryDirectory() as temp:
 
     def restore():
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert dialog.windowTitle() == "Unloaded Rolls"
         dialog.findChild(QPushButton, "restore").click()
 
@@ -417,6 +448,8 @@ with TemporaryDirectory() as temp:
     folders = scan_subfolders(batch)
     assert len(folders) == 3
     dialog = RollDialog(w, next(iter(folders)), {}, batch=folders)
+    check_window(dialog)
+    assert dialog.windowTitle() == "Import Rolls" and dialog.width() == 854
     items = dialog.pending_rolls()
     dialog.deleteLater()
     w.enqueue(items[:2])
@@ -439,15 +472,20 @@ with TemporaryDirectory() as temp:
 
     def delete_choice(next_step):
         dialog = app.activeModalWidget()
+        check_window(dialog)
         assert dialog.windowTitle() == "Unloaded Rolls"
         dialog.findChild(QPushButton, "delete_roll").click()
         QTimer.singleShot(0, next_step)
 
     def cancel_delete():
         dialog = app.activeModalWidget()
-        assert dialog.windowTitle() == "Delete this roll?"
+        check_window(dialog)
+        assert dialog.windowTitle() == "Delete Roll" and dialog.width() == 480
+        delete = dialog.findChild(QPushButton, "delete_roll")
+        assert not delete.isDefault() and not delete.autoDefault()
+        delete.setFocus()
         QTimer.singleShot(0, retry_delete)
-        QTest.keyClick(dialog, Qt.Key.Key_Return)
+        QTest.keyClick(delete, Qt.Key.Key_Return)
 
     def retry_delete():
         assert roll_files() == {**saved, **others}
