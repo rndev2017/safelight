@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roll storage · Safelight · Version 1</title>
+<link rel="stylesheet" href="dialogs-v1.css">
+<style>
+:root{color-scheme:dark;--paper:#f4ebdd;--sub:#bdb7ae;--line:#44413e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#171717;color:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+header,nav,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:16px 4vw;border-bottom:1px solid var(--line);justify-content:space-between}
+header span,small{font:12px/1.6 Menlo,monospace;color:var(--sub)}
+button,select,a{cursor:pointer;color:inherit}
+button,select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:8px 15px;background:#242422}
+button:hover,select:hover{background:#343331}
+:focus-visible{outline:2px solid #cdb491;outline-offset:4px}
+a{text-underline-offset:4px}
+main,footer{max-width:1130px;margin:auto;padding:36px 4vw}
+h1,h2{font:40px/1.1 SafelightNews,Georgia,serif;margin:0}
+h2{font-size:30px}
+.bar{justify-content:space-between;margin-bottom:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:24px}
+article{max-width:398px}
+article svg,.failed{display:block;width:100%;aspect-ratio:3/2;border-radius:5px;background:#242422}
+.failed{display:grid;place-content:center;text-align:center;color:#ece7df}
+strong{display:block;font-size:17px;margin-top:12px}
+p{color:var(--sub);margin:5px 0}
+footer{color:var(--sub);border-top:1px solid #363433;line-height:1.65}
+#retry{margin-left:10px}
+</style>
+</head>
+<body>
+<header>
+  <span>SAFELIGHT &nbsp; / &nbsp; STORAGE &nbsp; 01</span>
+  <nav aria-label="Preview controls">
+    <label for="scenario">Preview</label>
+    <select id="scenario">
+      <option value="roll">Unreadable roll</option>
+      <option value="index">Unreadable list of unloaded rolls</option>
+      <option value="proof">Retry a failed proof</option>
+      <option value="normal">All rolls available</option>
+    </select>
+    <button id="reset">Replay</button>
+  </nav>
+</header>
+<main>
+  <div class="bar"><h1 id="heading">All rolls</h1><a href="restore-v1.html" id="unloaded">Unloaded Rolls (2)</a></div>
+  <section class="grid" id="frames"></section>
+</main>
+<footer>
+  <div id="guide" aria-live="polite"></div>
+  <p>These examples use sample data. The preview controls stay outside the app.</p>
+</footer>
+<dialog class="safelight-dialog" aria-labelledby="title" aria-describedby="message">
+  <h2 id="title"></h2><p id="message"></p>
+  <form method="dialog" class="actions"><button class="primary" autofocus>OK</button></form>
+</dialog>
+<script>
+const get = id => document.getElementById(id)
+const dialog = document.querySelector('dialog')
+const samples = [
+  ['Seattle HP5', 'Ilford HP5 Plus / Leica M6', '184 137 2428 1612'],
+  ['Bainbridge Ferry', 'Fomapan 400 / Leica M6', '1460 940 1050 704'],
+  ['Waterfront', 'Kodak Tri-X 400 / Leica M6', '1550 170 1050 700']
+]
+function photo(crop) {
+  return '<svg viewBox="' + crop + '" aria-hidden="true"><image href="../media/0680.webp" width="3436" height="2078"/></svg>'
+}
+function warning(title, message) {
+  get('title').textContent = title
+  get('message').textContent = message
+  dialog.showModal()
+}
+function show() {
+  const choice = get('scenario').value
+  const sheet = choice === 'proof'
+  get('heading').textContent = sheet ? 'Seattle HP5' : 'All rolls'
+  get('unloaded').hidden = sheet || choice === 'index'
+  get('guide').textContent = {
+    roll:'Dismiss the warning and open a readable roll. Safelight leaves the damaged roll on disk.',
+    index:'Safelight shows readable rolls. Unload, restore and delete stay unavailable until the list is readable.',
+    proof:'Try Retry on frame 03. The first save fails. Try again to restore the proof in its original position.',
+    normal:'Open a roll to try the existing Guided Review preview. Review actions and saved positions stay the same.'
+  }[choice]
+  get('frames').replaceChildren()
+  for (const [i, [name, film, crop]] of samples.entries()) {
+    if (choice === 'roll' && i === 2) continue
+    const card = document.createElement('article')
+    get('frames').append(card)
+    if (!sheet) {
+      card.innerHTML = '<a href="review-v7.html">' + photo(crop) + '<strong>' + name + '</strong></a><p>' +
+        film + '</p><small>6 frames · 0 keepers · 6 unreviewed</small>'
+    } else if (i !== 2) {
+      card.innerHTML = photo(crop) + '<p>0' + (i+1) + '</p>'
+    } else {
+      card.innerHTML = '<div class="failed">Failed · 03.tif</div><p>03 <button id="retry">Retry</button></p>'
+      let failed = false
+      get('retry').onclick = () => {
+        if (!failed) {
+          failed = true
+          warning('Seattle HP5', 'Could not save the proof for 03.tif. Check the available disk space and try again.')
+          return
+        }
+        card.innerHTML = photo(crop) + '<p>03</p>'
+        get('guide').textContent = 'Frame 03 is ready to review. The other frames keep their positions and marks.'
+        get('reset').focus()
+      }
+    }
+  }
+  if (choice === 'roll') warning('Roll Archive', 'Could not read one or more rolls. Check the archive files. You can open the other rolls.')
+  if (choice === 'index') warning('Roll Archive', 'Could not read unloaded.json. Check the file before you unload, restore or delete a roll.')
+}
+get('scenario').onchange = show
+get('reset').onclick = show
+show()
+</script>
+</body>
+</html>
