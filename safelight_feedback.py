@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit, QVBoxLayout, QWidget
 
@@ -14,7 +14,7 @@ from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.widgets.dialog_geometry import remember_dialog_geometry
 from negpy.kernel.system.i18n import tr
-from safelight_view import ANNOTATION, paper_button
+from safelight_view import ANNOTATION, FEEDBACK_INSET, INK, PAPER, paper_button
 
 
 def save_report(root: Path, image: QImage, description: str, view: str, frame: int | None) -> Path:
@@ -48,6 +48,25 @@ def save_report(root: Path, image: QImage, description: str, view: str, frame: i
         screenshot.unlink(missing_ok=True)
         raise
     return index
+
+
+def show_feedback_toast(window: QWidget) -> None:
+    toast = window.findChild(QLabel, "feedbackToast", Qt.FindChildOption.FindDirectChildrenOnly)
+    if toast is None:
+        toast = QLabel(tr("Saved feedback"), window)
+        toast.setObjectName("feedbackToast")
+        toast.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        toast.setStyleSheet(f"background:{PAPER};color:{INK};padding:8px 16px;border-radius:16px;font-weight:500")
+        timer = QTimer(toast)
+        timer.setSingleShot(True)
+        timer.timeout.connect(toast.hide)
+    else:
+        timer = toast.findChild(QTimer)
+    toast.adjustSize()
+    toast.move((window.width() - toast.width()) // 2, window.height() - toast.height() - FEEDBACK_INSET)
+    toast.show()
+    toast.raise_()
+    timer.start(2000)
 
 
 class Markup(QWidget):

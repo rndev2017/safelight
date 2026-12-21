@@ -44,7 +44,7 @@ from PyQt6.QtWidgets import (
 )
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from safelight_engine import prepare, render
-from safelight_feedback import FeedbackDialog
+from safelight_feedback import FeedbackDialog, show_feedback_toast
 from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, RULE, SECONDARY, EmptyArchive, feedback_button, import_button
 from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
 from negpy.desktop.view.shortcut_registry import REGISTRY, SAFELIGHT_ACTIONS
@@ -290,17 +290,8 @@ class Window(QWidget):
         shot = target.grab().toImage()
         frame = None if self.mode == "Archive" else self.i + 1
         dialog = FeedbackDialog(target, shot, ROOT, self.mode, frame, repo=None)
-        if dialog.exec() and not self.busy:
-            self.message.show()
-            confirmation = tr("Feedback saved to {path}.", path=str(ROOT / "feedback.json"))
-            self.message.setText(confirmation)
-
-            def dismiss():
-                if self.message.text() == confirmation:
-                    self.message.clear()
-                    self.message.setVisible(self.mode != "Archive")
-
-            QTimer.singleShot(5000, dismiss)
+        if dialog.exec():
+            show_feedback_toast(target)
         dialog.deleteLater()
 
     def closeEvent(self, e):

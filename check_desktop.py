@@ -55,6 +55,7 @@ with TemporaryDirectory() as temp:
             w.grab().save("/tmp/" + s + ".png")
 
     index = Path(temp) / "feedback.json"
+    from PyQt6.QtWidgets import QLabel
 
     def annotate():
         dialog = app.activeModalWidget()
@@ -94,6 +95,8 @@ with TemporaryDirectory() as temp:
         app.processEvents()
         time.sleep(0.01)
     assert index.exists(), "Feedback shortcut did not save a report"
+    toast = w.findChild(QLabel, "feedbackToast")
+    assert toast.isVisible() and toast.text() == "Saved feedback" and not w.message.isVisible()
     (first,) = json.loads(index.read_text())
     assert first["view"] == "Archive" and first["frame"] is None
     assert first["description"] == "Café · K X Z"
