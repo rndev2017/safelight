@@ -1,15 +1,29 @@
-# Contributing to NegPy
+# Contributing to Safelight
 
-## Claiming an Issue
+For installation and a first roll, see [Start Here](START-HERE.md). Use this repository for Safelight issues. Remove private information from images and logs.
 
-Contributors with read access cannot use GitHub's assignee UI, so comment on the issue:
+## Run Safelight on macOS
 
-- `/assign`: assign the issue to yourself
-- `/unassign`: remove yourself from the issue
+Install the Apple Command Line Tools, [uv](https://docs.astral.sh/uv/getting-started/installation/) and [rustup](https://rustup.rs/). From the repository root, run the following commands.
 
-A 👀 reaction on your comment confirms that the command ran.
+```sh
+uv sync --locked --python 3.13
+uv run python check_engine.py
+uv run python check_desktop.py
+uv run pytest tests/test_safelight_*.py
+SAFELIGHT_HOME="$PWD/user/safelight-dev" uv run python safelight_desktop.py
+```
 
-## Development Setup
+The last command uses a separate library. The installed app has its own copy of the source. Run `Install.command` again to update that copy.
+
+## Before a pull request
+
+Read [the repository instructions](CLAUDE.md). For app changes, submit a [versioned design](docs/design/README.md) for approval before implementation.
+Run `make all` before you commit. Describe the change and include your test results.
+
+## NegPy development
+
+The following sections cover the underlying NegPy project. The `make run` and packaging targets build or launch NegPy.
 
 NegPy requires Python 3.13+, `uv` and a Rust toolchain.
 

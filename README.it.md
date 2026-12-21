@@ -6,7 +6,7 @@
   [![Licenza: GPL-3.0](https://img.shields.io/badge/licenza-GPL--3.0-blue.svg)](LICENSE)
   [![Lingua](https://img.shields.io/badge/lingua-italiano-informational)](negpy/translations/USER_GUIDE.it.md)
 
-  **[English](README.md) · Italiano**
+  **[English](README.negpy.md) · Italiano**
 </div>
 
 NegPy trasforma le scansioni di negativi e diapositive in immagini finite. L'autore l'ha scritto perché voleva uno strumento pensato per le scansioni di pellicola che facesse più che invertirle. Modella la pellicola e la carta fotografica, e aggiunge le comodità di uno scanner da laboratorio. Funziona su Linux, macOS e Windows.

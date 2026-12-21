@@ -131,4 +131,4 @@ exclude = [
 ]
 
 [tool.coverage.run]
-source = ["negpy"]
+source = ["negpy", "safelight_app"]

@@ -5,10 +5,12 @@ NegPy ist eine virtuelle Dunkelkammer, die Filmscans zu fertigen Bildern macht. 
 ## Safelight für Mac
 
 Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
+Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterhin öffnen. Ist die Liste der entladenen Rollen unlesbar, zeigt Safelight alle lesbaren Rollen an und deaktiviert Entladen, Wiederherstellen und Löschen.
 
 *   **Rolle importieren…** Suche die Filmsorte, die Kamera oder das Objektiv. Gib fehlende Namen ein. Wähle Farbe oder S/W. Dias sind nicht verfügbar.
 *   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
 *   **Proben erstellen** startet die Verarbeitung. Im Archiv siehst du die erste Probe und die Anzahl fertiger Proben.
+*   **Erneut versuchen** erstellt die fehlgeschlagene Probe erneut. Falls das Speichern scheitert, prüfe den freien Speicherplatz und versuche es erneut.
 *   **Entladen…** blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
 *   **Entladene Rollen** zeigt ausgeblendete Rollen. **Wiederherstellen** holt die Rolle ins Archiv zurück.
 *   **Rolle löschen** entfernt Proben, Markierungen, Notizen und Bearbeitungsverlauf endgültig. Originalscans und Exporte bleiben auf der Festplatte.
@@ -19,6 +21,7 @@ Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 *   **Abbrechen** verwirft den Bericht und das Bildschirmfoto.
 *   **Unterordner importieren…** erstellt pro Ordner mit Scans eine Rolle. Prüfe jede Rolle. **Aus Stapel entfernen** lässt den Ordner auf der Festplatte. Füge während der Verarbeitung weitere Ordner hinzu.
 *   **Sichtung starten** öffnet das erste ungesichtete Bild. **Sichtung fortsetzen** behält die Markierungen. Drücke K zum Behalten und X zum Verwerfen. Mit N ergänzt du eine private Notiz zum letzten verworfenen Bild. Z macht die Entscheidung rückgängig.
+*   Wenn Safelight eine Aktion bei der Sichtung nicht speichern kann, bleiben Markierungen und Position unverändert. Prüfe den freien Speicherplatz und wiederhole die Aktion.
 *   Blättere mit ← und →, ohne die Bilder zu markieren. Drehe das Bild mit [ oder ]. Spiegle es mit H horizontal oder mit V vertikal.
 *   **Markierung entfernen** über dem Foto setzt das Bild auf Ungesichtet. Bei verworfenen Bildern kannst du eine Notiz hinzufügen oder bearbeiten.
 *   **Kontaktbogen** filtert nach Entscheidung. Öffne ein Bild mit der Leertaste. Blättere mit den Pfeiltasten. Ändere die Entscheidung oder entferne die Markierung mit dem Radierer. **Markierungen ausblenden** verbirgt die Striche. Mit **Auswählen** drehst du mehrere Bilder zusammen.

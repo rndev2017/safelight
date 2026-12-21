@@ -9,10 +9,13 @@ For the math behind each step, read [PIPELINE.md](PIPELINE.md).
 ## Safelight for Mac
 
 The Safelight archive holds your rolls of scanned negatives.
+If Safelight cannot read a roll, you can still open the other rolls.
+If the list of unloaded rolls is unreadable, Safelight shows all readable rolls and disables unloading, restoring and deleting.
 
 *   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W.
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
 *   **Prepare Proofs** starts the import. The archive card shows the first proof and counts completed proofs.
+*   **Retry** makes a new proof for a failed frame. If the save fails, check the available disk space and try again.
 *   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
 *   **Unloaded Rolls** lists hidden rolls. Choose **Restore** to return a roll to the archive.
 *   **Delete Roll** permanently removes the unloaded roll’s proofs, marks, notes and edit history. Original scans and exports stay on disk.
@@ -23,6 +26,7 @@ The Safelight archive holds your rolls of scanned negatives.
 *   **Cancel** discards the report and screenshot.
 *   **Import Subfolders…** creates one roll per folder with scans. Check each roll. **Remove from Batch** leaves the folder on disk. Add more folders during proofing.
 *   **Start Guided Review** opens the first unreviewed frame. **Continue Guided Review** resumes without changing marks. Press K to keep or X to reject. Press N to add a private note to the last rejection. Press Z to undo a decision.
+*   If Safelight cannot save a review action, your marks and position stay unchanged. Check the available disk space and repeat the action.
 *   Use ← and → to browse without marking a frame. Press [ or ] to rotate. Press H to flip horizontally or V to flip vertically.
 *   **Clear Mark** above the photo returns a frame to Unreviewed. On rejected frames, choose **Add Note…** or **Edit Note…**.
 *   **Contact Sheet** filters the roll by decision. Open a frame with Space. Use the arrows to browse. Change the decision or clear the mark with the eraser. **Hide Marks** hides the pencil strokes. Use **Select** to turn several frames together.

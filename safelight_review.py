@@ -27,12 +27,11 @@ from negpy.desktop.view.styles import templates
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
 from safelight_view import SafelightDialog, SafelightAlert, ART, INK, PAPER, RULE, SECONDARY
+from safelight_app.review import FILTERS, DECISIONS
 from safelight_marks import pencil
 from safelight_shortcuts import ShortcutBrowser, keycaps
 
 CENTER = Qt.AlignmentFlag.AlignCenter
-FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject"}
-DECISIONS = {"": ("reject", "keep"), "keep": ("reject", ""), "reject": ("keep", "")}
 SYMBOLS = {"keep": ("keep", "check"), "reject": ("reject", "x"), "": ("clear", "erase")}
 ORIENTATION = {"left": -1, "right": 1, "flip": 0, "vertical": 2}
 PANEL = "#222220"
@@ -484,7 +483,7 @@ class ReviewMenu(QMenu):
 def more(window, button):
     menu = ReviewMenu(window)
     menu.item("info", "info", partial(window.metadata, None))
-    if window.mode == "Contact sheet":
+    if window.session.state.surface == "Contact sheet":
         menu.item("print", "print", window.export)
     menu.item("keys", "keys", partial(shortcuts, window))
     pos = button.mapToGlobal(QPoint(button.width() - menu.sizeHint().width(), button.height() + 6))
@@ -492,7 +491,9 @@ def more(window, button):
     menu.deleteLater()
 
 
-def header(window, loupe=False):
+def header(window):
+    session = window.session
+    loupe = session.state.surface == "Loupe"
     top = QWidget()
     top.setFixedHeight(74)
     bar = row(top, 12)
@@ -508,16 +509,16 @@ def header(window, loupe=False):
         title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         title.setToolTip(window.r["title"])
         bar.addWidget(title, 1)
-        if window.mode == "Review":
+        if session.state.surface == "Review":
             bar.addWidget(control("sheet", window.sheet, glyph="grid"))
-        elif not window.selecting:
-            keep = [i for i, f in enumerate(window.rows) if f["status"] == "keep" and "error" not in f]
-            remaining = window.remaining()
+        elif not session.state.selecting:
+            keep = session.keepers()
+            remaining = session.pending()
             if keep:
                 btn = control("keepers", partial(window.edit, keep[0], keep), primary=not remaining)
                 bar.addWidget(btn)
             if remaining:
-                action = "resume" if any(f["status"] for f in window.rows) else "guided"
+                action = "resume" if session.has_marks() else "guided"
                 btn = control(action, window.review, primary=True)
                 bar.addWidget(btn)
             if keep or remaining:
@@ -531,17 +532,17 @@ def header(window, loupe=False):
 
 
 def frame_count(w):
-    return tr("Frame {number} of {total}", number=f"{w.i + 1:02}", total=len(w.rows))
+    return tr("Frame {number} of {total}", number=f"{w.session.state.index + 1:02}", total=len(w.rows))
 
 
 def note_button(w):
-    return control("note", partial(w.note, w.i), caption=tr("Edit Note…") if w.row["note"] else tr("Add Note…"))
+    return control("note", partial(w.note, w.session.state.index), caption=tr("Edit Note…") if w.row["note"] else tr("Add Note…"))
 
 
 def viewer(w, photo):
-    loupe = w.mode == "Loupe"
+    loupe = w.session.state.surface == "Loupe"
     if not w.zoom:
-        header(w, loupe)
+        header(w)
         if w.row["status"]:
             actions = QFrame()
             actions.setObjectName("markActions")
@@ -551,7 +552,7 @@ def viewer(w, photo):
             """)
             links = row(actions, 9)
             links.setContentsMargins(10, 0, 10, 0)
-            if w.row["status"] == "reject":
+            if w.session.note_target(w.session.state.index) is not None:
                 links.addWidget(note_button(w))
             links.addWidget(control("clear", partial(w.decide, "")))
             for index in range(links.count()):
@@ -565,7 +566,7 @@ def viewer(w, photo):
         btn = symbol(action, partial(w.browse, step), glyph)
         btn.setIconSize(QSize(25, 25))
         btn.setFixedSize(44, 56)
-        btn.setEnabled(w.can_browse(step))
+        btn.setEnabled(w.session.can_browse(step))
         if step == 1:
             stage.addWidget(photo, 1)
         stage.addWidget(btn)
@@ -592,15 +593,15 @@ def viewer(w, photo):
         info.addWidget(text(frame_count(w), f"font-weight:600;color:{PAPER}"))
         counts = tr(
             "{kept} kept · {rejected} rejected · {left} left",
-            kept=sum(f["status"] == "keep" for f in w.rows),
-            rejected=sum(f["status"] == "reject" for f in w.rows),
-            left=len(w.remaining()),
+            kept=w.session.count("Keepers"),
+            rejected=w.session.count("Rejected"),
+            left=len(w.session.pending()),
         )
         info.addWidget(text(counts, f"color:{SECONDARY};font-size:12px"))
         left.addLayout(info)
         left.addStretch()
         undo = control("undo", w.revert, glyph="undo", caption="" if w.width() < 1030 else tr("Undo"))
-        undo.setEnabled(bool(w.undo))
+        undo.setEnabled(bool(w.session.state.undo))
         bar.addWidget(undo)
         right.addStretch()
         orient(right, w)
@@ -619,6 +620,7 @@ class Tile(QWidget):
         super().__init__()
         self.index = i
         self.owner = w
+        state = w.session.state
         frame = w.rows[i]
         status = frame["status"]
         failed = "error" in frame
@@ -637,15 +639,15 @@ class Tile(QWidget):
         btn.setProperty("tipLabel", frame["asset"]["name"])
         btn.setProperty("tipAction", "")
         btn.setStyleSheet(f"""
-            QPushButton{{padding:0;border:2px solid {PAPER if i in w.selected else "transparent"};background:transparent}}
+            QPushButton{{padding:0;border:2px solid {PAPER if i in state.selected else "transparent"};background:transparent}}
             QPushButton:focus{{border-color:{FOCUS}}}
         """)
         if not failed:
             btn.setIcon(QIcon(w.thumbnail(i)))
         else:
             btn.setText(tr("Failed") + " · " + frame["asset"]["name"])
-        if w.selecting and not failed:
-            chosen = i in w.selected
+        if state.selecting and not failed:
+            chosen = i in state.selected
             tick = text("✓" if chosen else "")
             tick.setParent(btn)
             tick.setFixedSize(20, 20)
@@ -660,7 +662,7 @@ class Tile(QWidget):
         index.setFixedHeight(30)
         cap.addWidget(index)
         self.actions = []
-        if status == "reject" and not w.selecting:
+        if w.session.note_target(i) is not None:
             note = symbol("note", partial(w.note, i), compact=True)
             cap.addWidget(note)
             note.setProperty("tipLabel", tr("Edit note") if frame["note"] else tr("Add note"))
@@ -673,7 +675,7 @@ class Tile(QWidget):
         cap.addStretch()
         if failed:
             cap.addWidget(control("retry", partial(w.retry, i), compact=True))
-        elif not w.selecting:
+        elif not state.selecting:
             for target in DECISIONS[status]:
                 action, glyph = SYMBOLS[target]
                 action_btn = symbol(action, partial(w.decide, target, i), glyph, True)
@@ -689,10 +691,7 @@ class Tile(QWidget):
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.FocusIn:
-            if self.owner.i != self.index:
-                self.owner.recent = None
-                self.owner.dismiss_notice()
-                self.owner.i = self.index
+            self.owner.tile_focused(self.index)
             self.refresh(True)
         elif event.type() == QEvent.Type.FocusOut:
             QTimer.singleShot(0, self.update_actions)
@@ -722,7 +721,7 @@ SCROLL_STYLE = """
 
 
 class SheetArea(QScrollArea):
-    def __init__(self, window):
+    def __init__(self, window, visible):
         super().__init__()
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -734,7 +733,7 @@ class SheetArea(QScrollArea):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.grid.setHorizontalSpacing(22)
         self.grid.setVerticalSpacing(15)
-        self.tiles = {i: Tile(window, i) for i in window.visible}
+        self.tiles = {i: Tile(window, i) for i in visible}
         self.columns = 0
         self.reflow(window.width())
 
@@ -760,55 +759,58 @@ class SheetArea(QScrollArea):
 
 
 def sheet(w):
+    session = w.session
+    state = session.state
+    visible = session.visible()
     header(w)
     controls = QWidget()
     controls.setFixedHeight(78)
     bar = row(controls, 6)
     bar.setContentsMargins(32, 0, 32, 0)
     w.content.addWidget(controls)
-    if w.selecting:
-        all_selected = len(w.selected) == len(w.valid_visible())
+    if state.selecting:
+        all_selected = len(state.selected) == len(session.selectable())
         bar.addWidget(control("reset" if all_selected else "all", w.deselect if all_selected else w.select_all))
-        count = tr("{count} selected", count=len(w.selected)) if w.selected else tr("Select frames")
+        count = tr("{count} selected", count=len(state.selected)) if state.selected else tr("Select frames")
         bar.addWidget(text(count, f"font:12px Menlo;color:{SECONDARY}"))
         bar.addStretch()
-        marked = len(w.marked_selection())
+        marked = len(session.marked_selection())
         if marked:
             clear = control("clear" if marked == 1 else "clear_marks", w.clear_marks, glyph="erase")
             clear.setText(templates.icon_text(clear.text()))
             bar.addWidget(clear)
             bar.addWidget(separator(True))
-        orient(bar, w, bool(w.selected))
+        orient(bar, w, bool(state.selected))
         bar.addWidget(separator(True))
         done = control("done", w.clear_selection)
         done.setStyleSheet(done.styleSheet() + f"QPushButton:!hover{{background:{PANEL}}} QPushButton:!focus{{border-color:{EDGE}}}")
         bar.addWidget(done)
     else:
-        for (name, status), label in zip(FILTERS.items(), (tr("All"), tr("Unreviewed"), tr("Keepers"), tr("Rejected")), strict=True):
-            count = sum(status is None or f["status"] == status for f in w.rows)
+        for name, label in zip(FILTERS, (tr("All"), tr("Unreviewed"), tr("Keepers"), tr("Rejected")), strict=True):
+            count = session.count(name)
             btn = control("filter", partial(w.filter_by, name), caption=f"{label}   {count}")
             btn.setToolTip(label)
             btn.setFixedHeight(34)
             btn.setCheckable(True)
-            btn.setChecked(w.filter == name)
+            btn.setChecked(state.filter == name)
             btn.setStyleSheet(
                 btn.styleSheet()
                 + f"QPushButton{{color:{SECONDARY}}} QPushButton:checked{{background:#3a342c;border-color:#715f48;color:{PAPER}}}"
             )
             bar.addWidget(btn)
         bar.addStretch()
-        if any(w.rows[i]["status"] for i in w.visible):
+        if session.has_marks(visible):
             bar.addWidget(control("marks" if w.show_marks else "show", w.toggle_marks, glyph="eye"))
             bar.addWidget(separator(True))
-        if w.valid_visible():
+        if session.selectable():
             bar.addWidget(control("select", w.begin_selection))
-    if w.visible:
-        w.sheet_area = SheetArea(w)
+    if visible:
+        w.sheet_area = SheetArea(w, visible)
         w.content.addWidget(w.sheet_area, 1)
     else:
         empty = {"Unreviewed": tr("Every frame has a mark."), "Keepers": tr("No keepers yet."), "Rejected": tr("No rejected frames.")}
         w.content.addStretch(2)
-        w.content.addWidget(text(empty[w.filter], f"font:36px 'Newsreader';color:{PAPER}"), 0, CENTER)
+        w.content.addWidget(text(empty[state.filter], f"font:36px 'Newsreader';color:{PAPER}"), 0, CENTER)
         w.content.addSpacing(18)
         w.content.addWidget(control("rolls", partial(w.filter_by, "All"), caption=tr("Show All Frames")), 0, CENTER)
         w.content.addStretch(4)

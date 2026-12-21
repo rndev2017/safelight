@@ -2,10 +2,7 @@
 # ruff: noqa: E402 -- isolate NegPy storage before its first import
 
 import os
-import hashlib
 import sys
-import json
-import uuid
 import safelight_marks
 import traceback
 from pathlib import Path
@@ -38,7 +35,10 @@ from PyQt6.QtWidgets import (
 from PIL import Image, ImageOps
 from safelight_engine import prepare, render
 from safelight_feedback import FeedbackDialog, FeedbackHistory, load_reports, show_toast
-from safelight_archive import PendingRoll, ProofProgress, delete_unloaded, files_at, scan_subfolders, set_unloaded, unloaded_keys
+from safelight_app.review import ReviewSession
+from safelight_app.roll import FrameData, RollData, with_frame_updates
+from safelight_app.storage import RollStore, RollStoreError, atomic
+from safelight_archive import PendingRoll, ProofProgress, files_at, scan_subfolders
 from safelight_import import RollDialog
 import safelight_review as review_ui
 from negpy.desktop.view.styles import templates
@@ -52,15 +52,10 @@ from negpy.services.export.contact_sheet_roll import SheetFrame
 from negpy.features.exposure.papers import profiles_for_mode
 from negpy.kernel.image.logic import calculate_file_hash
 
+STORE = RollStore(ROOT)
 HERE = Path(__file__).resolve().parent
 CENTER = Qt.AlignmentFlag.AlignCenter
 BASE = dict(values=[0] * 5, q=0, m=False, paper="neutral", sharp=25, vignette=0, glow=0)
-
-
-def atomic(path, data):
-    tmp = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
-    tmp.write_bytes(data)
-    tmp.replace(path)
 
 
 def stamp():
@@ -77,26 +72,22 @@ def ingest(folder, meta, progress):
         raise ValueError(tr("No supported scans found."))
     progress(ProofProgress(0, len(paths)))
     frames = prepare(paths, meta["bw"], meta["crop"])
-    project: dict = dict(**meta, folder=str(folder), key=uuid.uuid4().hex, frames=[], cursor=0)
-    dest = ROOT / "rolls" / project["key"]
-    dest.mkdir(parents=True)
+    key = STORE.create()
+    project: RollData = dict(**meta, folder=str(folder), key=key, frames=[], cursor=0)
     completed = 0
     for i, f in enumerate(frames):
-        row = dict(asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version("Original proof", BASE)])
+        row = FrameData(asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version("Original proof", BASE)])
         try:
-            output = dest / f"{i}.jpg"
-            data = render(f)
-            atomic(output, data)
-            row["proof_sha256"] = hashlib.sha256(data).hexdigest()
+            row["proof_sha256"] = STORE.write_proof(key, i, render(f))
         except Exception as ex:
             row["error"] = str(ex)
         else:
             completed += 1
-            progress(ProofProgress(completed, len(frames), output if completed == 1 else None))
+            progress(ProofProgress(completed, len(frames), STORE.proof_path(key, i) if completed == 1 else None))
         project["frames"].append(row)
     if all("error" in f for f in project["frames"]):
         raise RuntimeError(project["frames"][0]["error"])
-    atomic(dest / "roll.json", json.dumps(project).encode())
+    STORE.save(project)
     return project
 
 
@@ -116,10 +107,12 @@ def develop(row, v, edge):
 
 def proof(r, i, size, mark=False):
     row = r["frames"][i]
-    path = ROOT / "rolls" / r["key"] / f"{i}.jpg"
-    if not path.exists():
+    path = STORE.proof_path(r["key"], i)
+    try:
+        with Image.open(path) as source:
+            im = source.convert("RGB")
+    except FileNotFoundError:
         return Image.new("RGB", size, "#493b38")
-    im = Image.open(path).convert("RGB")
     v = row["history"][-1]["settings"]
     if v["m"]:
         im = ImageOps.mirror(im)
@@ -258,7 +251,7 @@ class Window(QWidget):
         self.auto_review = False
         self.page = None
         self.notice = None
-        self.r: dict = {}
+        self._session: ReviewSession | None = None
         self.menus = QMenuBar(self)
         self.menus.setNativeMenuBar(True)
         self.outer.setMenuBar(self.menus)
@@ -423,14 +416,22 @@ class Window(QWidget):
 
     def archive(self):
         self.setup_page("Archive")
-        paths = sorted((ROOT / "rolls").glob("*/roll.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        archive = STORE.list_rolls()
+        if archive.index_error:
+            QMessageBox.warning(
+                self, tr("Roll Archive"), tr("Could not read unloaded.json. Check the file before you unload, restore or delete a roll.")
+            )
+        if archive.failures:
+            QMessageBox.warning(
+                self, tr("Roll Archive"), tr("Could not read one or more rolls. Check the archive files. You can open the other rolls.")
+            )
         pending = self.imports
         idle = not pending and self.discovery is None
         sub = templates.labeled_action("", tr("Import Subfolders…"), "")
         sub.setCursor(Qt.CursorShape.PointingHandCursor)
         sub.setEnabled(self.discovery is None)
         bind_safelight_actions({"safelight_subfolders": (sub, self.new_subfolders)})
-        if not paths and not pending:
+        if not archive.loaded and not archive.unloaded and not pending and not archive.failures:
             empty = EmptyArchive(self.new, sub)
             empty.setEnabled(self.discovery is None)
             self.content.addWidget(empty, 1)
@@ -444,27 +445,22 @@ class Window(QWidget):
         add.setFixedHeight(38)
         add.setEnabled(self.discovery is None)
         buttons.addWidget(add)
-        try:
-            hidden = unloaded_keys(ROOT)
-        except (ValueError, OSError):
-            hidden = set()
-            QMessageBox.warning(self, tr("Roll Archive"), tr("Could not read unloaded.json."))
-        loaded = [p for p in paths if p.parent.name not in hidden]
-        removed = [p for p in paths if p.parent.name in hidden]
         bar = line(self.content, label(tr("All rolls"), "title"), None)
-        if removed:
+        if archive.unloaded:
             restore = review_ui.control(
-                "unloaded", partial(self.unloaded_rolls, removed), glyph="archive", caption=tr("Unloaded Rolls") + f" ({len(removed)})"
+                "unloaded",
+                partial(self.unloaded_rolls, archive.unloaded),
+                glyph="archive",
+                caption=tr("Unloaded Rolls") + f" ({len(archive.unloaded)})",
             )
             restore.setEnabled(idle)
             bar.addWidget(restore)
-        if not loaded and not pending:
+        if not archive.loaded and not pending:
             self.content.addWidget(label(tr("No rolls loaded"), "brand"))
             self.content.addStretch()
             return
         cards = [self.import_card(item, j == 0) for j, item in enumerate(pending)]
-        for path in loaded:
-            r = json.loads(path.read_text())
+        for r in archive.loaded:
             frames = r["frames"]
             k = sum(x["status"] == "keep" for x in frames)
             u = sum(not x["status"] for x in frames)
@@ -472,12 +468,13 @@ class Window(QWidget):
             col = QVBoxLayout(panel)
             b = button("", partial(self.open_roll, r), "tile")
             b.setEnabled(idle)
-            first = next((i for i, frame in enumerate(frames) if "error" not in frame), 0)
-            b.setIcon(QIcon(pix(proof(r, first, (640, 420)))))
+            cover = self.roll_thumbnail(r, (640, 420))
+            if cover is not None:
+                b.setIcon(QIcon(cover))
             b.setIconSize(QSize(310, 200))
             col.addWidget(b)
             unload = templates.labeled_action("", tr("Unload…"), "")
-            unload.setEnabled(idle)
+            unload.setEnabled(idle and archive.index_error is None)
             bind_safelight_actions({"safelight_unload": (unload, partial(self.unload, r))})
             line(col, ArchiveGrid.title(r["title"], unload.sizeHint().width() + 16), None, unload)
             info = label("   /   ".join(filter(None, (r["film"], r["camera"]))), "mono")
@@ -488,41 +485,34 @@ class Window(QWidget):
             cards.append(panel)
         self.content.addWidget(ArchiveGrid(cards), 1)
 
+    def roll_thumbnail(self, roll, size=(240, 160)):
+        cover = next((i for i, frame in enumerate(roll["frames"]) if "error" not in frame), None)
+        try:
+            return pix(proof(roll, cover, size)) if cover is not None else None
+        except OSError:
+            return None
+
     def unload(self, roll):
         if self.busy:
             return
-        cover = next((i for i, frame in enumerate(roll["frames"]) if "error" not in frame), None)
-        thumb = pix(proof(roll, cover, (240, 160))) if cover is not None else None
-        if review_ui.confirm_unload(self, roll, thumb):
+        if review_ui.confirm_unload(self, roll, self.roll_thumbnail(roll)):
             self.set_visibility(roll["key"], True)
 
-    def unloaded_rolls(self, paths):
+    def unloaded_rolls(self, rolls):
         if self.busy or self.discovery is not None:
             return
         self.dismiss_notice()
-        entries = []
+        entries = [(roll, self.roll_thumbnail(roll)) for roll in rolls]
         try:
-            for path in paths:
-                if path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink():
-                    raise ValueError(path)
-                roll = json.loads(path.read_bytes())
-                if roll["key"] != path.parent.name:
-                    raise ValueError(path)
-                cover = next((i for i, frame in enumerate(roll["frames"]) if "error" not in frame), None)
-                try:
-                    thumb = pix(proof(roll, cover, (240, 160))) if cover is not None else None
-                except OSError:
-                    thumb = None
-                entries.append((roll, thumb))
             choice = review_ui.unloaded_rolls(self, entries)
             if choice is None:
                 return
             index, delete = choice
-            key = paths[index].parent.name
+            roll = rolls[index]
             if not delete:
-                return self.set_visibility(key, False)
-            delete_unloaded(ROOT, key, entries[index][0])
-        except (OSError, ValueError, KeyError, TypeError):
+                return self.set_visibility(roll["key"], False)
+            STORE.delete_unloaded(roll)
+        except RollStoreError:
             self.archive()
             review_ui.notice(self, tr("Could not update the roll. Check the archive files."), [])
             return
@@ -531,12 +521,12 @@ class Window(QWidget):
 
     def set_visibility(self, key, unloaded):
         try:
-            set_unloaded(ROOT, key, unloaded)
-        except (ValueError, OSError):
+            STORE.set_unloaded(key, unloaded)
+        except RollStoreError:
             QMessageBox.warning(self, tr("Roll Archive"), tr("Could not save unloaded.json."))
             return
         if unloaded and self.r.get("key") == key:
-            self.r = {}
+            self._session = None
         self.archive()
         if unloaded:
             review_ui.notice(self, tr("Roll unloaded"), [(tr("Undo"), partial(self.set_visibility, key, False))])
@@ -663,28 +653,71 @@ class Window(QWidget):
             if path:
                 self.enqueue(dialog.pending_rolls())
             else:
-                self.r.update(dialog.values())
-                self.save()
-                self.sheet()
+                candidate = self.r.copy()
+                candidate.update(dialog.values())
+                if self._run_review(self.session.replace_roll, candidate):
+                    self.sheet()
         dialog.deleteLater()
 
-    def save(self):
-        atomic(ROOT / "rolls" / self.r["key"] / "roll.json", json.dumps(self.r).encode())
+    def save(self, candidate=None):
+        STORE.save(self.r if candidate is None else candidate)
 
-    def open_roll(self, r):
-        self.r = r
-        self.i = r["cursor"]
-        self.undo = []
-        self.recent = None
-        self.selected = set()
+    def _run_review(self, command, *args):
+        try:
+            return command(*args)
+        except OSError:
+            QMessageBox.warning(self, tr("Review"), tr("Could not save the review. Check the available disk space and try again."))
+            return False
+
+    def open_roll(self, r: RollData):
+        session = self._run_review(ReviewSession, r, lambda candidate: self.save(candidate))
+        if not session:
+            return
+        self._session = session
         self.show_marks = True
-        self.selecting = False
         self.sheet_position = 0
-        self.visible = []
+        self.sheet_area = None
         self.thumbs = {}
         self.zoom = False
-        self.filter = "All"
-        self.review()
+        self._show_review()
+
+    @property
+    def session(self) -> ReviewSession:
+        if self._session is None:
+            raise RuntimeError("No roll is open")
+        return self._session
+
+    @property
+    def r(self):
+        return self._session.roll if self._session is not None else {}
+
+    @property
+    def i(self):
+        return self.edit_index if self.mode == "Darkroom" else self.session.state.index
+
+    @property
+    def recent(self):
+        return self.session.state.recent
+
+    @property
+    def undo(self):
+        return self.session.state.undo
+
+    @property
+    def selecting(self):
+        return self.session.state.selecting
+
+    @property
+    def selected(self):
+        return self.session.state.selected
+
+    @property
+    def filter(self):
+        return self.session.state.filter
+
+    @property
+    def visible(self):
+        return self.session.visible()
 
     @property
     def rows(self):
@@ -699,7 +732,7 @@ class Window(QWidget):
         return self.row["history"][-1]["settings"]
 
     def remaining(self):
-        return [i for i, f in enumerate(self.rows) if not f["status"] and "error" not in f]
+        return self.session.pending()
 
     def dismiss_notice(self):
         if self.notice is not None:
@@ -708,7 +741,7 @@ class Window(QWidget):
             self.notice = None
 
     def valid_visible(self):
-        return [i for i in self.visible if "error" not in self.rows[i]]
+        return self.session.selectable()
 
     def thumbnail(self, i):
         f = self.rows[i]
@@ -719,66 +752,47 @@ class Window(QWidget):
         return self.thumbs[i][1]
 
     def review(self):
-        todo = self.remaining()
-        self.zoom = False
-        self.filter = "All"
-        self.selected.clear()
-        self.selecting = False
-        if not todo:
-            return self.sheet()
-        if self.i not in todo:
-            self.i = next((i for i in todo if i > self.i), todo[0])
-        self.viewer("Review")
+        if self._run_review(self.session.resume):
+            self.zoom = False
+            self._show_review()
 
-    def viewer(self, mode):
-        if mode == "Review" and self.r["cursor"] != self.i:
-            self.r["cursor"] = self.i
-            self.save()
-        self.setup_page(mode)
-        self.picture = Photo(pix(proof(self.r, self.i, (1800, 1500))))
+    def _show_review(self, *, focus=False):
+        state = self.session.state
+        if state.surface == "Contact sheet":
+            self._draw_sheet()
+            if focus:
+                self.focus_frame(state.index)
+            return
+        self.setup_page(state.surface)
+        self.picture = Photo(pix(proof(self.r, state.index, (1800, 1500))))
         self.picture.setCursor(Qt.CursorShape.PointingHandCursor)
         review_ui.viewer(self, self.picture)
 
     def toggle_zoom(self):
-        if self.mode == "Contact sheet":
-            if self.visible:
-                self.open_frame(self.i)
-        elif self.mode == "Loupe":
+        state = self.session.state
+        if state.surface == "Contact sheet":
+            self.open_frame(state.index)
+        elif state.surface == "Loupe":
             self.sheet()
-        elif self.mode == "Review":
+        else:
             self.zoom = not self.zoom
-            self.viewer("Review")
+            self._show_review()
 
     def sequence(self):
-        if self.mode == "Loupe":
-            return self.valid_visible()
-        if self.mode == "Contact sheet":
-            return self.visible
-        return [i for i, f in enumerate(self.rows) if "error" not in f]
-
-    def can_browse(self, step):
-        seq = self.sequence()
-        return len(seq) > 1 and (self.mode == "Review" or 0 <= seq.index(self.i) + step < len(seq))
+        return self.session.sequence()
 
     def browse(self, step):
-        if not self.can_browse(step):
+        if not self._run_review(self.session.browse, step):
             return
-        seq = self.sequence()
-        self.i = seq[(seq.index(self.i) + step) % len(seq)]
-        self.recent = None
-        if self.mode == "Contact sheet":
+        if self.session.state.surface == "Contact sheet":
             self.dismiss_notice()
-            self.focus_frame(self.i)
+            self.focus_frame(self.session.state.index)
         else:
-            self.viewer(self.mode)
+            self._show_review()
 
     def skip(self):
-        todo = [i for i in self.remaining() if i != self.i]
-        if not todo:
-            return self.sheet()
-        self.i = next((i for i in todo if i > self.i), todo[0])
-        self.recent = None
-        self.viewer("Review")
+        if self._run_review(self.session.skip):
+            self._show_review()
 
     def orientation(self, content):
         tools = review_ui.row()
@@ -788,208 +802,154 @@ class Window(QWidget):
         tools.addStretch()
 
     def turn(self, n):
-        if self.selecting and not self.selected:
-            return
-        for i in self.selected if self.mode == "Contact sheet" and self.selected else [self.i]:
-            if "error" in self.rows[i]:
-                continue
+        targets = [self.edit_index] if self.mode == "Darkroom" else self.session.orientation_targets()
+        versions = {}
+        for i in targets:
             row = self.rows[i]
             v = dict(row["history"][-1]["settings"])
             if n in (0, 2):
                 v.update(q=(n - v["q"]) % 4, m=not v["m"])
             else:
                 v.update(q=(v["q"] + n) % 4)
-            row["history"].append(version({-1: "Rotate left", 1: "Rotate right", 0: "Flip horizontal", 2: "Flip vertical"}[n], v))
-        self.save()
-        if self.mode in ("Review", "Loupe"):
-            self.viewer(self.mode)
-        elif self.mode == "Darkroom":
+            versions[i] = version({-1: "Rotate left", 1: "Rotate right", 0: "Flip horizontal", 2: "Flip vertical"}[n], v)
+        if not self._add_versions(versions):
+            return
+        if self.mode == "Darkroom":
             self.update_photo()
         else:
-            self.sheet()
+            self._show_review()
 
-    def marked_selection(self):
-        return [i for i in self.valid_visible() if i in self.selected and self.rows[i]["status"]]
-
-    def set_decision(self, indices, flag):
-        changes = [(i, self.rows[i]["status"]) for i in indices]
-        self.undo.append((changes, self.filter))
-        for i, _ in changes:
-            self.rows[i]["status"] = flag
-        self.i = changes[0][0]
-        self.recent = self.i if flag == "reject" else None
-        self.save()
+    def _add_versions(self, versions):
+        if not versions:
+            return False
+        candidate = with_frame_updates(self.r, {i: self.rows[i] for i in versions})
+        for i, entry in versions.items():
+            candidate["frames"][i]["history"].append(entry)
+        return self._run_review(self.session.replace_roll, candidate)
 
     def clear_marks(self):
-        if not self.selecting:
+        count = len(self.session.marked_selection())
+        if not self._run_review(self.session.clear_marks):
             return
-        marked = self.marked_selection()
-        if not marked:
-            return
-        self.set_decision(marked, "")
-        self.clear_selection()
-        self.focus_frame(self.i)
-        message = tr("Cleared 1 mark") if len(marked) == 1 else tr("Cleared {count} marks", count=len(marked))
+        self._show_review(focus=True)
+        message = tr("Cleared 1 mark") if count == 1 else tr("Cleared {count} marks", count=count)
         review_ui.notice(self, message, [])
 
     def decide(self, flag, index=None):
-        if self.selecting:
+        if not self._run_review(self.session.decide, flag, index):
             return
-        i = self.i if index is None else index
-        frame = self.rows[i]
-        if "error" in frame or flag not in review_ui.DECISIONS[frame["status"]]:
-            return
-        previous = frame["status"]
-        self.set_decision([i], flag)
-        if self.mode == "Review":
-            if flag:
-                self.review()
-            else:
-                self.viewer("Review")
-        else:
-            before = self.sequence()
-            after = [j for j in before if self.matches(j)]
-            if after and (i not in after or not previous):
-                self.i = next((j for j in after if j > i), after[-1])
-            if self.mode == "Loupe" and after:
-                self.visible = [j for j in self.visible if self.matches(j)]
-                self.viewer("Loupe")
-            else:
-                self.sheet()
-                self.focus_frame(self.i)
-        if flag == "reject":
-            title = tr("Edit Note…") if frame["note"] else tr("Add Note…")
+        if self.session.state.surface == "Review" and flag:
+            self.zoom = False
+        self._show_review(focus=True)
+        i = self.session.state.recent
+        if i is not None:
+            title = tr("Edit Note…") if self.rows[i]["note"] else tr("Add Note…")
             review_ui.notice(self, tr("Frame {number} rejected", number=f"{i + 1:02}"), [(title, partial(self.note, i))])
 
     def revert(self):
-        if not self.undo or self.selecting:
-            return
-        changes, self.filter = self.undo.pop()
-        for i, status in changes:
-            self.rows[i]["status"] = status
-        self.i = changes[0][0]
-        self.recent = None
-        self.save()
-        if self.mode == "Review":
-            self.viewer("Review")
-        elif self.mode == "Loupe":
-            self.visible = [i for i in range(len(self.rows)) if self.matches(i)]
-            self.viewer("Loupe")
-        else:
-            self.sheet()
-            self.focus_frame(self.i)
+        if self._run_review(self.session.undo):
+            self._show_review(focus=True)
 
-    def note(self, i):
-        if i is None or self.rows[i]["status"] != "reject":
+    def note(self, index=None):
+        i = self.session.note_target(index)
+        if i is None:
             return
-        self.dismiss_notice()
         value = review_ui.rejection_note(self, i)
-        if value is None:
+        if value is None or not self._run_review(self.session.set_note, i, value):
             return
-        self.rows[i]["note"] = value
-        self.save()
-        if self.mode == "Contact sheet":
-            self.sheet()
-        else:
-            self.viewer(self.mode)
+        self._show_review()
         show_toast(self, tr("Saved note") if value else tr("Cleared note"))
 
-    def matches(self, i):
-        flag = review_ui.FILTERS[self.filter]
-        return flag is None or self.rows[i]["status"] == flag
+    def sheet(self):
+        self.session.show_sheet(self.edit_index if self.mode == "Darkroom" else None)
+        self._draw_sheet()
 
-    def sheet(self, *, reset=False):
-        if self.mode == "Contact sheet" and self.visible:
+    def _draw_sheet(self, *, reset=False):
+        if self.mode == "Contact sheet" and self.sheet_area is not None:
             self.sheet_position = self.sheet_area.verticalScrollBar().value()
         if reset:
             self.sheet_position = 0
         self.zoom = False
+        self.sheet_area = None
         self.setup_page("Contact sheet")
-        self.visible = [i for i in range(len(self.rows)) if self.matches(i)]
-        if self.visible and self.i not in self.visible:
-            self.i = self.visible[0]
-        self.selected.intersection_update(self.valid_visible())
-        if not self.valid_visible():
-            self.selecting = False
         review_ui.sheet(self)
-        if self.visible:
-            self.sheet_area.verticalScrollBar().setValue(self.sheet_position)
+        if self.sheet_area is not None:
             area = self.sheet_area
+            area.verticalScrollBar().setValue(self.sheet_position)
             QTimer.singleShot(
                 0,
                 lambda: area.verticalScrollBar().setValue(self.sheet_position)
-                if self.mode == "Contact sheet" and self.visible and area is self.sheet_area
+                if self.mode == "Contact sheet" and area is self.sheet_area
                 else None,
             )
 
     def filter_by(self, title):
-        self.filter = title
-        self.selected.clear()
-        self.selecting = False
-        self.recent = None
-        self.sheet(reset=True)
+        self.session.filter_by(title)
+        self._draw_sheet(reset=True)
 
     def begin_selection(self):
-        self.selecting = True
-        self.sheet()
+        if self.session.begin_selection():
+            self._draw_sheet()
 
     def toggle_marks(self):
         self.show_marks = not self.show_marks
-        self.sheet()
+        self._draw_sheet()
 
     def toggle(self, i, on):
-        self.selecting = True
-        if on:
-            self.selected.add(i)
-        else:
-            self.selected.discard(i)
-        self.i = i
-        self.sheet()
+        if self.session.toggle(i, on):
+            self._draw_sheet()
 
     def open_frame(self, i):
-        if "error" in self.rows[i]:
+        if self.mode != "Contact sheet" or self.sheet_area is None:
             return
-        if self.selecting or QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier:
-            return self.toggle(i, i not in self.selected)
-        self.sheet_position = self.sheet_area.verticalScrollBar().value()
-        self.recent = None
-        self.i = i
-        self.viewer("Loupe")
+        extend = bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier)
+        if not self.session.activate_frame(i, extend_selection=extend):
+            return
+        if self.session.state.surface == "Loupe":
+            self.sheet_position = self.sheet_area.verticalScrollBar().value()
+        self._show_review()
+
+    def tile_focused(self, i):
+        if self.mode == "Contact sheet" and self.session.focus_frame(i):
+            self.dismiss_notice()
 
     def focus_frame(self, i):
-        if i in self.visible:
+        if self.sheet_area is not None and i in self.sheet_area.tiles:
             tile = self.sheet_area.tiles[i]
             tile.photo.setFocus()
             self.sheet_area.ensureWidgetVisible(tile, 0, 8)
             self.sheet_position = self.sheet_area.verticalScrollBar().value()
 
     def select_all(self):
-        self.selecting = True
-        self.selected = set(self.valid_visible())
-        self.sheet()
+        if self.session.select_all():
+            self._draw_sheet()
 
     def deselect(self):
-        self.selected.clear()
-        self.sheet()
+        self.session.deselect()
+        self._draw_sheet()
 
     def clear_selection(self):
-        self.selecting = False
-        self.deselect()
+        self.session.clear_selection()
+        self._draw_sheet()
 
     def retry(self, i):
         def done(data):
-            atomic(ROOT / "rolls" / self.r["key"] / f"{i}.jpg", data)
-            self.rows[i]["proof_sha256"] = hashlib.sha256(data).hexdigest()
-            self.rows[i].pop("error", None)
-            self.save()
+            try:
+                candidate = STORE.prepare_retry(self.r, i, data)
+                self.session.replace_roll(candidate)
+            except OSError:
+                message = tr(
+                    "Could not save the proof for {name}. Check the available disk space and try again.", name=self.rows[i]["asset"]["name"]
+                )
+                QMessageBox.warning(self, self.r["title"], message)
+                return
             self.sheet()
 
         self.work("Retrying…", lambda _: develop(self.rows[i], BASE, 1600), done)
 
     def edit(self, i, queue=None):
-        self.i = i
-        self.selecting = False
-        self.selected.clear()
+        self.edit_index = i
+        self.session.clear_selection()
         self.queue = queue or [i]
         self.setup_page("Darkroom")
         content = self.content
@@ -1078,9 +1038,10 @@ class Window(QWidget):
     def change(self, name, v):
         if v == self.settings:
             return
-        self.row["history"].append(version(name, v))
-        self.save()
-        self.update_photo()
+        if self._add_versions({self.i: version(name, v)}):
+            self.update_photo()
+        else:
+            self.edit(self.i, self.queue)
 
     def update_photo(self):
         self.showing = False
@@ -1172,9 +1133,7 @@ class Window(QWidget):
             v = choices[ix][1]
             if name == "Pick better" and step + 1 < rounds:
                 self.options(name, v, step + 1)
-            elif v != self.settings:
-                self.row["history"].append(version(name, v))
-                self.save()
+            elif v != self.settings and self._add_versions({self.i: version(name, v)}):
                 self.edit(self.i, self.queue)
 
         self.work("Preparing comparisons…", collect, pick)
@@ -1198,8 +1157,8 @@ class Window(QWidget):
 
         def restore(j):
             index = boxes[j].currentIndex()
-            self.row["history"].append(version(f"Restored V{index}", hist[index]["settings"]))
-            self.save()
+            if not self._add_versions({self.i: version(f"Restored V{index}", hist[index]["settings"])}):
+                return
             d.accept()
             self.edit(self.i, self.queue)
 
@@ -1241,7 +1200,7 @@ class Window(QWidget):
             review_ui.file_conflict(self, p.name)
             return
         destination = str(p.resolve()).casefold()
-        private = str((ROOT / "rolls").resolve()).casefold() + os.sep
+        private = str(STORE.directory.resolve()).casefold() + os.sep
         if destination.startswith(private) or any(destination == str(Path(f["asset"]["path"]).resolve()).casefold() for f in self.rows):
             QMessageBox.warning(self, tr("Save"), tr("Save a new file outside the Safelight archive."))
             return
@@ -1258,8 +1217,7 @@ class Window(QWidget):
         from safelight_print_ui import PrintDialog
 
         if not self.busy:
-            directory = ROOT / "rolls" / self.r["key"]
-            frames = [f if (directory / f"{i}.jpg").is_file() else dict(f, error="missing") for i, f in enumerate(self.rows)]
+            frames = [f if STORE.proof_path(self.r["key"], i).is_file() else dict(f, error="missing") for i, f in enumerate(self.rows)]
             PrintDialog(self, dict(self.r, frames=frames), proof).exec()
 
     def keyPressEvent(self, e):
@@ -1283,9 +1241,10 @@ class Window(QWidget):
             else:
                 return False
             return True
-        grid = self.mode == "Contact sheet"
+        state = self.session.state
+        grid = state.surface == "Contact sheet"
         if action == "escape":
-            if self.selecting:
+            if state.selecting:
                 self.clear_selection()
             elif self.zoom:
                 self.toggle_zoom()
@@ -1297,11 +1256,11 @@ class Window(QWidget):
             review_ui.shortcuts(self)
         elif action == "undo":
             self.revert()
-        elif action == "note" and not self.selecting:
-            self.note(self.recent if self.recent is not None else self.i)
-        elif grid and not self.visible:
+        elif action == "note" and not state.selecting:
+            self.note()
+        elif grid and self.sheet_area is None:
             return False
-        elif action == "all" and grid and self.valid_visible():
+        elif action == "all" and grid and self.session.selectable():
             self.select_all()
         elif action in ("prev", "next"):
             self.browse(1 if action == "next" else -1)

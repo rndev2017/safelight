@@ -84,7 +84,7 @@ type:
 .PHONY: test
 test:
 	@echo "Running unit tests (pytest)..."
-	@$(UV) pytest tests/ --cov=negpy --cov-report=term-missing
+	@$(UV) pytest tests/ --cov=negpy --cov=safelight_app --cov-report=term-missing
 
 # Auto-format and fix (ruff)
 .PHONY: format

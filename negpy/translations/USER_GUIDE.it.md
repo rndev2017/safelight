@@ -9,10 +9,12 @@ Per la matematica dietro ogni passaggio, leggi [PIPELINE.md](PIPELINE.md).
 ## Safelight per Mac
 
 L’archivio di Safelight contiene i rullini di negativi digitalizzati.
+Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elenco dei rullini chiusi è illeggibile, Safelight mostra tutti i rullini leggibili e disattiva la chiusura, il ripristino e l’eliminazione.
 
 *   **Importa rullino…** Cerca la pellicola, la fotocamera o l’obiettivo. Scrivi il nome se manca. Scegli Colore o B/N. Le diapositive non sono disponibili.
 *   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
 *   **Prepara provini** avvia il lavoro. L’archivio mostra il primo provino e il numero di provini pronti.
+*   **Riprova** crea un nuovo provino per il fotogramma non riuscito. Se il salvataggio non riesce, controlla lo spazio disponibile sul disco e riprova.
 *   **Chiudi…** nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
 *   **Rullini chiusi** elenca i rullini nascosti. Scegli **Ripristina** per riportare un rullino in archivio.
 *   **Elimina rullino** rimuove definitivamente provini, segni, note e cronologia delle modifiche. Le scansioni originali e le foto esportate restano sul disco.
@@ -23,6 +25,7 @@ L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 *   **Annulla** elimina la segnalazione e l’istantanea prima del salvataggio.
 *   **Importa sottocartelle…** crea un rullino per cartella con scansioni. Controlla ogni rullino. **Rimuovi dal gruppo** lascia la cartella sul disco. Puoi aggiungere cartelle durante la preparazione.
 *   **Avvia revisione guidata** apre il primo fotogramma da esaminare. **Continua revisione guidata** conserva i segni. Premi K per tenere o X per scartare. Con N aggiungi una nota privata all’ultimo scarto. Z annulla la decisione.
+*   Se Safelight non riesce a salvare la revisione, i segni e la posizione restano invariati. Controlla lo spazio disponibile sul disco e ripeti l’azione.
 *   Usa ← e → per scorrere i fotogrammi senza contrassegnarli. Premi [ o ] per ruotare il fotogramma. Premi H per ribaltarlo in orizzontale o V per ribaltarlo in verticale.
 *   **Rimuovi segno** sopra la foto riporta il fotogramma in Da esaminare. Per i fotogrammi scartati puoi aggiungere o modificare una nota.
 *   **Provino a contatto** filtra per decisione. Premi la barra spaziatrice per aprire il fotogramma. Sfoglia con le frecce. Cambia la decisione o cancella il segno con la gomma. **Nascondi segni** nasconde i tratti. Usa **Seleziona** per ruotare più fotogrammi insieme.

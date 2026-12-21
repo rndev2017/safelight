@@ -45,3 +45,29 @@ samples/
 # nix build output symlink
 result
 result-*
+
+# Local credentials and signing files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+
+# Local libraries, feedback and test output
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+feedback.json
+feedback/
+rolls/
+*.negpy
+*.log
+.coverage.*
+coverage.xml
+htmlcov/

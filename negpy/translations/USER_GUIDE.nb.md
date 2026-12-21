@@ -5,10 +5,12 @@ NegPy gjør skanninger av filmnegativer og dias til ferdige bilder. Originalfile
 ## Safelight for Mac
 
 Arkivet i Safelight inneholder rullene dine med skannede negativer.
+Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis listen over utlastede ruller er uleselig, viser Safelight alle lesbare ruller og deaktiverer utlasting, gjenoppretting og sletting.
 
 *   **Importer rull…** Søk etter filmtype, kamera eller objektiv. Skriv inn navn som mangler. Velg farge eller svart-hvitt. Lysbilder er ikke tilgjengelige.
 *   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
 *   **Lag prøvebilder** starter behandlingen. Arkivet viser det første prøvebildet og antallet ferdige prøvebilder.
+*   **Prøv igjen** lager et nytt prøvebilde for rammen som feilet. Hvis lagringen mislykkes, sjekk ledig diskplass og prøv igjen.
 *   **Last ut…** skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
 *   **Utlastede ruller** viser skjulte ruller. Velg **Gjenopprett** for å hente en rull tilbake til arkivet.
 *   **Slett rull** fjerner prøvebilder, merker, notater og redigeringshistorikk permanent. De opprinnelige skanningene og eksporterte bildene blir på disken.
@@ -19,6 +21,7 @@ Arkivet i Safelight inneholder rullene dine med skannede negativer.
 *   **Avbryt** forkaster rapporten og skjermbildet.
 *   **Importer undermapper…** lager én rull per mappe med skanninger. Kontroller hver rull. **Fjern fra gruppen** lar mappen ligge på disken. Legg til flere mapper mens prøvebildene blir klare.
 *   **Start gjennomgang** åpner det første bildet uten merke. **Fortsett gjennomgang** beholder merkene. Trykk K for å beholde eller X for å forkaste. N legger et privat notat til det siste forkastede bildet. Z angrer valget.
+*   Hvis Safelight ikke kan lagre en handling under gjennomgangen, beholder du merkene og posisjonen. Sjekk ledig diskplass og gjenta handlingen.
 *   Bla med ← og → uten å merke bildene. Trykk [ eller ] for å rotere. Trykk H for å speilvende vannrett eller V for å speilvende loddrett.
 *   **Fjern merke** over bildet setter bildet tilbake til Ikke vurdert. Du kan legge til eller endre et notat på avviste bilder.
 *   **Kontaktark** filtrerer etter valg. Åpne et bilde med mellomrom. Bla med piltastene. Endre valget eller fjern merket med viskelæret. **Skjul merker** skjuler strekene. Bruk **Velg** for å rotere flere bilder samtidig.

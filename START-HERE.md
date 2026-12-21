@@ -16,6 +16,8 @@ Open the extracted folder and double-click **Install.command**. This developer b
 - Search for a film stock, camera or lens. Type a name if it is missing. **Remove from Batch** skips a folder without changing its files.
 - Turn off **Detect frame edges automatically** to keep the full scan. Click **Prepare Proofs**. You can add folders while Safelight prepares the rolls in order.
 - Click **Unload…** to hide a roll. Safelight keeps all files in place. Click **Undo** immediately or choose **Unloaded Rolls** and **Restore** later.
+- If Safelight cannot read a roll, you can still open the other rolls. Check the archive files before you restore a backup.
+- If a proof fails, click **Retry** on the contact sheet. Check the available disk space if Safelight cannot save it.
 - In **Unloaded Rolls**, the trash icon opens a confirmation. **Delete Roll** permanently removes the proofs, marks, notes and edit history. Safelight keeps the original scans and exports.
 - Use **Clear Mark** above the photo to return a frame to Unreviewed. Choose **Add Note…** or **Edit Note…** on a rejected frame.
 - Use **Start Guided Review** or **Continue Guided Review** to review undecided frames. Press K to keep or X to reject. Press N after X to add a private note. Press Z to undo the last decision.
@@ -34,11 +36,13 @@ Choose **Feedback → View All Feedback…** in the menu bar to read your report
 
 Safelight stores reports in `~/Library/Application Support/Safelight/feedback.json`. Each entry includes the view, frame number when available, time, note and a relative path to a PNG in `feedback/`. The screenshot includes visible photos and file names. Nothing uploads to GitHub.
 
+To report a bug to the project, [open an issue on GitHub](https://github.com/rndev2017/safelight/issues/new/choose). Remove private photos, file paths and notes first.
+
 ## Scope and source
 
 This is an early test build. It uses CPU rendering and may take time on large rolls. Rendering blocks further edits until complete. Multiple previews and history comparisons can be slow. Unreadable scans may require a fresh import. Paper, Look, and Finish are a subset of NegPy. No dust repair UI, advanced masks, ICC monitor validation, or TIFF print export yet. Real Canon RAW scans still need testing.
 
-Read safelight_desktop.py for the Qt app, safelight_engine.py for the processing bridge, and Install.command and Launcher.m for Mac setup. The original browser experiment (safelight.py and safelight_ui.html) is included for reference and is excluded from the installed app. The upstream README describes NegPy's own desktop app.
+Read safelight_desktop.py for the Qt app, safelight_engine.py for the processing bridge, and Install.command and Launcher.m for Mac setup. The original browser experiment (safelight.py and safelight_ui.html) is included for reference and is excluded from the installed app. The [upstream README](README.negpy.md) describes NegPy's own desktop app.
 
 Built from NegPy 0.71.1, upstream archive 95003af8f82a1f9e2fc284b3456f0b4cbff2e667. Safelight additions dated 2026-12-21 use GPL-3.0. See LICENSE, NOTICE.md, and Newsreader-OFL.txt.
 

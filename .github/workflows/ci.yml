@@ -5,8 +5,10 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-  # mz/core runs on demand: gh workflow run ci.yml --ref mz/core
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -48,7 +50,7 @@ jobs:
       - name: Install Dependencies
         # pieusb / plustek are pure Python (+ bundled libusb where needed); without
         # them those backend tests importorskip away.
-        run: uv sync --group dev --group plustek --group pieusb
+        run: uv sync --locked --python 3.13 --group dev --group plustek --group pieusb
 
       - name: Rust checks (fmt, clippy, test)
         # Under uv run, PyO3's build script finds the project's Python 3.13, not the runner's.
@@ -75,7 +77,7 @@ jobs:
             --ignore "call-non-callable"
 
       - name: Run Tests
-        run: uv run pytest tests/ --cov=negpy --cov-report=term-missing --cov-report=xml
+        run: uv run pytest tests/ --cov=negpy --cov=safelight_app --cov-report=term-missing --cov-report=xml
 
       - name: Upload Coverage Report
         uses: actions/upload-artifact@v7
@@ -126,7 +128,15 @@ jobs:
 
       - name: Install Dependencies
         # The dev group brings opencv, which the direct cv2 oracles compare against.
-        run: uv sync --group dev
+        run: uv sync --locked --python 3.13 --group dev
+
+      - name: Check Safelight on Apple silicon
+        if: matrix.os == 'macos-15'
+        run: |
+          bash -n Install.command
+          uv run --locked python check_engine.py
+          uv run --locked python check_desktop.py
+          uv run --locked pytest tests/test_safelight_*.py
 
       - name: negpy_core pins and oracles
         run: uv run pytest tests/test_percentiles.py tests/test_core_same_bits.py tests/test_core_orient.py tests/test_core_ir_downsample.py tests/test_core_flat_curve.py tests/test_core_png.py tests/test_core_resize.py tests/test_core_filter.py tests/test_core_morph.py tests/test_core_gray.py tests/test_core_contours.py tests/test_core_shapes.py tests/test_core_components.py tests/test_core_color.py tests/test_core_warp.py tests/test_core_lab.py tests/test_core_altprocess.py tests/test_core_source_decode.py tests/test_core_loaders.py tests/test_core_logluv.py
