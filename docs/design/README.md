@@ -6,6 +6,11 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [Print Sheet](print-v2.html) · Version 2
+
+Choose a [paper size](previews/print-v2.png). NegPy lays out each dark sheet at the selected size. Use the arrows below the preview to inspect each page.
+The sample print includes all pages. The mockup uses the bundled photo and preserves the frame numbers when you choose Keepers.
+
 ## [Print Sheet](print-v1.html) · Version 1
 
 Preview [a dark contact print](previews/print-v1.png) from NegPy’s `ContactSheetService`. The sample uses the bundled photo and HP5 Plus film edges.
