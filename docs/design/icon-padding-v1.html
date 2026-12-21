@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App icon spacing · Safelight</title>
+<link rel="icon" href="../../media/safelight/icon-small.svg">
+<style>
+@font-face{font-family:Newsreader;src:url('../../Newsreader.ttf') format('truetype');font-display:swap}
+:root{
+  color-scheme:dark;
+  --ink:#171717;--field:#282827;--rule:#363433;--edge:#44413e;--paper:#f4ebdd;
+  --secondary:#bdb7ae;--gold:#cdb491;--selected:#3a342c;--mono:Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(92%,1000px);margin:clamp(28px,6vh,84px) auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{align-items:end;margin-bottom:28px}
+small{font:11px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+h1{font:400 clamp(36px,5.2vw,64px)/1 Newsreader,Georgia,serif;letter-spacing:-.04em;margin:18px 0 0}
+.group{display:flex;align-items:center;gap:2px;padding:3px;background:var(--field);border:1px solid var(--edge);border-radius:9px}
+button{font:500 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:none;border:1px solid transparent;border-radius:6px;color:var(--secondary);padding:7px 13px;cursor:pointer}
+button:hover{background:#31302e;color:var(--paper)}
+button:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+button[aria-pressed="true"]{background:var(--selected);border-color:var(--gold);color:var(--paper)}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;position:relative;background:#333231;border-radius:14px;box-shadow:inset 0 0 0 1px #fff1;color:var(--paper)}
+section.light{background:#e2ddd5;color:#272421}
+section:before{content:"";position:absolute;inset:auto 2% 18px;height:112px;background:#fff1;border-radius:18px;border:1px solid #fff2}
+section.light:before{background:#ffffff55;border-color:#ffffff80}
+article{min-width:0;padding-top:clamp(22px,4vw,44px);position:relative}
+svg{display:block;margin:auto;filter:drop-shadow(0 7px 8px #0003)}
+.large{width:min(200px,24vw);aspect-ratio:1}
+h2{font:400 clamp(19px,2.6vw,28px)/1.15 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:26px 0 6px}
+h2 span{font:12px var(--mono);margin-right:8px;vertical-align:middle;opacity:.8}
+
+article p{font:12px/1.4 var(--mono);margin:0 0 28px;opacity:.8}
+.dock{height:114px;display:grid;place-items:center;margin-bottom:18px}
+.dock svg{filter:drop-shadow(0 2px 3px #0003)}
+footer{margin-top:24px}
+footer p{max-width:49ch;margin:0;color:var(--secondary)}
+strong{font-weight:500;color:var(--paper)}
+.controls{display:flex;gap:14px;align-items:center}
+.controls button{font:13px var(--mono);padding:8px 11px}
+@media(max-width:740px){
+  footer{flex-direction:column-reverse;align-items:flex-start}
+  h2{margin-top:18px}
+  article p{font-size:11px;margin-bottom:18px}
+  .group button{padding-inline:8px}
+}
+@media(max-width:530px){
+  header{margin-bottom:16px}
+  section{border-radius:10px}
+  h2 span{display:block;margin:0 0 6px}
+  .controls{gap:7px;flex-wrap:wrap}
+  .group button{padding-inline:6px}
+}
+</style>
+</head>
+<body>
+<!-- Keep both source drawings with the study so later icon updates cannot change this comparison. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<rect id="tile-40" x=".3" y=".3" width="39.4" height="39.4" rx="9" fill="#272421" stroke="#57524a" stroke-width=".5"/>
+<g id="lamp-40" shape-rendering="crispEdges">
+<rect x="29" y="3" width="4" height="32" fill="#363538"/>
+<rect x="29" y="4" width="3" height="30" fill="#c2b7a6"/>
+<rect x="29" y="4" width="1" height="30" fill="#e9ddc7"/>
+<rect x="31" y="5" width="1" height="28" fill="#625e59"/>
+<rect x="31" y="6" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="9" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="12" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="15" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="18" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="21" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="24" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="27" width="1" height="1" fill="#19191a"/>
+<rect x="31" y="30" width="1" height="1" fill="#19191a"/>
+<rect x="28" y="3" width="5" height="2" fill="#948b7d"/>
+<rect x="28" y="3" width="4" height="1" fill="#e9ddc7"/>
+<rect x="21" y="11" width="12" height="4" fill="#625e59"/>
+<rect x="22" y="11" width="9" height="1" fill="#c2b7a6"/>
+<rect x="22" y="14" width="11" height="1" fill="#363538"/>
+<rect x="28" y="9" width="5" height="8" fill="#948b7d"/>
+<rect x="28" y="9" width="4" height="1" fill="#e9ddc7"/>
+<rect x="29" y="11" width="5" height="5" fill="#363538"/>
+<rect x="30" y="12" width="5" height="3" fill="#19191a"/>
+<rect x="31" y="11" width="3" height="5" fill="#c2b7a6"/>
+<rect x="30" y="12" width="5" height="3" fill="#c2b7a6"/>
+<rect x="31" y="11" width="2" height="1" fill="#e9ddc7"/>
+<rect x="32" y="13" width="2" height="2" fill="#625e59"/>
+<rect x="26" y="32" width="9" height="2" fill="#625e59"/>
+<rect x="27" y="32" width="6" height="1" fill="#c2b7a6"/>
+<rect x="5" y="34" width="31" height="3" fill="#363538"/>
+<rect x="5" y="34" width="30" height="2" fill="#948b7d"/>
+<rect x="5" y="34" width="29" height="1" fill="#e9ddc7"/>
+<rect x="7" y="36" width="3" height="1" fill="#625e59"/>
+<rect x="31" y="36" width="3" height="1" fill="#625e59"/>
+<rect x="13" y="3" width="7" height="2" fill="#948b7d"/>
+<rect x="13" y="3" width="6" height="1" fill="#e9ddc7"/>
+<rect x="15" y="2" width="3" height="1" fill="#625e59"/>
+<rect x="11" y="5" width="11" height="2" fill="#424345"/>
+<rect x="12" y="5" width="8" height="2" fill="#696968"/>
+<rect x="12" y="5" width="7" height="1" fill="#98978e"/>
+<rect x="9" y="7" width="15" height="8" fill="#424345"/>
+<rect x="9" y="7" width="12" height="7" fill="#696968"/>
+<rect x="9" y="7" width="2" height="7" fill="#98978e"/>
+<rect x="10" y="7" width="10" height="1" fill="#d6cfbd"/>
+<rect x="23" y="8" width="1" height="7" fill="#363538"/>
+<rect x="11" y="13" width="10" height="1" fill="#424345"/>
+<rect x="9" y="14" width="14" height="1" fill="#948b7d"/>
+<rect x="12" y="9" width="1" height="2" fill="#242425"/>
+<rect x="14" y="9" width="1" height="2" fill="#242425"/>
+<rect x="16" y="9" width="1" height="2" fill="#242425"/>
+<rect x="18" y="9" width="1" height="2" fill="#242425"/>
+<rect x="9" y="15" width="15" height="2" fill="#363538"/>
+<rect x="6" y="16" width="21" height="2" fill="#19191a"/>
+<rect x="6" y="16" width="20" height="1" fill="#948b7d"/>
+<rect x="6" y="16" width="16" height="1" fill="#e9ddc7"/>
+<rect x="5" y="15" width="3" height="2" fill="#c2b7a6"/>
+<rect x="5" y="15" width="2" height="1" fill="#fffbea"/>
+<rect x="9" y="18" width="14" height="1" fill="#e9ddc7"/>
+<rect x="11" y="19" width="11" height="5" fill="#19191a"/>
+<rect x="10" y="19" width="13" height="1" fill="#625e59"/>
+<rect x="10" y="19" width="8" height="1" fill="#c2b7a6"/>
+<rect x="11" y="21" width="11" height="1" fill="#625e59"/>
+<rect x="11" y="21" width="7" height="1" fill="#c2b7a6"/>
+<rect x="12" y="23" width="9" height="1" fill="#625e59"/>
+<rect x="12" y="23" width="6" height="1" fill="#c2b7a6"/>
+<rect x="13" y="24" width="7" height="2" fill="#363538"/>
+<rect x="13" y="24" width="1" height="2" fill="#948b7d"/>
+<rect x="15" y="24" width="1" height="2" fill="#c2b7a6"/>
+<rect x="14" y="26" width="5" height="1" fill="#e9ddc7"/>
+<rect x="15" y="26" width="3" height="1" fill="#fffbea"/>
+<rect x="23" y="19" width="2" height="2" fill="#625e59"/>
+<rect x="24" y="19" width="1" height="1" fill="#e9ddc7"/>
+<rect x="14" y="27" width="5" height="1" fill="#948165"/>
+<rect x="15" y="27" width="3" height="1" fill="#e9d5a7"/>
+<rect x="15" y="27" width="3" height="1" fill="#fff5d4"/>
+<rect x="13" y="28" width="7" height="1" fill="#948165"/>
+<rect x="14" y="28" width="5" height="1" fill="#e9d5a7"/>
+<rect x="15" y="28" width="3" height="1" fill="#fff5d4"/>
+<rect x="12" y="29" width="9" height="1" fill="#948165"/>
+<rect x="13" y="29" width="7" height="1" fill="#e9d5a7"/>
+<rect x="14" y="29" width="5" height="1" fill="#fff5d4"/>
+<rect x="11" y="30" width="11" height="1" fill="#948165"/>
+<rect x="12" y="30" width="9" height="1" fill="#e9d5a7"/>
+<rect x="14" y="30" width="5" height="1" fill="#fff5d4"/>
+<rect x="10" y="31" width="13" height="1" fill="#948165"/>
+<rect x="11" y="31" width="11" height="1" fill="#e9d5a7"/>
+<rect x="13" y="31" width="7" height="1" fill="#fff5d4"/>
+<rect x="9" y="32" width="15" height="1" fill="#948165"/>
+<rect x="10" y="32" width="13" height="1" fill="#e9d5a7"/>
+<rect x="12" y="32" width="9" height="1" fill="#fff5d4"/>
+<rect x="8" y="33" width="17" height="1" fill="#fff5d4"/>
+<rect x="10" y="33" width="13" height="1" fill="#fffbea"/>
+</g>
+<rect id="tile-16" x=".3" y=".3" width="15.4" height="15.4" rx="3.6" fill="#272421" stroke="#57524a" stroke-width=".5"/>
+<g id="lamp-16" shape-rendering="crispEdges">
+<rect x="11" y="2" width="2" height="11" fill="#c2b7a6"/>
+<rect x="11" y="2" width="1" height="11" fill="#fffbea"/>
+<rect x="8" y="5" width="4" height="2" fill="#948b7d"/>
+<rect x="3" y="3" width="6" height="4" fill="#696968"/>
+<rect x="4" y="2" width="4" height="1" fill="#98978e"/>
+<rect x="3" y="6" width="6" height="1" fill="#424345"/>
+<rect x="2" y="7" width="8" height="1" fill="#e9ddc7"/>
+<rect x="4" y="8" width="4" height="1" fill="#625e59"/>
+<rect x="5" y="9" width="2" height="1" fill="#fffbea"/>
+<rect x="5" y="10" width="2" height="1" fill="#fff5d4"/>
+<rect x="4" y="11" width="4" height="1" fill="#e9d5a7"/>
+<rect x="3" y="12" width="6" height="1" fill="#fff5d4"/>
+<rect x="2" y="13" width="12" height="1" fill="#e9ddc7"/>
+</g>
+
+</defs>
+</svg>
+<main>
+  <header>
+    <div><small>Safelight &nbsp; / &nbsp; App icon &nbsp; / &nbsp; 01</small><h1>Room for the enlarger</h1></div>
+    <div class="group" id="background" role="group" aria-label="Preview background">
+      <button aria-pressed="true">Dark</button>
+      <button aria-pressed="false">Light</button>
+    </div>
+  </header>
+  <section aria-label="Enlarger size inside the same tile">
+    <article data-scale="1">
+      <h2><span>A</span> Current</h2><p>100% scale</p>
+      <div class="dock"></div>
+    </article>
+    <article data-scale="0.9">
+      <h2><span>B</span> Balanced</h2><p>90% scale</p>
+      <div class="dock"></div>
+    </article>
+    <article data-scale="0.8">
+      <h2><span>C</span> Spacious</h2><p>80% scale</p>
+      <div class="dock"></div>
+    </article>
+  </section>
+  <footer>
+    <p><strong>B</strong> gives the lamp and base more space. The lens stays easy to see at Dock size.</p>
+    <div class="controls">
+      <span id="sizeLabel">Dock size</span>
+      <div class="group" id="size" role="group" aria-labelledby="sizeLabel">
+        <button aria-pressed="false">16</button><button aria-pressed="false">32</button>
+        <button aria-pressed="true">48</button><button aria-pressed="false">64</button>
+        <button aria-pressed="false">96</button>
+      </div>
+    </div>
+  </footer>
+</main>
+<script>
+const options = document.querySelectorAll('article');
+function icon(option, size) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const grid = size * window.devicePixelRatio <= 32 ? 16 : 40;
+  const scale = Number(option.dataset.scale);
+  const inset = grid * (1 - scale) / 2;
+  svg.setAttribute('viewBox', '0 0 ' + grid + ' ' + grid);
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Safelight at ' + size + ' pixels');
+  svg.innerHTML = `<use href="#tile-${grid}"/><use href="#lamp-${grid}" transform="translate(${inset} ${inset}) scale(${scale})"/>`;
+  return svg;
+}
+for (const option of options) {
+  const large = icon(option, 200);
+  large.classList.add('large');
+  large.removeAttribute('height');
+  option.prepend(large);
+}
+function dockSize(size) {
+  for (const option of options) option.querySelector('.dock').replaceChildren(icon(option, size));
+}
+dockSize(48);
+for (const group of document.querySelectorAll('.group')) {
+  const buttons = group.querySelectorAll('button');
+  for (const button of buttons) button.onclick = () => {
+    for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+    if (group.id === 'size') dockSize(Number(button.textContent));
+    else document.querySelector('section').classList.toggle('light', button === buttons[1]);
+  };
+}
+</script>
+</body>
+</html>

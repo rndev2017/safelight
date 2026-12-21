@@ -6,6 +6,12 @@ Open a local HTML file to try a design. The previews use the bundled Newsreader 
 
 Use the design system for new Safelight screens. It collects the colors, type styles and controls from the Mac app. The versioned studies below show how each screen fits together.
 
+## [App icon padding · Version 1](icon-padding-v1.html)
+
+Compare the current icon with two smaller enlargers on the same tile. Switch backgrounds and try each Dock size. Option B uses 90% of the original artwork size. Option C uses 80%.
+
+![Three enlargers with different spacing](previews/icon-padding-v1.png)
+
 ## [Import and archive · Version 2](import-v2.html)
 
 The batch preview uses three sample folders. Select a roll to check its details. Choose Color or B&W for each roll. **Remove from Batch** leaves a folder out of this import.
