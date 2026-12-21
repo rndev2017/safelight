@@ -23,6 +23,7 @@ def fail(*exc):
 sys.excepthook = fail
 with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
+    from safelight_app.roll import latest_settings
     from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QSlider, QPushButton
     from PyQt6.QtWidgets import QWidget
     from safelight_view import EmptyArchive, SafelightAlert, SafelightDialog
@@ -191,10 +192,10 @@ with TemporaryDirectory() as temp:
     assert w.busy and w.phase.text() == "Checking scans" and not w.message.isVisible()
     wait()
     assert progress == [0, 1, 2, 3]
-    assert w.r["lens"] == "Custom lens"
+    assert w.session.roll["lens"] == "Custom lens"
     w.sheet()
     w.page.findChild(QPushButton, "guided").click()
-    assert w.mode == "Review" and w.i == 0
+    assert w.mode == "Review" and w.session.state.index == 0
     shot("review")
 
     def search_shortcuts():
@@ -217,14 +218,14 @@ with TemporaryDirectory() as temp:
 
     QTimer.singleShot(30, search_shortcuts)
     QTest.keyClick(w.page, Qt.Key.Key_Question)
-    assert w.mode == "Review" and w.i == 0 and len(w.row["history"]) == 1
+    assert w.mode == "Review" and w.session.state.index == 0 and len(w.session.current_frame["history"]) == 1
     for modifiers in (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.KeypadModifier):
         QTest.keyClick(w.page, Qt.Key.Key_Right, modifiers)
-        assert w.i == 1
+        assert w.session.state.index == 1
         QTest.keyClick(w.page, Qt.Key.Key_Left, modifiers)
-        assert w.i == 0
+        assert w.session.state.index == 0
     QTest.keyClick(w.page, Qt.Key.Key_Left, Qt.KeyboardModifier.KeypadModifier)
-    assert w.i == 2
+    assert w.session.state.index == 2
     for key, turns, mirror in (
         (Qt.Key.Key_BracketLeft, 3, False),
         (Qt.Key.Key_BracketRight, 0, False),
@@ -234,10 +235,11 @@ with TemporaryDirectory() as temp:
         (Qt.Key.Key_H, 0, False),
     ):
         QTest.keyClick(w.page, key)
-        assert (w.i, w.settings["q"], w.settings["m"]) == (2, turns, mirror)
-    assert not any(f["status"] for f in w.rows)
+        settings = latest_settings(w.session.current_frame)
+        assert (w.session.state.index, settings["q"], settings["m"]) == (2, turns, mirror)
+    assert not any(f["status"] for f in w.session.frames)
     QTest.keyClick(w.page, Qt.Key.Key_Right, Qt.KeyboardModifier.KeypadModifier)
-    assert w.i == 0
+    assert w.session.state.index == 0
     QTimer.singleShot(0, annotate)
     w.feedback.click()
     previous, second = json.loads(index.read_text())
@@ -256,12 +258,12 @@ with TemporaryDirectory() as temp:
     assert "(2)" in w.reports_action.text()
     QTimer.singleShot(0, check_history)
     w.reports_action.trigger()
-    assert w.row["status"] == "" and len(w.row["history"]) == 1
-    assert [v["asset"]["name"] for v in w.rows] == ["1.tif", "2.tif", "10.tif"]
+    assert w.session.current_frame["status"] == "" and len(w.session.current_frame["history"]) == 1
+    assert [v["asset"]["name"] for v in w.session.frames] == ["1.tif", "2.tif", "10.tif"]
     for key in [Qt.Key.Key_K, Qt.Key.Key_X, Qt.Key.Key_K]:
         QTest.keyClick(w, key)
         wait()
-    assert [v["status"] for v in w.rows] == ["keep", "reject", "keep"]
+    assert [v["status"] for v in w.session.frames] == ["keep", "reject", "keep"]
     shot("sheet")
 
     def inspect_menu():
@@ -293,23 +295,23 @@ with TemporaryDirectory() as temp:
     assert actions.findChild(QPushButton, "note").text() == "Add Note…"
     assert actions.findChild(QPushButton, "clear")
     assert actions.geometry().bottom() < w.picture.geometry().top()
-    before = len(w.undo)
+    before = len(w.session.state.undo)
     w.decide("reject")
-    assert len(w.undo) == before
+    assert len(w.session.state.undo) == before
     w.decide("")
     w.decide("reject")
-    assert w.mode == "Loupe" and w.i == 2 and w.recent == 1
+    assert w.mode == "Loupe" and w.session.state.index == 2 and w.session.state.recent == 1
     w.sheet()
     w.decide("", 1)
     w.page.findChild(QPushButton, "resume").click()
-    assert w.mode == "Review" and w.i == 1
-    assert [f["status"] for f in w.rows] == ["keep", "", "keep"]
+    assert w.mode == "Review" and w.session.state.index == 1
+    assert [f["status"] for f in w.session.frames] == ["keep", "", "keep"]
     w.sheet()
     w.filter_by("Unreviewed")
     assert not w.page.findChild(QPushButton, "marks")
     w.open_frame(1)
     w.decide("reject")
-    assert not w.visible and w.mode == "Contact sheet" and w.recent == 1
+    assert not w.session.visible() and w.mode == "Contact sheet" and w.session.state.recent == 1
     assert all(b.text() != "Undo" for b in w.notice.findChildren(QPushButton))
     assert not w.page.findChild(QPushButton, "marks")
 
@@ -323,59 +325,61 @@ with TemporaryDirectory() as temp:
 
     QTimer.singleShot(0, write_note)
     QTest.keyClick(w, Qt.Key.Key_N)
-    assert [f["note"] for f in w.rows] == ["", "X K Z H V [] blurred", ""]
+    assert [f["note"] for f in w.session.frames] == ["", "X K Z H V [] blurred", ""]
     QTest.keyClick(w, Qt.Key.Key_Z)
-    assert w.visible == [1] and not w.rows[1]["status"]
+    assert w.session.visible() == [1] and not w.session.frames[1]["status"]
     w.decide("reject", 1)
     w.filter_by("All")
 
     w.filter_by("Keepers")
-    assert w.visible == [0, 2]
+    assert w.session.visible() == [0, 2]
     w.filter_by("Rejected")
-    assert w.visible == [1]
+    assert w.session.visible() == [1]
     w.filter_by("All")
-    w.toggle(1, True)
+    w.begin_selection()
+    w.open_frame(1)
     wait()
     w.turn(1)
     wait()
     w.clear_selection()
-    assert len(w.rows[1]["history"]) == 2
+    assert len(w.session.frames[1]["history"]) == 2
     assert not w.page.findChild(QPushButton, "undo")
-    original_rows = deepcopy(w.rows)
+    original_rows = deepcopy(w.session.frames)
     w.begin_selection()
     w.select_all()
     w.page.findChild(QPushButton, "reset").click()
-    assert not w.selected and w.rows == original_rows
-    w.toggle(0, True)
-    w.toggle(1, True)
+    assert not w.session.state.selected and w.session.frames == original_rows
+    w.open_frame(0)
+    w.open_frame(1)
     w.page.findChild(QPushButton, "clear_marks").click()
-    assert not w.selecting and not w.selected
-    assert [f["status"] for f in w.rows] == ["", "", "keep"]
-    saved = Path(temp) / "rolls" / w.r["key"] / "roll.json"
-    assert json.loads(saved.read_text())["frames"] == json.loads(json.dumps(w.rows))
-    assert w.rows[1]["history"] == original_rows[1]["history"]
-    assert w.rows[1]["note"] == original_rows[1]["note"]
-    w.toggle(0, True)
+    assert not w.session.state.selecting and not w.session.state.selected
+    assert [f["status"] for f in w.session.frames] == ["", "", "keep"]
+    saved = Path(temp) / "rolls" / w.session.roll["key"] / "roll.json"
+    assert json.loads(saved.read_text())["frames"] == json.loads(json.dumps(w.session.frames))
+    assert w.session.frames[1]["history"] == original_rows[1]["history"]
+    assert w.session.frames[1]["note"] == original_rows[1]["note"]
+    w.begin_selection()
+    w.open_frame(0)
     assert not w.page.findChild(QPushButton, "clear_marks")
-    w.toggle(2, True)
+    w.open_frame(2)
     w.page.findChild(QPushButton, "clear").click()
-    assert not any(f["status"] for f in w.rows)
+    assert not any(f["status"] for f in w.session.frames)
     QTest.keyClick(w, Qt.Key.Key_Z)
-    assert [f["status"] for f in w.rows] == ["", "", "keep"]
+    assert [f["status"] for f in w.session.frames] == ["", "", "keep"]
     w.review()
     QTest.keyClick(w, Qt.Key.Key_Z)
-    assert w.rows == original_rows
+    assert w.session.frames == original_rows
     w.sheet()
     w.filter_by("Keepers")
     w.select_all()
     w.page.findChild(QPushButton, "clear_marks").click()
-    assert not w.visible and w.filter == "Keepers" and not w.selecting
-    assert w.rows[1] == original_rows[1]
+    assert not w.session.visible() and w.session.state.filter == "Keepers" and not w.session.state.selecting
+    assert w.session.frames[1] == original_rows[1]
     QTest.keyClick(w, Qt.Key.Key_Z)
-    assert w.rows == original_rows and w.visible == [0, 2]
+    assert w.session.frames == original_rows and w.session.visible() == [0, 2]
     w.filter_by("All")
-    assert pdf(w.r, [0, 1, 2], True).startswith(b"%PDF")
-    assert pdf(w.r, [0, 2], False).startswith(b"%PDF")
+    assert pdf(w.session.roll, [0, 1, 2], True).startswith(b"%PDF")
+    assert pdf(w.session.roll, [0, 2], False).startswith(b"%PDF")
     from safelight_print_ui import PrintDialog
 
     def inspect_print():
@@ -395,8 +399,16 @@ with TemporaryDirectory() as temp:
     QTimer.singleShot(0, inspect_print)
     w.export()
     wait()
+    review_state = w.session.state
+    resume_at = w.session.roll["cursor"]
     w.edit(0, [0, 2])
     wait()
+    w.step(1)
+    wait()
+    assert w.edit_index == 2 and w.session.state == review_state
+    w.step(-1)
+    wait()
+    assert w.edit_index == 0
     shot("editor")
     w.page.findChildren(QSlider)[0].setValue(32)
     wait()
@@ -405,15 +417,19 @@ with TemporaryDirectory() as temp:
     wait()
     w.turn(1)
     wait()
-    img = Image.open(BytesIO(develop(w.row, w.settings, 0)))
+    edited = w.session.frames[w.edit_index]
+    img = Image.open(BytesIO(develop(edited, latest_settings(edited), 0)))
     assert img.height > img.width
-    assert len(w.row["history"]) == 3
+    assert len(edited["history"]) == 3
+    assert latest_settings(edited)["values"][0] == 32
+    assert w.session.state == review_state and w.session.roll["cursor"] == resume_at
     w.archive()
     wait()
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
-    assert len(w.rows[0]["history"]) == 3
-    key = w.r["key"]
+    assert len(w.session.frames[0]["history"]) == 3
+    assert w.session.roll["cursor"] == resume_at and not w.session.state.undo
+    key = w.session.roll["key"]
     w.archive()
     wait()
 
@@ -450,8 +466,8 @@ with TemporaryDirectory() as temp:
     assert saved == roll_files() and original == digest()
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
-    assert w.r["key"] == key and len(w.rows[0]["history"]) == 3
-    assert w.rows[1]["note"] == "X K Z H V [] blurred"
+    assert w.session.roll["key"] == key and len(w.session.frames[0]["history"]) == 3
+    assert w.session.frames[1]["note"] == "X K Z H V [] blurred"
     assert original == digest()
     from safelight_archive import scan_subfolders
 

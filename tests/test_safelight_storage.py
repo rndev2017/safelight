@@ -58,7 +58,7 @@ def test_partial_import_and_retry_preserve_frame_numbers(safelight, safelight_wi
 
     window = safelight_window
     window.open_roll(json.loads(manifest.read_bytes()))
-    assert window.i == 1
+    assert window.session.state.index == 1
     window.sheet()
     unreadable.clear()
     monkeypatch.setattr(window, "work", lambda text, task, done: done(task(None)))
@@ -67,7 +67,7 @@ def test_partial_import_and_retry_preserve_frame_numbers(safelight, safelight_wi
     del frames[0]["error"]
     frames[0]["proof_sha256"] = sha256((directory / "0.jpg").read_bytes()).hexdigest()
     assert json.loads(manifest.read_bytes()) == saved
-    assert window.valid_visible() == [0, 1, 2]
+    assert window.session.selectable() == [0, 1, 2]
 
 
 def test_all_failed_proofs_publish_no_roll(safelight, scans, roll_metadata, monkeypatch):
@@ -89,15 +89,15 @@ def test_archive_opens_only_the_loaded_roll_at_its_saved_cursor(safelight, safel
     safelight_window.archive()
     (tile,) = safelight_window.page.findChildren(QPushButton, "tile")
     tile.click()
-    assert safelight_window.r == json.loads(loaded.read_bytes())
-    assert safelight_window.i == 6
+    assert safelight_window.session.roll == json.loads(loaded.read_bytes())
+    assert safelight_window.session.state.index == 6
 
 
 @pytest.mark.parametrize("operation", ["write_bytes", "replace"])
-def test_failed_save_leaves_previous_manifest_intact(operation, safelight_window, roll_file, monkeypatch):
+def test_failed_save_leaves_previous_manifest_intact(operation, store, roll_file, monkeypatch):
     before = roll_file.read_bytes()
-    safelight_window.open_roll(json.loads(before))
-    safelight_window.r["notes"] = "New notes"
+    candidate = json.loads(before)
+    candidate["notes"] = "New notes"
 
     def fail(path, value):
         if operation == "write_bytes":
@@ -108,18 +108,18 @@ def test_failed_save_leaves_previous_manifest_intact(operation, safelight_window
     with monkeypatch.context() as patch:
         patch.setattr(Path, operation, fail)
         with pytest.raises(OSError, match="No space"):
-            safelight_window.save()
+            store.save(candidate)
     assert roll_file.read_bytes() == before
-    safelight_window.save()
+    store.save(candidate)
     assert json.loads(roll_file.read_bytes())["notes"] == "New notes"
 
 
-def test_serialization_failure_leaves_previous_manifest_intact(safelight_window, roll_file):
+def test_serialization_failure_leaves_previous_manifest_intact(store, roll_file):
     before = roll_file.read_bytes()
-    safelight_window.open_roll(json.loads(before))
-    safelight_window.r["extra"] = object()
+    candidate = json.loads(before)
+    candidate["extra"] = object()
     with pytest.raises(TypeError):
-        safelight_window.save()
+        store.save(candidate)
     assert roll_file.read_bytes() == before
 
 

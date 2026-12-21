@@ -36,7 +36,7 @@ from PIL import Image, ImageOps
 from safelight_engine import prepare, render
 from safelight_feedback import FeedbackDialog, FeedbackHistory, load_reports, show_toast
 from safelight_app.review import ReviewSession
-from safelight_app.roll import FrameData, RollData, with_frame_updates
+from safelight_app.roll import FrameData, RollData, latest_settings, with_frame_updates
 from safelight_app.storage import RollStore, RollStoreError, atomic
 from safelight_archive import PendingRoll, ProofProgress, files_at, scan_subfolders
 from safelight_import import RollDialog
@@ -113,7 +113,7 @@ def proof(r, i, size, mark=False):
             im = source.convert("RGB")
     except FileNotFoundError:
         return Image.new("RGB", size, "#493b38")
-    v = row["history"][-1]["settings"]
+    v = latest_settings(row)
     if v["m"]:
         im = ImageOps.mirror(im)
     im = im.rotate(-90 * v["q"], expand=True)
@@ -252,6 +252,8 @@ class Window(QWidget):
         self.page = None
         self.notice = None
         self._session: ReviewSession | None = None
+        self._workspace = "Archive"
+        self.sheet_area = None
         self.menus = QMenuBar(self)
         self.menus.setNativeMenuBar(True)
         self.outer.setMenuBar(self.menus)
@@ -321,7 +323,11 @@ class Window(QWidget):
         if isinstance(target, FeedbackDialog):
             return
         shot = target.grab().toImage()
-        frame = None if self.mode == "Archive" else self.i + 1
+        frame = None
+        if self.mode == "Darkroom":
+            frame = self.edit_index + 1
+        elif self.mode != "Archive":
+            frame = self.session.state.index + 1
         dialog = FeedbackDialog(target, shot, ROOT, self.mode, frame, repo=None)
         if dialog.exec():
             show_toast(target, tr("Saved feedback"))
@@ -366,11 +372,17 @@ class Window(QWidget):
         self.worker.finished.connect(finish)
         self.worker.start()
 
-    def setup_page(self, mode):
+    @property
+    def mode(self):
+        return self.session.state.surface if self._workspace == "Review" else self._workspace
+
+    def setup_page(self, workspace):
         self.dismiss_notice()
-        self.mode = mode
-        reviewing = mode in ("Review", "Contact sheet", "Loupe")
-        self.setWindowTitle("Safelight" if mode == "Archive" else self.r["title"] + " · Safelight")
+        self.sheet_area = None
+        self._workspace = workspace
+        mode = self.mode
+        reviewing = workspace == "Review"
+        self.setWindowTitle("Safelight" if mode == "Archive" else self.session.roll["title"] + " · Safelight")
         self.outer.setContentsMargins(*((0, 0, 0, 0) if reviewing else (34, 20, 34, 20)))
         self.outer.setSpacing(0 if reviewing else 6)
         self.feedback.setVisible(mode != "Loupe" and not (mode == "Review" and self.zoom))
@@ -525,7 +537,7 @@ class Window(QWidget):
         except RollStoreError:
             QMessageBox.warning(self, tr("Roll Archive"), tr("Could not save unloaded.json."))
             return
-        if unloaded and self.r.get("key") == key:
+        if unloaded and self._session is not None and self._session.roll["key"] == key:
             self._session = None
         self.archive()
         if unloaded:
@@ -648,19 +660,16 @@ class Window(QWidget):
             if not batch:
                 return show_toast(self, tr("This folder is already in the queue."))
             path = next(iter(batch))
-        dialog = RollDialog(self, path, self.r, batch=batch)
+        dialog = RollDialog(self, path, {} if path else self.session.roll, batch=batch)
         if dialog.exec():
             if path:
                 self.enqueue(dialog.pending_rolls())
             else:
-                candidate = self.r.copy()
+                candidate = self.session.roll.copy()
                 candidate.update(dialog.values())
                 if self._run_review(self.session.replace_roll, candidate):
                     self.sheet()
         dialog.deleteLater()
-
-    def save(self, candidate=None):
-        STORE.save(self.r if candidate is None else candidate)
 
     def _run_review(self, command, *args):
         try:
@@ -669,8 +678,8 @@ class Window(QWidget):
             QMessageBox.warning(self, tr("Review"), tr("Could not save the review. Check the available disk space and try again."))
             return False
 
-    def open_roll(self, r: RollData):
-        session = self._run_review(ReviewSession, r, lambda candidate: self.save(candidate))
+    def open_roll(self, roll: RollData):
+        session = self._run_review(ReviewSession, roll, STORE.save)
         if not session:
             return
         self._session = session
@@ -687,68 +696,18 @@ class Window(QWidget):
             raise RuntimeError("No roll is open")
         return self._session
 
-    @property
-    def r(self):
-        return self._session.roll if self._session is not None else {}
-
-    @property
-    def i(self):
-        return self.edit_index if self.mode == "Darkroom" else self.session.state.index
-
-    @property
-    def recent(self):
-        return self.session.state.recent
-
-    @property
-    def undo(self):
-        return self.session.state.undo
-
-    @property
-    def selecting(self):
-        return self.session.state.selecting
-
-    @property
-    def selected(self):
-        return self.session.state.selected
-
-    @property
-    def filter(self):
-        return self.session.state.filter
-
-    @property
-    def visible(self):
-        return self.session.visible()
-
-    @property
-    def rows(self):
-        return self.r["frames"]
-
-    @property
-    def row(self):
-        return self.rows[self.i]
-
-    @property
-    def settings(self):
-        return self.row["history"][-1]["settings"]
-
-    def remaining(self):
-        return self.session.pending()
-
     def dismiss_notice(self):
         if self.notice is not None:
             self.notice.hide()
             self.notice.deleteLater()
             self.notice = None
 
-    def valid_visible(self):
-        return self.session.selectable()
-
     def thumbnail(self, i):
-        f = self.rows[i]
-        settings = f["history"][-1]["settings"]
+        f = self.session.frames[i]
+        settings = latest_settings(f)
         token = (settings["q"], settings["m"], f["status"] if self.show_marks else "")
         if i not in self.thumbs or self.thumbs[i][0] != token:
-            self.thumbs[i] = (token, pix(proof(self.r, i, (650, 432), self.show_marks)))
+            self.thumbs[i] = (token, pix(proof(self.session.roll, i, (650, 432), self.show_marks)))
         return self.thumbs[i][1]
 
     def review(self):
@@ -763,8 +722,8 @@ class Window(QWidget):
             if focus:
                 self.focus_frame(state.index)
             return
-        self.setup_page(state.surface)
-        self.picture = Photo(pix(proof(self.r, state.index, (1800, 1500))))
+        self.setup_page("Review")
+        self.picture = Photo(pix(proof(self.session.roll, state.index, (1800, 1500))))
         self.picture.setCursor(Qt.CursorShape.PointingHandCursor)
         review_ui.viewer(self, self.picture)
 
@@ -777,9 +736,6 @@ class Window(QWidget):
         else:
             self.zoom = not self.zoom
             self._show_review()
-
-    def sequence(self):
-        return self.session.sequence()
 
     def browse(self, step):
         if not self._run_review(self.session.browse, step):
@@ -805,8 +761,8 @@ class Window(QWidget):
         targets = [self.edit_index] if self.mode == "Darkroom" else self.session.orientation_targets()
         versions = {}
         for i in targets:
-            row = self.rows[i]
-            v = dict(row["history"][-1]["settings"])
+            row = self.session.frames[i]
+            v = dict(latest_settings(row))
             if n in (0, 2):
                 v.update(q=(n - v["q"]) % 4, m=not v["m"])
             else:
@@ -822,7 +778,7 @@ class Window(QWidget):
     def _add_versions(self, versions):
         if not versions:
             return False
-        candidate = with_frame_updates(self.r, {i: self.rows[i] for i in versions})
+        candidate = with_frame_updates(self.session.roll, {i: self.session.frames[i] for i in versions})
         for i, entry in versions.items():
             candidate["frames"][i]["history"].append(entry)
         return self._run_review(self.session.replace_roll, candidate)
@@ -843,7 +799,7 @@ class Window(QWidget):
         self._show_review(focus=True)
         i = self.session.state.recent
         if i is not None:
-            title = tr("Edit Note…") if self.rows[i]["note"] else tr("Add Note…")
+            title = tr("Edit Note…") if self.session.frames[i]["note"] else tr("Add Note…")
             review_ui.notice(self, tr("Frame {number} rejected", number=f"{i + 1:02}"), [(title, partial(self.note, i))])
 
     def revert(self):
@@ -865,13 +821,12 @@ class Window(QWidget):
         self._draw_sheet()
 
     def _draw_sheet(self, *, reset=False):
-        if self.mode == "Contact sheet" and self.sheet_area is not None:
+        if self.sheet_area is not None:
             self.sheet_position = self.sheet_area.verticalScrollBar().value()
         if reset:
             self.sheet_position = 0
         self.zoom = False
-        self.sheet_area = None
-        self.setup_page("Contact sheet")
+        self.setup_page("Review")
         review_ui.sheet(self)
         if self.sheet_area is not None:
             area = self.sheet_area
@@ -894,10 +849,6 @@ class Window(QWidget):
     def toggle_marks(self):
         self.show_marks = not self.show_marks
         self._draw_sheet()
-
-    def toggle(self, i, on):
-        if self.session.toggle(i, on):
-            self._draw_sheet()
 
     def open_frame(self, i):
         if self.mode != "Contact sheet" or self.sheet_area is None:
@@ -935,28 +886,31 @@ class Window(QWidget):
     def retry(self, i):
         def done(data):
             try:
-                candidate = STORE.prepare_retry(self.r, i, data)
+                candidate = STORE.prepare_retry(self.session.roll, i, data)
                 self.session.replace_roll(candidate)
             except OSError:
                 message = tr(
-                    "Could not save the proof for {name}. Check the available disk space and try again.", name=self.rows[i]["asset"]["name"]
+                    "Could not save the proof for {name}. Check the available disk space and try again.",
+                    name=self.session.frames[i]["asset"]["name"],
                 )
-                QMessageBox.warning(self, self.r["title"], message)
+                QMessageBox.warning(self, self.session.roll["title"], message)
                 return
             self.sheet()
 
-        self.work("Retrying…", lambda _: develop(self.rows[i], BASE, 1600), done)
+        self.work("Retrying…", lambda _: develop(self.session.frames[i], BASE, 1600), done)
 
     def edit(self, i, queue=None):
         self.edit_index = i
         self.session.clear_selection()
         self.queue = queue or [i]
         self.setup_page("Darkroom")
+        frame = self.session.frames[i]
+        settings = latest_settings(frame)
         content = self.content
         line(
             content,
             button("←", lambda: self.step(-1)),
-            label(f"FRAME {i + 1:02}   /   " + self.row["asset"]["name"], "mono"),
+            label(f"FRAME {i + 1:02}   /   " + frame["asset"]["name"], "mono"),
             button("→", lambda: self.step(1)),
             None,
             button("History & compare", self.history, "edge"),
@@ -966,7 +920,7 @@ class Window(QWidget):
         content.addLayout(stage, 1)
         left = QVBoxLayout()
         stage.addLayout(left, 1)
-        self.picture = Photo(pix(proof(self.r, i, (1600, 1600))))
+        self.picture = Photo(pix(proof(self.session.roll, i, (1600, 1600))))
         self.picture.setStyleSheet("background:#ffffff;padding:22px")
         left.addWidget(self.picture, 1)
         self.orientation(left)
@@ -980,21 +934,26 @@ class Window(QWidget):
         col.setSpacing(9)
         col.addWidget(label("Print", "brand"))
         paper = QComboBox()
-        for key, p in profiles_for_mode(self.row["config"]["process_mode"]):
+        for key, p in profiles_for_mode(frame["config"]["process_mode"]):
             paper.addItem(p.label, key)
-        paper.setCurrentIndex(max(0, paper.findData(self.settings["paper"])))
-        paper.activated.connect(lambda _: self.change("Paper · " + paper.currentText(), dict(self.settings, paper=paper.currentData())))
+        paper.setCurrentIndex(max(0, paper.findData(settings["paper"])))
+
+        def change_paper():
+            values = dict(latest_settings(self.session.frames[i]), paper=paper.currentData())
+            self.change("Paper · " + paper.currentText(), values)
+
+        paper.activated.connect(change_paper)
         col.addWidget(paper)
         line(
             col,
             button("Test strip", lambda: self.options("Test strip"), "edge"),
             button("Pick better", lambda: self.options("Pick better"), "edge"),
         )
-        if not self.r["bw"]:
+        if not self.session.roll["bw"]:
             col.addWidget(button("Ring-around", lambda: self.options("Ring-around"), "edge"))
 
         def control(name, key, lo=-100, hi=100):
-            val = self.settings["values"][key] if isinstance(key, int) else self.settings[key]
+            val = settings["values"][key] if isinstance(key, int) else settings[key]
             txt = label(str(val), "mono")
             line(col, label(name), None, txt)
             s = QSlider(Qt.Orientation.Horizontal)
@@ -1004,7 +963,7 @@ class Window(QWidget):
             s.valueChanged.connect(lambda v: txt.setText(str(v)))
 
             def apply():
-                v = dict(self.settings)
+                v = latest_settings(self.session.frames[i]).copy()
                 if isinstance(key, int):
                     v["values"] = v["values"].copy()
                     v["values"][key] = s.value()
@@ -1018,11 +977,11 @@ class Window(QWidget):
 
         control("Print density", 0)
         control("Contrast", 1)
-        if not self.r["bw"]:
+        if not self.session.roll["bw"]:
             control("Warmth", 2)
             control("Tint", 3)
         col.addWidget(label("Look", "brand"))
-        if not self.r["bw"]:
+        if not self.session.roll["bw"]:
             control("Color intensity", 4)
         control("Glow", "glow", 0)
         col.addWidget(label("Finish", "brand"))
@@ -1033,23 +992,25 @@ class Window(QWidget):
         self.update_photo()
 
     def step(self, n):
-        self.edit(self.queue[(self.queue.index(self.i) + n) % len(self.queue)], self.queue)
+        self.edit(self.queue[(self.queue.index(self.edit_index) + n) % len(self.queue)], self.queue)
 
     def change(self, name, v):
-        if v == self.settings:
+        if v == latest_settings(self.session.frames[self.edit_index]):
             return
-        if self._add_versions({self.i: version(name, v)}):
+        if self._add_versions({self.edit_index: version(name, v)}):
             self.update_photo()
         else:
-            self.edit(self.i, self.queue)
+            self.edit(self.edit_index, self.queue)
 
     def update_photo(self):
         self.showing = False
         for b in self.page.findChildren(QPushButton):
             if b.text() == "Show edit":
                 b.setText("Show proof")
-        if self.settings == BASE:
-            self.picture.show_photo(pix(proof(self.r, self.i, (1600, 1600))))
+        frame = self.session.frames[self.edit_index]
+        settings = latest_settings(frame)
+        if settings == BASE:
+            self.picture.show_photo(pix(proof(self.session.roll, self.edit_index, (1600, 1600))))
             return
 
         def display(raw):
@@ -1057,20 +1018,22 @@ class Window(QWidget):
             p.loadFromData(raw)
             self.picture.show_photo(p)
 
-        self.work("Rendering print…", lambda _: develop(self.row, self.settings, 1600), display)
+        self.work("Rendering print…", lambda _: develop(frame, settings, 1600), display)
 
     def baseline(self):
         if self.showing:
             self.update_photo()
             return
         self.showing = True
-        self.picture.show_photo(pix(proof(self.r, self.i, (1600, 1600))))
+        self.picture.show_photo(pix(proof(self.session.roll, self.edit_index, (1600, 1600))))
         for b in self.page.findChildren(QPushButton):
             if b.text() == "Show proof":
                 b.setText("Show edit")
 
     def options(self, name, base=None, step=0):
-        base = base or self.settings
+        frame = self.session.frames[self.edit_index]
+        settings = latest_settings(frame)
+        base = base or settings
         choices = []
 
         def add(title, adjustments):
@@ -1079,7 +1042,7 @@ class Window(QWidget):
                 vals[key] = max(-100, min(100, vals[key] + delta))
             choices.append((title, dict(base, values=vals)))
 
-        rounds = 4 if self.r["bw"] else 6
+        rounds = 4 if self.session.roll["bw"] else 6
         if name == "Pick better":
             axis = step % (rounds // 2)
             delta = 30 if step < rounds // 2 else 15
@@ -1097,7 +1060,7 @@ class Window(QWidget):
             images = []
             for j, (_, v) in enumerate(choices):
                 progress(f"{name}   ·   {j + 1} / {len(choices)}")
-                images.append(develop(self.row, v, 580))
+                images.append(develop(frame, v, 580))
             return images
 
         def pick(images):
@@ -1133,8 +1096,8 @@ class Window(QWidget):
             v = choices[ix][1]
             if name == "Pick better" and step + 1 < rounds:
                 self.options(name, v, step + 1)
-            elif v != self.settings and self._add_versions({self.i: version(name, v)}):
-                self.edit(self.i, self.queue)
+            elif v != settings and self._add_versions({self.edit_index: version(name, v)}):
+                self.edit(self.edit_index, self.queue)
 
         self.work("Preparing comparisons…", collect, pick)
 
@@ -1142,7 +1105,8 @@ class Window(QWidget):
         return QApplication.primaryScreen().availableGeometry().size()
 
     def history(self):
-        hist = self.row["history"]
+        frame = self.session.frames[self.edit_index]
+        hist = frame["history"]
         d = SafelightDialog(self, tr("Compare Prints"))
         d.resize(920, 570)
         content = d.body
@@ -1157,10 +1121,10 @@ class Window(QWidget):
 
         def restore(j):
             index = boxes[j].currentIndex()
-            if not self._add_versions({self.i: version(f"Restored V{index}", hist[index]["settings"])}):
+            if not self._add_versions({self.edit_index: version(f"Restored V{index}", hist[index]["settings"])}):
                 return
             d.accept()
-            self.edit(self.i, self.queue)
+            self.edit(self.edit_index, self.queue)
 
         for j in range(2):
             buttons.append(button("Restore this version", partial(restore, j), "edge"))
@@ -1171,7 +1135,7 @@ class Window(QWidget):
                 try:
                     v = hist[b.currentIndex()]["settings"]
                     q = QPixmap()
-                    q.loadFromData(develop(self.row, v, 900))
+                    q.loadFromData(develop(frame, v, 900))
                     p.show_photo(q)
                 except Exception as ex:
                     QMessageBox.warning(d, "Preview failed", str(ex))
@@ -1201,7 +1165,9 @@ class Window(QWidget):
             return
         destination = str(p.resolve()).casefold()
         private = str(STORE.directory.resolve()).casefold() + os.sep
-        if destination.startswith(private) or any(destination == str(Path(f["asset"]["path"]).resolve()).casefold() for f in self.rows):
+        if destination.startswith(private) or any(
+            destination == str(Path(f["asset"]["path"]).resolve()).casefold() for f in self.session.frames
+        ):
             QMessageBox.warning(self, tr("Save"), tr("Save a new file outside the Safelight archive."))
             return
         self.work(
@@ -1211,14 +1177,16 @@ class Window(QWidget):
         )
 
     def jpeg(self):
-        self.output(f"Safelight-{self.i + 1:02}.jpg", "jpg", lambda: develop(self.row, self.settings, 0))
+        frame = self.session.frames[self.edit_index]
+        self.output(f"Safelight-{self.edit_index + 1:02}.jpg", "jpg", lambda: develop(frame, latest_settings(frame), 0))
 
     def export(self):
         from safelight_print_ui import PrintDialog
 
         if not self.busy:
-            frames = [f if STORE.proof_path(self.r["key"], i).is_file() else dict(f, error="missing") for i, f in enumerate(self.rows)]
-            PrintDialog(self, dict(self.r, frames=frames), proof).exec()
+            roll = self.session.roll
+            frames = [f if STORE.proof_path(roll["key"], i).is_file() else dict(f, error="missing") for i, f in enumerate(roll["frames"])]
+            PrintDialog(self, dict(roll, frames=frames), proof).exec()
 
     def keyPressEvent(self, e):
         if not self.handle_key(e):

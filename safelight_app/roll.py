@@ -30,6 +30,10 @@ class RollData(TypedDict):
     frames: list[FrameData]
 
 
+def latest_settings(frame: FrameData) -> dict:
+    return frame["history"][-1]["settings"]
+
+
 def _check_version(version: dict) -> None:
     if not isinstance(version, dict) or not isinstance(version.get("name"), str):
         raise ValueError("Invalid print version")

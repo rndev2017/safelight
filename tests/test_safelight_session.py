@@ -193,15 +193,15 @@ def test_failed_roll_switch_retains_the_previous_session(safelight, safelight_wi
         window.open_roll(json.loads(before))
     warning.assert_called_once()
     assert window.session is session and window.page is page
-    assert window.recent == 5 and len(window.undo) == 1
+    assert window.session.state.recent == 5 and len(window.session.state.undo) == 1
     assert second.read_bytes() == before
     window.open_roll(json.loads(before))
-    assert window.session is not session and not window.undo and window.recent is None
-    assert json.loads(second.read_bytes())["cursor"] == window.i == 5
+    assert window.session is not session and not window.session.state.undo and window.session.state.recent is None
+    assert json.loads(second.read_bytes())["cursor"] == window.session.state.index == 5
 
 
 @pytest.mark.parametrize("action", ["reject", "undo", "clear", "rotate", "note"])
-def test_window_keeps_focus_selection_and_history_on_failed_save(safelight, safelight_window, roll_file, action):
+def test_window_keeps_focus_selection_and_history_on_failed_save(safelight, safelight_window, roll_file, action, save_roll):
     window = safelight_window
     window.open_roll(json.loads(roll_file.read_bytes()))
     if action in ("undo", "note"):
@@ -218,24 +218,23 @@ def test_window_keeps_focus_selection_and_history_on_failed_save(safelight, safe
     }[action]
     before = roll_file.read_bytes()
     page, state, notice = window.page, window.session.state, window.notice
+    save_roll.reset_mock()
+    save_roll.side_effect = OSError("No space")
     with (
         patch.object(safelight.review_ui, "rejection_note", return_value="Flare"),
         patch.object(safelight.QMessageBox, "warning") as warning,
         patch.object(safelight, "show_toast") as toast,
-        patch.object(safelight.STORE, "save", side_effect=OSError("No space")) as save,
     ):
         command()
         warning.assert_called_once()
         toast.assert_not_called()
-        save.assert_called_once()
+        save_roll.assert_called_once()
         assert window.page is page and window.notice is notice
         assert window.session.state is state
-        assert window.r == json.loads(before) and roll_file.read_bytes() == before
-    with (
-        patch.object(safelight.review_ui, "rejection_note", return_value="Flare"),
-        patch.object(safelight.STORE, "save", wraps=safelight.STORE.save) as retry,
-    ):
+        assert window.session.roll == json.loads(before) and roll_file.read_bytes() == before
+    save_roll.reset_mock(side_effect=True)
+    with patch.object(safelight.review_ui, "rejection_note", return_value="Flare"):
         command()
-    retry.assert_called_once()
-    assert window.r == json.loads(roll_file.read_bytes())
-    assert window.r != json.loads(before)
+    save_roll.assert_called_once()
+    assert window.session.roll == json.loads(roll_file.read_bytes())
+    assert window.session.roll != json.loads(before)

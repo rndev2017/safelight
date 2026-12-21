@@ -9,14 +9,9 @@ import pytest
 from PyQt6.QtWidgets import QPushButton
 
 from safelight_app.roll import with_frame_updates
-from safelight_app.storage import RollStore, RollStoreError
+from safelight_app.storage import RollStoreError
 
 pytest_plugins = ("tests.safelight_fixtures",)
-
-
-@pytest.fixture
-def store(tmp_path):
-    return RollStore(tmp_path)
 
 
 def test_storage_runs_without_the_desktop_or_engine(tmp_path, roll_file):
@@ -137,7 +132,7 @@ def test_bad_index_disables_unload_and_keeps_the_roll_openable(safelight_window,
     assert not unload.isEnabled()
     assert not any(b.objectName() == "unloaded" for b in buttons)
     next(b for b in buttons if b.objectName() == "tile").click()
-    assert safelight_window.r["key"] == roll_file.parent.name
+    assert safelight_window.session.roll["key"] == roll_file.parent.name
 
 
 def test_unloaded_dialog_can_restore_a_good_roll_beside_a_broken_one(safelight_window, safelight, make_roll):
@@ -196,7 +191,7 @@ def test_archive_warning_leaves_a_readable_roll_available(safelight_window, safe
     warning.assert_called_once()
     (tile,) = safelight_window.page.findChildren(QPushButton, "tile")
     tile.click()
-    assert safelight_window.r["key"] == good.parent.name
+    assert safelight_window.session.roll["key"] == good.parent.name
     assert broken.read_bytes() == b"{"
 
 
@@ -220,8 +215,8 @@ def test_retry_keeps_the_error_until_both_files_are_saved(safelight_window, safe
     warning.assert_called_once()
     assert "03.tif" in warning.call_args.args[2]
     assert (roll_file.parent / "2.jpg").read_bytes() == data
-    assert window.r == json.loads(before) and roll_file.read_bytes() == before
-    assert 2 not in window.valid_visible()
+    assert window.session.roll == json.loads(before) and roll_file.read_bytes() == before
+    assert 2 not in window.session.selectable()
     window.retry(2)
-    assert window.r == json.loads(roll_file.read_bytes())
-    assert "error" not in window.rows[2] and 2 in window.valid_visible()
+    assert window.session.roll == json.loads(roll_file.read_bytes())
+    assert "error" not in window.session.frames[2] and 2 in window.session.selectable()
