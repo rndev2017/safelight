@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safelight · First import · v3</title>
+<style>
+@font-face{font-family:Newsreader;src:url(../../Newsreader.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f4ebdd;--muted:#bdb7ae;--rule:#363433;--focus:#cdb491}
+body{margin:0;background:#222220;color:var(--paper);font:14px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+nav,main{width:min(1260px,96%);margin:auto}
+nav,header,.actions,.views{display:flex;align-items:center}
+nav{justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+small{font:12px Menlo,monospace;color:var(--muted);letter-spacing:.055em;text-transform:uppercase}
+.views{padding:3px;background:#171717;border-radius:9px;gap:3px}
+a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;border-radius:6px;white-space:nowrap}
+a:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.views a{padding:7px 14px;color:var(--muted);font-size:13px}
+.views [aria-current]{background:#3a342c;color:var(--paper);box-shadow:inset 0 0 0 1px #705e46}
+main{container-type:inline-size;position:relative;margin-bottom:20px;overflow:hidden;border-radius:13px;background:#171717;border:1px solid #423f3b}
+header{margin:0 3%;height:76px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:1fr auto 1fr}
+.brand{font:29px Newsreader,Georgia,serif;letter-spacing:-1px;padding-top:6px}
+section{display:grid;grid-template-columns:53% 47%;align-items:center;min-height:clamp(490px,calc(100svh - 179px),775px);padding:6% 8% 7%}
+h1{font:400 clamp(44px,6.6cqw,83px)/1.02 Newsreader,Georgia,serif;letter-spacing:-.045em;margin:0 0 20px;text-wrap:balance}
+p{color:var(--muted);font-size:clamp(15px,1.6cqw,19px);line-height:1.47;max-width:min(38ch,95%);margin:0;text-wrap:pretty}
+.actions{margin-top:30px;gap:10px;flex-wrap:wrap}
+.primary{background:var(--paper);color:#171717;gap:10px;font-weight:600;min-height:48px;padding:0 21px}
+.primary:hover{background:white}
+.secondary{padding:0 14px;min-height:42px;position:relative;font-weight:500}
+header .secondary{justify-self:end;min-height:38px}
+.secondary:hover,.views a:not([aria-current]):hover,.feedback:hover{background:#302f2d}
+.tip{display:none;position:absolute;bottom:calc(100% + 8px);left:0;padding:9px 12px;width:230px;font-weight:400;font-size:13px;line-height:1.4;white-space:normal;background:#2b2a28;border:1px solid #504d47;border-radius:7px;box-shadow:0 4px 16px #0004}
+header .tip{top:calc(100% + 8px);bottom:auto;left:auto;right:0}
+.secondary:is(:hover,:focus-visible) .tip{display:block}
+.enlarger{width:min(100%,420px);justify-self:center;background:radial-gradient(circle at 46% 63%,#ffdd981a,transparent 60%)}
+.feedback{position:absolute;right:22px;bottom:22px;width:44px;height:44px;background:#2b2a28;border:1px solid #504d47;border-radius:50%}
+@container(max-width:855px){
+ .actions{align-items:flex-start;flex-direction:column;gap:5px}
+ .actions .secondary{margin-left:-13px}
+}
+@container(max-width:620px){
+ header{height:64px;margin:0 6%;grid-template-columns:1fr auto}
+ header small{display:none}
+ .brand{font-size:25px}
+ section{grid-template-columns:1fr;padding:22px 8% 82px;gap:16px}
+ .enlarger{grid-row:1;width:min(54cqw,210px)}
+ h1{font-size:clamp(40px,10cqw,55px);margin-bottom:14px}
+ .actions{margin-top:22px}
+ header .secondary{font-size:13px;padding:0 5px}
+}
+</style>
+<nav aria-label="Compare import placement">
+  <small>First import · V3</small>
+  <div class="views"><a href="#header">In header</a><a href="#together" aria-current="page">Together</a></div>
+</nav>
+<main>
+  <header><span class="brand">Safelight</span><small>Roll archive</small></header>
+  <section>
+    <div>
+      <h1>Develop your first roll.</h1>
+      <p>Choose a folder of scanned negatives. Safelight turns each frame into a positive so you can pick your keepers.</p>
+      <div class="actions">
+        <a class="primary" href="dialogs-v2.html#import"><img src="../../media/safelight/folder.svg" alt="" width="19" height="17">Import Roll…</a>
+        <a class="secondary" href="import-v3.html" aria-describedby="hint"><span>Import Subfolders…</span><span class="tip" role="tooltip" id="hint">Choose a folder. Each subfolder becomes a separate roll.</span></a>
+      </div>
+    </div>
+    <img class="enlarger" src="../../media/safelight/enlarger.svg" alt="">
+  </section>
+  <a href="design-system.html#patterns" class="feedback" aria-label="Feedback example">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4z"/><path stroke-width="2.2" d="M7.5 10.6h.01M12 10.6h.01M16.5 10.6h.01"/></svg>
+  </a>
+</main>
+<script>
+const batch=document.querySelector('.secondary')
+function place(){
+  const header=location.hash==='#header'
+  document.querySelector(header?'header':'.actions').append(batch)
+  for(const link of document.querySelectorAll('.views a')){
+    if(link.hash===(header?'#header':'#together'))link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+}
+addEventListener('hashchange',place)
+place()
+</script>
+</html>
