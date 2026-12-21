@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume review · Safelight · Version 1</title>
+<style>
+@font-face{font-family:Newsreader;src:url("../../Newsreader.ttf")}
+:root{color-scheme:dark;--paper:#f4ebdd;--sub:#bdb7ae;--rule:#393835;--gold:#cdb491}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#171717;color:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+header,nav,section,footer,#stage{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,section{justify-content:space-between;padding:16px 3vw;border-bottom:1px solid var(--rule)}
+header,footer{background:#1e1e1d;color:var(--sub)}
+small,output,figcaption{font:12px/1.6 Menlo,monospace}
+button{font:inherit;cursor:pointer;border:1px solid #44413e;color:var(--paper);background:#242422;border-radius:7px;min-height:38px;padding:0 16px}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{color:#888;cursor:default}
+button:hover:enabled{background:#343331}
+button[aria-pressed=true]{background:#3a342c;border-color:var(--gold)}
+button.primary{background:var(--paper);color:#171717;font-weight:600}
+button.primary:hover:enabled{background:white}
+h1{font:32px/1 Newsreader,Georgia,serif;margin:0}
+#stage{justify-content:center;gap:22px;padding:24px 3vw;min-height:44vh}
+figure{margin:0;width:min(66vh,100%)}
+.sheet figure{width:min(330px,42%)}
+svg{display:block;width:100%;aspect-ratio:3/2}
+figcaption{margin-top:10px;text-align:center}
+footer{padding:18px 4vw;flex-direction:column;text-align:center}
+output{color:var(--gold)}
+@media(max-width:650px){section,header{justify-content:center}button{padding:0 10px}}
+</style>
+</head>
+<body>
+<header>
+  <small>SAFELIGHT / RESUME REVIEW 01</small>
+  <nav aria-label="Sample rolls">
+    <button id="seattle">Seattle</button><button id="lobos">Point Lobos</button>
+    <button id="reopen">Reopen Roll</button><button id="reset">Reset</button>
+  </nav>
+</header>
+<main>
+  <section><h1 id="title"></h1><span id="surface"></span></section>
+  <div id="stage"></div>
+  <section>
+    <span id="position"></span>
+    <nav id="controls" aria-label="Review decisions">
+      <button id="undo">Undo</button><button id="reject">Reject</button><button id="keep" class="primary">Keep</button>
+    </nav>
+  </section>
+</main>
+<footer>
+  <output id="record" aria-live="polite"></output>
+  <div>Reject frame 06 in Seattle. Open Point Lobos, then return to Seattle.<br>
+  Review resumes on frame 07. The mark stays on frame 06. Undo starts empty.<br>
+  Mark the last frame to see the contact sheet. Press Z to undo a decision.</div>
+  <small>The top bar switches sample rolls. Reset clears both samples. The preview leaves your library untouched.</small>
+</footer>
+<script>
+const get = id => document.getElementById(id)
+const rolls = [
+  {name:'Seattle', src:'../media/0680.webp', size:[3436,2078], crops:['184 137 2428 1612','1460 940 1050 704'], start:6},
+  {name:'Point Lobos', src:'editing-flow-v1/point-lobos.webp', size:[1536,1024], crops:['0 0 1536 1024','90 380 840 560'], start:1}
+]
+let roll, historyStack, sheet
+const number = i => String(roll.start+i).padStart(2,'0')
+function openRoll(sample) {
+  roll = sample
+  sheet = !roll.marks.includes("")
+  historyStack = []
+  draw()
+}
+function reset() {
+  for (const sample of rolls) sample.marks = ['', '']
+  openRoll(rolls[0])
+}
+function draw() {
+  const next = roll.marks.indexOf('')
+  get('seattle').setAttribute('aria-pressed',roll === rolls[0])
+  get('lobos').setAttribute('aria-pressed',roll === rolls[1])
+  get('title').textContent = roll.name
+  get('surface').textContent = sheet ? 'Contact Sheet' : 'Guided Review'
+  get('controls').hidden = sheet
+  get('undo').disabled = !historyStack.length
+  get('position').textContent = sheet ? "Sample frames" : 'Frame '+number(next)+' of '+(roll.start+1)
+  const stage = get('stage')
+  stage.classList.toggle('sheet',sheet)
+  stage.replaceChildren()
+  for (const i of sheet ? [0,1] : [next]) {
+    const frame = document.createElement('figure')
+    const mark = !roll.marks[i] ? '' : roll.marks[i] === 'Kept' ?
+      '<rect x="3" y="3" width="294" height="194" fill="none"/>' : '<path d="M5 5L295 195M295 5L5 195"/>'
+    frame.innerHTML = '<svg viewBox="0 0 300 200"><svg width="300" height="200" viewBox="'+roll.crops[i]+
+      '"><image href="'+roll.src+'" width="'+roll.size[0]+'" height="'+roll.size[1]+
+      '"/></svg><g stroke="#ff593c" stroke-width="3">'+mark+'</g></svg>'
+    if (sheet) frame.insertAdjacentHTML('beforeend','<figcaption>'+number(i)+' · '+(roll.marks[i] || 'Unreviewed')+'</figcaption>')
+    stage.append(frame)
+  }
+  get('record').textContent = 'Sample frames · '+roll.marks.map((mark,i)=>number(i)+' '+(mark || 'Unreviewed')).join(' · ')+
+    ' · Undo steps '+historyStack.length
+}
+function decide(mark) {
+  const index = roll.marks.indexOf('')
+  if (index === -1) return
+  historyStack.push(index)
+  roll.marks[index] = mark
+  sheet = !roll.marks.includes("")
+  draw()
+}
+function undo() {
+  if (!historyStack.length) return
+  roll.marks[historyStack.pop()] = ''
+  draw()
+}
+get('keep').onclick = () => decide('Kept')
+get('reject').onclick = () => decide('Rejected')
+get('undo').onclick = undo
+get('seattle').onclick = () => openRoll(rolls[0])
+get('lobos').onclick = () => openRoll(rolls[1])
+get('reopen').onclick = () => openRoll(roll)
+get('reset').onclick = reset
+document.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() === 'z' && !event.repeat && !event.metaKey && !event.ctrlKey) undo()
+})
+reset()
+</script>
+</body>
+</html>
