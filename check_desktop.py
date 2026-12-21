@@ -61,6 +61,7 @@ with TemporaryDirectory() as temp:
         dialog = app.activeModalWidget()
         assert isinstance(dialog, FeedbackDialog)
         assert not dialog.save.isEnabled()
+        assert dialog.save.mapTo(dialog, QPoint()).y() - dialog.note.geometry().bottom() - 1 >= 22
         canvas = dialog.canvas
         center = canvas.target().center().toPoint()
         QTest.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=center)
@@ -151,6 +152,26 @@ with TemporaryDirectory() as temp:
     w.page.findChild(QPushButton, "guided").click()
     assert w.mode == "Review" and w.i == 0
     shot("review")
+    for modifiers in (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.KeypadModifier):
+        QTest.keyClick(w.page, Qt.Key.Key_Right, modifiers)
+        assert w.i == 1
+        QTest.keyClick(w.page, Qt.Key.Key_Left, modifiers)
+        assert w.i == 0
+    QTest.keyClick(w.page, Qt.Key.Key_Left, Qt.KeyboardModifier.KeypadModifier)
+    assert w.i == 2
+    for key, turns, mirror in (
+        (Qt.Key.Key_BracketLeft, 3, False),
+        (Qt.Key.Key_BracketRight, 0, False),
+        (Qt.Key.Key_H, 0, True),
+        (Qt.Key.Key_V, 2, False),
+        (Qt.Key.Key_V, 0, True),
+        (Qt.Key.Key_H, 0, False),
+    ):
+        QTest.keyClick(w.page, key)
+        assert (w.i, w.settings["q"], w.settings["m"]) == (2, turns, mirror)
+    assert not any(f["status"] for f in w.rows)
+    QTest.keyClick(w.page, Qt.Key.Key_Right, Qt.KeyboardModifier.KeypadModifier)
+    assert w.i == 0
     QTimer.singleShot(0, annotate)
     w.feedback.click()
     previous, second = json.loads(index.read_text())
@@ -175,6 +196,24 @@ with TemporaryDirectory() as temp:
         wait()
     assert [v["status"] for v in w.rows] == ["keep", "reject", "keep"]
     shot("sheet")
+
+    def inspect_menu():
+        menu = app.activePopupWidget()
+        first, second, keys = menu.actions()
+        assert keys.data() and menu.actionGeometry(first).height() == 36
+        assert menu.grab().toImage().pixelColor(0, 0).alpha() == 0
+        menu.setActiveAction(first)
+        QTest.keyClick(menu, Qt.Key.Key_Down)
+        assert menu.activeAction() == second
+        QTest.keyClick(menu, Qt.Key.Key_End)
+        assert menu.activeAction() == keys
+        QTest.keyClick(menu, Qt.Key.Key_Tab)
+        assert menu.activeAction() == first
+        QTest.keyClick(menu, Qt.Key.Key_Escape)
+
+    QTimer.singleShot(0, inspect_menu)
+    w.page.findChild(QPushButton, "more").click()
+    assert app.activePopupWidget() is None
     assert not w.page.findChild(QPushButton, "resume")
     assert not w.page.findChild(QPushButton, "guided")
     for i, expected in enumerate(("reject", "keep")):
@@ -203,13 +242,13 @@ with TemporaryDirectory() as temp:
 
     def write_note():
         dialog = app.activeModalWidget()
-        for char in "X K Z blurred":
+        for char in "X K Z H V [] blurred":
             QTest.keyClick(dialog.findChild(QPlainTextEdit), char)
         dialog.accept()
 
     QTimer.singleShot(0, write_note)
     QTest.keyClick(w, Qt.Key.Key_N)
-    assert [f["note"] for f in w.rows] == ["", "X K Z blurred", ""]
+    assert [f["note"] for f in w.rows] == ["", "X K Z H V [] blurred", ""]
     QTest.keyClick(w, Qt.Key.Key_Z)
     assert w.visible == [1] and not w.rows[1]["status"]
     w.decide("reject", 1)
@@ -301,7 +340,7 @@ with TemporaryDirectory() as temp:
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
     assert w.r["key"] == key and len(w.rows[0]["history"]) == 3
-    assert w.rows[1]["note"] == "X K Z blurred"
+    assert w.rows[1]["note"] == "X K Z H V [] blurred"
     assert original == digest()
     from safelight_archive import scan_subfolders
 

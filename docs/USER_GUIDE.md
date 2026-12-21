@@ -22,6 +22,7 @@ The Safelight archive holds your rolls of scanned negatives.
 *   **Cancel** discards the report and screenshot.
 *   **Import Subfolders…** creates one roll per folder with scans. Check each roll. **Remove from Batch** leaves the folder on disk. Add more folders during proofing.
 *   **Start Guided Review** opens the first unreviewed frame. **Continue Guided Review** resumes without changing marks. Press K to keep or X to reject. Press N to add a private note to the last rejection. Press Z to undo a decision.
+*   Use ← and → to browse without marking a frame. Press [ or ] to rotate. Press H to flip horizontally or V to flip vertically.
 *   **Contact Sheet** filters the roll by decision. Open a frame with Space. Use the arrows to browse. Change the decision or clear the mark with the eraser. **Hide Marks** hides the pencil strokes. Use **Select** to turn several frames together.
 *   **Edit Keepers** opens the kept frames. To edit one frame, use the arrow below its thumbnail.
 *   **Print Sheet…** in the three-dot menu shows the proofs on dark paper. **All** offers optional grease marks. **Keepers** prints clean and keeps the frame numbers. Choose the same paper size in both dialogs. Check each page before printing or saving a PDF.

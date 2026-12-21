@@ -196,6 +196,8 @@ Actions with no default key are not listed; every one of them can still be bound
 | `Right` | Next frame |
 | `[` | Rotate left |
 | `]` | Rotate right |
+| `H` | Flip horizontal |
+| `V` | Flip vertical |
 | `Space` | Loupe |
 | `Ctrl + A` | Select All |
 | `?` | Keyboard Shortcuts |

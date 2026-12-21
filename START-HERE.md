@@ -17,6 +17,7 @@ Open the extracted folder and double-click **Install.command**. This developer b
 - Turn off **Detect frame edges automatically** to keep the full scan. Click **Prepare Proofs**. You can add folders while Safelight prepares the rolls in order.
 - Click **Unload…** to hide a roll. Safelight keeps all files in place. Click **Undo** immediately or **Restore** later to bring it back. A new import creates a separate roll.
 - Use **Start Guided Review** or **Continue Guided Review** to review undecided frames. Press K to keep or X to reject. Press N after X to add a private note. Press Z to undo the last decision.
+- Use ← and → to browse without marking a frame. Press [ or ] to rotate. Press H to flip horizontally or V to flip vertically. Press ? to see the shortcuts.
 - Open **Contact Sheet** to filter the roll. Hover over a marked frame to change its decision, clear the mark or edit that frame. Press Space to inspect it. Press [ or ] to rotate. Use **Select** to turn several frames together.
 - Open **Print Sheet…** in the three-dot menu. All can include grease marks. Keepers always prints clean and preserves the frame numbers. The preview uses 35 mm film strips on dark paper. Choose the same paper size in Safelight and the print dialog. Check each page, then print or save a PDF. With no printer, Safelight opens a PDF save dialog.
 - Choose **Edit Keepers**. Release a slider to see the adjustment. Density and contrast use relative values. Check **Show proof** and **History & compare** before saving a full-size JPEG.

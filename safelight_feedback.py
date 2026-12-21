@@ -25,7 +25,7 @@ from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.widgets.dialog_geometry import remember_dialog_geometry
 from negpy.kernel.system.i18n import tr
-from safelight_view import RULE, ANNOTATION, FEEDBACK_INSET, INK, PAPER, paper_button
+from safelight_view import RULE, ANNOTATION, FEEDBACK_INSET, INK, PAPER, SECONDARY, paper_button
 
 
 def load_reports(root: Path) -> list[dict]:
@@ -180,27 +180,39 @@ class FeedbackDialog(QDialog):
         self.setWindowTitle(tr("Feedback"))
         self.resize(860, 640)
         body = QVBoxLayout(self)
+        body.setContentsMargins(26, FEEDBACK_INSET, 26, 24)
+        body.setSpacing(0)
         bar = QHBoxLayout()
         body.addLayout(bar)
         title = QLabel(tr("Feedback"))
         title.setObjectName("brand")
         title.setIndent(0)
+        title.setStyleSheet("font-size:32px")
         bar.addWidget(title, 1)
         self.canvas = Markup(shot)
         self.undo = templates.labeled_action("", tr("Undo Mark"), "")
         bar.addWidget(self.undo)
+        body.addSpacing(4)
         body.addWidget(templates.hint_label(self.canvas.toolTip()))
+        body.addSpacing(14)
         body.addWidget(self.canvas, 1)
+        body.addSpacing(16)
         self.note = QPlainTextEdit()
         self.note.setPlaceholderText(tr("What went wrong?"))
         self.note.setToolTip(self.note.placeholderText())
-        self.note.setMaximumHeight(self.note.fontMetrics().lineSpacing() * 5)
+        self.note.setStyleSheet("QPlainTextEdit {padding:12px 14px; border-radius:6px}")
+        self.note.setMaximumHeight(max(86, self.note.fontMetrics().lineSpacing() * 5))
         body.addWidget(self.note)
+        body.addSpacing(FEEDBACK_INSET)
         footer = QHBoxLayout()
+        footer.setSpacing(10)
         body.addLayout(footer)
-        footer.addWidget(templates.hint_label(tr("Reports stay on this Mac in feedback.json.")), 1)
+        privacy = templates.hint_label(tr("Reports saved locally"))
+        privacy.setStyleSheet(f"color:{SECONDARY};font-size:13px")
+        footer.addWidget(privacy, 1)
         cancel = templates.labeled_action("", tr("Cancel"), tr("Discard this report."))
         self.save = paper_button(tr("Save"), "", height=38)
+        self.save.setMinimumWidth(80)
         footer.addWidget(cancel)
         footer.addWidget(self.save)
         templates.pin_dialog_default(self.save, scope=self)

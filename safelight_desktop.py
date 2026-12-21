@@ -1231,8 +1231,8 @@ class Window(QWidget):
         if self.mode == "Darkroom":
             if action == "loupe":
                 self.baseline()
-            elif action in ("left", "right"):
-                self.turn(1 if action == "right" else -1)
+            elif action in review_ui.ORIENTATION:
+                self.turn(review_ui.ORIENTATION[action])
             else:
                 return False
             return True
@@ -1267,8 +1267,8 @@ class Window(QWidget):
             self.toggle_zoom()
         elif action in ("keep", "reject"):
             self.decide(action)
-        elif action in ("left", "right"):
-            self.turn(1 if action == "right" else -1)
+        elif action in review_ui.ORIENTATION:
+            self.turn(review_ui.ORIENTATION[action])
         else:
             return False
         return True

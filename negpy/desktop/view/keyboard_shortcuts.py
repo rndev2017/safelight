@@ -2,7 +2,7 @@ from negpy.kernel.system.i18n import tr
 from collections.abc import Callable
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QKeyCombination, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -40,9 +40,13 @@ from negpy.desktop.view.widgets.collapsible import hidden_by_gating
 
 
 def safelight_shortcut(event: QKeyEvent) -> str | None:
-    if event.isAutoRepeat() and event.key() not in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Down, Qt.Key.Key_Up):
+    combo = event.keyCombination()
+    if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Down, Qt.Key.Key_Up):
+        # macOS also sets the keypad flag for the arrow keys.
+        combo = QKeyCombination(event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier, combo.key())
+    elif event.isAutoRepeat():
         return None
-    sequence = QKeySequence(event.keyCombination())
+    sequence = QKeySequence(combo)
     if event.text() == "?" and key_for("safelight_keys") == "?":
         return "keys"
     return next(

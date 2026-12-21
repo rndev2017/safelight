@@ -20,6 +20,12 @@ L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 *   **Annulla segno** rimuove l’ultimo segno.
 *   **Salva** registra la segnalazione in `feedback.json` e l’istantanea nella cartella `feedback`. Entrambe rimangono in `~/Library/Application Support/Safelight`.
 *   **Annulla** elimina la segnalazione e l’istantanea prima del salvataggio.
+*   **Importa sottocartelle…** crea un rullino per cartella con scansioni. Controlla ogni rullino. **Rimuovi dal gruppo** lascia la cartella sul disco. Puoi aggiungere cartelle durante la preparazione.
+*   **Avvia revisione guidata** apre il primo fotogramma da esaminare. **Continua revisione guidata** conserva i segni. Premi K per tenere o X per scartare. Con N aggiungi una nota privata all’ultimo scarto. Z annulla la decisione.
+*   Usa ← e → per scorrere i fotogrammi senza contrassegnarli. Premi [ o ] per ruotare il fotogramma. Premi H per ribaltarlo in orizzontale o V per ribaltarlo in verticale.
+*   **Provino a contatto** filtra per decisione. Premi la barra spaziatrice per aprire il fotogramma. Sfoglia con le frecce. Cambia la decisione o cancella il segno con la gomma. **Nascondi segni** nasconde i tratti. Usa **Seleziona** per ruotare più fotogrammi insieme.
+*   **Modifica preferiti** apre i fotogrammi tenuti. La freccia sotto una miniatura apre un solo fotogramma.
+*   **Stampa provino a contatto…** nel menu a tre punti mostra le prove su carta scura. I segni sono facoltativi per il rullino intero. I preferiti mantengono i numeri e non mostrano segni. Scegli lo stesso formato in entrambe le finestre. Controlla le pagine prima di stampare o salvare il PDF.
 
 ## 1. Il quadro generale
 
@@ -156,11 +162,6 @@ Per un fotogramma di questo tipo, la scheda Esporta nasconde le impostazioni fis
 ---
 
 ## 2. Libreria e Striscia pellicola
-*   **Importa sottocartelle…** crea un rullino per cartella con scansioni. Controlla ogni rullino. **Rimuovi dal gruppo** lascia la cartella sul disco. Puoi aggiungere cartelle durante la preparazione.
-*   **Avvia revisione guidata** apre il primo fotogramma da esaminare. **Continua revisione guidata** conserva i segni. Premi K per tenere o X per scartare. Con N aggiungi una nota privata all’ultimo scarto. Z annulla la decisione.
-*   **Provino a contatto** filtra per decisione. Premi la barra spaziatrice per aprire il fotogramma. Sfoglia con le frecce. Cambia la decisione o cancella il segno con la gomma. **Nascondi segni** nasconde i tratti. Usa **Seleziona** per ruotare più fotogrammi insieme.
-*   **Modifica preferiti** apre i fotogrammi tenuti. La freccia sotto una miniatura apre un solo fotogramma.
-*   **Stampa provino a contatto…** nel menu a tre punti mostra le prove su carta scura. I segni sono facoltativi per il rullino intero. I preferiti mantengono i numeri e non mostrano segni. Scegli lo stesso formato in entrambe le finestre. Controlla le pagine prima di stampare o salvare il PDF.
 
 <!-- panel:library src:97062c46 -->
 ### Libreria

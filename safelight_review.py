@@ -2,8 +2,8 @@
 
 from functools import partial
 
-from PyQt6.QtCore import QEvent, QSize, Qt, QTimer
-from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QDialog,
     QFrame,
@@ -29,7 +29,7 @@ CENTER = Qt.AlignmentFlag.AlignCenter
 FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject"}
 DECISIONS = {"": ("reject", "keep"), "keep": ("reject", ""), "reject": ("keep", "")}
 SYMBOLS = {"keep": ("keep", "check"), "reject": ("reject", "x"), "": ("clear", "erase")}
-ORIENTATION = (("left", -1), ("right", 1), ("flip", 0), ("vertical", 2))
+ORIENTATION = {"left": -1, "right": 1, "flip": 0, "vertical": 2}
 PANEL = "#222220"
 EDGE = "#47443f"
 FOCUS = "#cdb491"
@@ -105,7 +105,7 @@ def symbol(action, callback, glyph="", compact=False):
 
 
 def orient(layout, window, enabled=True):
-    for action, n in ORIENTATION:
+    for action, n in ORIENTATION.items():
         if n == 0:
             layout.addWidget(separator(True))
         btn = symbol(action, partial(window.turn, n))
@@ -255,32 +255,102 @@ def rejection_note(window, index):
 
 def shortcuts(window):
     dialog = ReviewDialog(window, description("keys"))
-    for action in ("prev", "next", "keep", "reject", "note", "undo", "left", "right", "loupe", "all", "escape"):
+    grid = window.mode == "Contact sheet"
+    arrows = ("prev", "next", "up", "down") if grid else ("prev", "next")
+    commands = [
+        (description("keep"), ("keep",)),
+        (description("reject"), ("reject",)),
+        (tr("Note for the last rejection"), ("note",)),
+        (tr("Undo decision"), ("undo",)),
+        (tr("Browse frames"), arrows),
+        (tr("Rotate left or right"), ("left", "right")),
+        (tr("Flip horizontally"), ("flip",)),
+        (tr("Flip vertically"), ("vertical",)),
+        (tr("Toggle loupe"), ("loupe",)),
+    ]
+    if grid:
+        commands.append((tr("Select all visible frames"), ("all",)))
+    commands.append((description("escape" if grid else "sheet"), ("escape",)))
+    for caption, actions in commands:
         pair = row()
-        pair.addWidget(text(description(action)))
+        pair.addWidget(text(caption))
         pair.addStretch()
-        pair.addWidget(text(display_key(key(action)), f"color:{SECONDARY};font:13px Menlo"))
+        keys = "  ".join(display_key(key(action)) for action in actions)
+        pair.addWidget(text(keys, f"color:{SECONDARY};font:13px Menlo"))
         dialog.body.addLayout(pair)
     dialog.run()
 
 
+class ReviewMenu(QMenu):
+    def __init__(self, window):
+        super().__init__(window)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
+        self.setStyleSheet("""
+            QMenu {background:transparent; border:1px solid transparent; padding:5px}
+            QMenu::item {height:36px; padding:0 11px}
+        """)
+        self.setMinimumWidth(236)
+
+    def item(self, action, glyph, callback):
+        entry = self.addAction(icon(glyph), description(action))
+        hint = display_key(key(action))
+        entry.setData(hint)
+        entry.triggered.connect(lambda: callback())
+        width = self.fontMetrics().horizontalAdvance(entry.text() + hint)
+        self.setMinimumWidth(max(self.minimumWidth(), 45 + width + 32))
+
+    def event(self, event):
+        if event.type() != QEvent.Type.KeyPress or not self.actions():
+            return super().event(event)
+        pressed = event.key()
+        items = self.actions()
+        if pressed == Qt.Key.Key_Home:
+            target = items[0]
+        elif pressed == Qt.Key.Key_End:
+            target = items[-1]
+        elif pressed in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab, Qt.Key.Key_Down, Qt.Key.Key_Up):
+            if pressed in (Qt.Key.Key_Up, Qt.Key.Key_Backtab) or event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                items.reverse()
+            current = self.activeAction()
+            target = items[(items.index(current) + 1) % len(items)] if current else items[0]
+        else:
+            return super().event(event)
+        self.setActiveAction(target)
+        return True
+
+    def paintEvent(self, event):
+        # Use the native hit areas for both pointer and keyboard selection.
+        with QPainter(self) as painter:
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+            painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(QColor("#2c2b29"))
+            painter.setPen(QColor("#4b4945"))
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12)
+            for entry in self.actions():
+                rect = self.actionGeometry(entry)
+                if entry == self.activeAction():
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(QColor("#50473b"))
+                    painter.drawRoundedRect(rect, 7, 7)
+                line = rect.adjusted(11, 0, -11, 0)
+                entry.icon().paint(painter, QRect(line.x(), line.y() + (line.height() - 18) // 2, 18, 18))
+                painter.setPen(QColor(PAPER))
+                painter.drawText(line.adjusted(28, 0, 0, 0), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, entry.text())
+                if entry.data():
+                    painter.setPen(QColor(SECONDARY))
+                    painter.drawText(line, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, entry.data())
+
+
 def more(window, button):
-    menu = QMenu(window)
-    menu.setStyleSheet(f"""
-        QMenu{{background:#2c2b29;border:1px solid {EDGE};border-radius:10px;padding:5px}}
-        QMenu::item{{padding:9px 28px 9px 30px;border-radius:6px}}
-        QMenu::item:selected{{background:#50473b}}
-    """)
-
-    def item(action, glyph, callback):
-        menu.addAction(icon(glyph), description(action)).triggered.connect(lambda: callback())
-
-    item("info", "info", partial(window.metadata, None))
+    menu = ReviewMenu(window)
+    menu.item("info", "info", partial(window.metadata, None))
     if window.mode == "Contact sheet":
-        item("print", "print", window.export)
-    item("keys", "keys", partial(shortcuts, window))
-    pos = button.mapToGlobal(button.rect().bottomRight())
-    pos.setX(pos.x() - menu.sizeHint().width())
+        menu.item("print", "print", window.export)
+    menu.item("keys", "keys", partial(shortcuts, window))
+    pos = button.mapToGlobal(QPoint(button.width() - menu.sizeHint().width(), button.height() + 6))
     menu.exec(pos)
     menu.deleteLater()
 
