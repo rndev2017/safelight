@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safelight · Archive studies</title>
+<style>
+@font-face{font-family:News;src:url(../../Newsreader.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f4ebdd;--muted:#bdb7ae;--rule:#363433;--red:#ff654b}
+body{margin:0;color:var(--paper);background:#282827;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+button,textarea{font:inherit;color:inherit}button{border:0;cursor:pointer;background:transparent;border-radius:5px;padding:9px 14px;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+button:hover{background:#ffffff0d}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+[hidden]{display:none!important}
+nav,header,.row,.switch{display:flex;align-items:center;gap:12px}
+nav{max-width:1312px;margin:auto;padding:16px 26px;justify-content:space-between;flex-wrap:wrap}
+small,nav strong,figcaption{font:11px/1.5 'SF Mono',Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+nav strong{color:#e1dace}
+.switch{gap:3px;padding:3px;background:#171716;border-radius:8px}
+.switch button{color:var(--muted);font-size:13px;padding:7px 15px}
+.switch [aria-pressed=true]{background:#454441;color:white;box-shadow:0 1px 3px #0004}
+main{max-width:1260px;margin:0 auto 32px;width:calc(100% - 52px)}
+.window{background:#171717;border:1px solid #484745;box-shadow:0 16px 44px #0003;border-radius:13px;overflow:hidden;container-type:inline-size}
+header{height:76px;border-bottom:1px solid var(--rule);padding:0 5%;display:grid;grid-template-columns:1fr auto 1fr}
+.brand{justify-self:start;font:30px/1 News,Georgia,serif;letter-spacing:-1.1px;padding:7px 0 0;gap:13px}
+.brand:hover{color:white;background:none}
+.mark{display:grid;grid-template-columns:repeat(2,1fr);width:19px;height:19px;gap:2px;transform:translateY(-3px) rotate(-9deg)}
+.mark i{background:currentColor}
+.feedback{color:#d8d3cc;justify-self:end;font-size:14px;padding:8px 0 8px 8px}
+.feedback:hover{background:none;color:white}
+.stage{min-height:clamp(440px,52cqw,678px);display:grid;align-items:center;position:relative}
+p{color:var(--muted);margin:0;max-width:39ch;font-size:clamp(15px,1.52cqw,19px);line-height:1.55;text-wrap:pretty}
+h1,h2{font-family:News,Georgia,serif;font-weight:420;margin:0;letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+h1{font-size:clamp(42px,6.35cqw,83px);margin-bottom:17px}
+h2{font-size:36px}
+.primary{color:#211c19;background:var(--paper);font-weight:570;padding:13px 21px;min-height:48px;gap:12px}
+.primary:hover{background:#fff}
+.a{display:grid;grid-template-columns:53% 47%;align-items:center;padding:6% 10% 7%;position:relative}
+.a .primary{margin-top:30px}
+.hero{margin:auto;width:100%;max-width:420px;position:relative;isolation:isolate}
+.hero:before{content:'';position:absolute;inset:-22%;background:radial-gradient(ellipse at 50% 64%,#ff542022,transparent 63%);z-index:-1;pointer-events:none}
+.art{display:block;width:100%;height:auto}
+.b{width:78%;max-width:850px;margin:6% auto}
+.b .row{justify-content:space-between;gap:32px;align-items:center}
+.b h1{font-size:clamp(36px,4.6cqw,62px);margin-bottom:12px}
+.b p{max-width:49ch}
+.film{margin:0 0 4.5cqw;width:100%;display:block;transform:rotate(-2deg);filter:drop-shadow(0 9px 12px #0004)}
+.icons{text-align:center;padding:5%}
+.icons h1{font-size:clamp(32px,4.4cqw,56px)}
+.icons .row{justify-content:center;align-items:baseline;gap:4cqw;margin:3cqw 0 0;flex-wrap:wrap}
+figure{margin:0;max-width:55cqw}figure svg{filter:drop-shadow(0 4px 4px #0006)}figcaption{margin-top:14px}
+dialog{border:1px solid #4c4947;border-radius:14px;padding:24px;background:#201f1e;color:var(--paper);width:min(860px,94vw);box-shadow:0 20px 90px #0009}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:30px}dialog small{font-size:10px}
+dialog .row{justify-content:space-between}
+dialog p{font-size:15px;max-width:none;margin:10px 0 16px}
+#preview{position:relative;margin:12px auto;overflow:hidden;outline:1px solid #575451;border-radius:6px}
+#preview .window{position:absolute;transform-origin:0 0;pointer-events:none}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+textarea{display:block;width:100%;resize:vertical;background:#171717;padding:12px;border-radius:6px;border:1px solid #55524e;margin:16px 0;min-height:68px}
+textarea::placeholder{color:#aaa69e}
+#files{width:min(480px,94vw)}dialog .primary{padding:8px 18px;min-height:38px}
+#notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--paper);color:#24211e;border-radius:6px;padding:12px 20px;box-shadow:0 2px 12px #0004}
+@container(max-width:690px){
+header{grid-template-columns:1fr auto;height:64px}header small{display:none}.brand{font-size:25px}
+.a{grid-template-columns:1fr;padding:5% 8% 10%}.hero{grid-row:1;width:54%;margin:0 auto 4%}
+.a h1 br{display:none}.a h1{font-size:9cqw}.a .primary{margin-top:20px}.b{width:84%;margin:12% auto}
+.b .row{display:block}.b button{margin-top:22px}.film{margin-bottom:34px}.icons .row{align-items:center}
+}
+@media(max-width:650px){main{width:96%}nav{justify-content:center;padding:14px 0}.switch button{font-size:12px;padding:7px 9px}dialog{padding:16px}dialog small{display:none}}
+</style>
+<nav aria-label="Design studies">
+<strong>Safelight &nbsp; / &nbsp; Design preview</strong>
+<div class="switch">
+<button aria-pressed="true" data-view="a">A · Enlarger</button>
+<button aria-pressed="false" data-view="b">B · Contact sheet</button>
+<button aria-pressed="false" data-view="icons">App icon</button>
+</div>
+</nav>
+<main>
+<div class="window">
+<header>
+<button class="brand" aria-label="Safelight archive"><span class="mark"><i></i><i></i><i></i><i></i></span>Safelight</button>
+<small>Roll archive</small>
+<button class="feedback"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-5 3z"/><path d="M6 7h8M6 11h5"/></svg>Feedback…</button>
+</header>
+<div class="stage">
+<section class="a">
+<div><h1>Develop your<br> first roll.</h1>
+<p>Choose a folder of scanned negatives. Safelight makes a positive of each frame so you can pick your keepers.</p>
+<button class="primary import">Import Roll…</button></div>
+<div class="hero"></div>
+</section>
+<section class="b" hidden>
+<svg class="film" viewBox="0 0 840 224" role="img" aria-label="Illustrated contact sheet of three coastal scenes with the middle frame marked as a keeper">
+<defs>
+<pattern id="holes" width="21" height="12" patternUnits="userSpaceOnUse"><rect x="4" y="1" width="12" height="10" rx="2" fill="#282624"/></pattern>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#554e49"/><stop offset=".84" stop-color="#f4d8ad"/></linearGradient>
+<linearGradient id="mist" x2="0" y2="1"><stop stop-color="#bbb8ad"/><stop offset=".58" stop-color="#ede3d4"/><stop offset="1" stop-color="#837b6d"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<rect width="840" height="224" fill="#0a0909" rx="2"/>
+<path fill="url(#holes)" d="M0 0H840V13H0zM0 204H840V216H0z" transform="translate(0 4)"/>
+<g fill="#d6995a" font-family="monospace" font-size="8" letter-spacing="1.3"><text x="15" y="27">01  ▸</text><text x="290" y="27">02  ▸</text><text x="565" y="27">03  ▸</text><text x="747" y="27">SAFELIGHT</text><text x="14" y="203">▸ 01</text><text x="289" y="203">▸ 02</text><text x="564" y="203">▸ 03</text></g>
+<svg x="14" y="32" width="262" height="161" viewBox="0 0 262 161">
+<rect width="262" height="161" fill="url(#mist)"/>
+<path fill="#aaa69a" d="M0 42L39 67 68 78 109 92 178 86 211 101H0Z"/>
+<path fill="#75736b" d="M0 63L46 72 94 93 114 94 162 109H0Z"/>
+<path fill="#43433e" d="M0 77L48 90 83 108 132 115 151 126H0Z"/>
+<path fill="#232420" d="M0 86L31 94 58 117 75 120 96 143 163 161H0Z"/>
+<path fill="#58544a" d="M170 132l10-6 9-20 6-3 9 23 13 5zM220 132l6-6 5 6z"/>
+</svg>
+<svg x="289" y="32" width="262" height="161" viewBox="0 0 262 161">
+<rect width="262" height="161" fill="url(#sky)"/><circle cx="140" cy="82" r="30" fill="#ffefc7"/>
+<path d="M0 98H262V161H0z" fill="#9d8266"/><path stroke="#fae3b3" stroke-width="2" d="M118 99h44m-39 4h32m-27 5h30m-42 5h39m-27 6h33m-37 7h30m-25 8h29m-46 7h46"/>
+<path fill="#292723" d="M0 45L11 49 23 64 36 67 39 81 62 85 71 99 114 102 74 105 38 120 0 117ZM262 83L244 87 227 103 185 104 204 110 239 116 262 116Z"/>
+<path fill="#191a17" d="M0 101L22 104 46 134 82 134 103 161H0ZM262 109L247 116 227 135 192 144 152 161H262Z"/>
+</svg>
+<svg x="564" y="32" width="262" height="161" viewBox="0 0 262 161">
+<rect width="262" height="161" fill="url(#mist)"/>
+<path d="M0 94Q82 112 124 83T262 56V161H0" fill="#878980"/>
+<path d="M0 109Q62 93 162 87T262 32V161H0" fill="#565950"/>
+<path d="M0 112L106 107 145 90 197 91 262 73V161H0" fill="#242724"/>
+<g fill="#20211f"><path d="M168 96l7-58 6 58zM153 44h45l-8-6-4-5-15-1-7 3zM143 58h50l-8-6-28-3zM168 69h35l-7-5-9-4z"/><path stroke="#20211f" stroke-width="3" d="M175 63l-17-11m16 23 22-10m-20-4 12-19"/></g>
+</svg>
+<rect x="14" y="32" width="812" height="161" filter="url(#grain)" opacity=".23" style="mix-blend-mode:overlay"/>
+<path d="M282 30 Q412 23 558 29L555 196Q414 201 284 196L286 26 M281 36L284 201 559 195 555 26 306 29" stroke="#ff593e" stroke-width="3" stroke-linejoin="round" fill="none" opacity=".9"/>
+</svg>
+<div class="row"><div><h1>Your first contact sheet.</h1><p>Choose a folder of negatives to see the whole roll as positives. Your original scans stay untouched.</p></div><button class="primary import">Import Roll…</button></div>
+</section>
+<section class="icons" hidden><h1>The enlarger</h1><div class="row"></div></section>
+</div>
+</div>
+</main>
+<dialog id="files"><h2>Import Roll</h2><p>The Mac folder picker opens here in Safelight. This preview leaves your files alone.</p><form method="dialog"><button class="primary">Close</button></form></dialog>
+<dialog id="report">
+<div class="row"><h2>Feedback</h2><small>Local preview</small><button id="undo" disabled>Undo Mark</button></div>
+<p>Draw on the screenshot to point out the problem.</p>
+<div id="preview"><canvas aria-label="Draw on the Safelight window"></canvas></div>
+<textarea rows="2" placeholder="What went wrong?" aria-label="Describe the problem"></textarea>
+<div class="row"><small>Preview only · Nothing is saved</small><div><button id="cancel">Cancel</button> <button id="save" class="primary" disabled>Save</button></div></div>
+</dialog>
+<output id="notice" hidden>Preview complete. No report was saved.</output>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+function enlarger(tile=false,compact=false){
+ const colors={k:'#201921',d:'#45313a',s:'#79504b',m:'#967765',t:'#c8ae90',p:'#f7e3bc',w:'#fff6d9',r:'#b83523',o:'#fc562e',a:'#ff8750',y:'#ffba72',b:'#652824'};
+ let parts=[];
+ function block(c,x,y,w,h){parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+colors[c]+'"/>')}
+ if(compact){
+   block('t',11,2,2,11);block('w',11,2,1,11);block('m',8,5,4,2);
+   block('o',3,3,6,4);block('a',4,2,4,1);block('r',3,6,6,1);
+   block('p',2,7,8,1);block('s',4,8,4,1);block('w',5,9,2,1);
+   block('o',5,10,2,1);block('a',4,11,4,1);block('y',3,12,6,1);
+   block('p',2,13,12,1);
+ }else{
+   // Column, carriage, crank and easel.
+   block('d',29,3,4,32);block('t',29,4,3,30);block('p',29,4,1,30);block('s',31,5,1,28);
+   for(let y=6;y<33;y+=3)block('k',31,y,1,1);
+   block('m',28,3,5,2);block('p',28,3,4,1);
+   block('s',21,11,12,4);block('t',22,11,9,1);block('d',22,14,11,1);
+   block('m',28,9,5,8);block('p',28,9,4,1);block('d',29,11,5,5);
+   block('k',30,12,5,3);block('t',31,11,3,5);block('t',30,12,5,3);block('p',31,11,2,1);block('s',32,13,2,2);
+   block('s',26,32,9,2);block('t',27,32,6,1);
+   block('d',5,34,31,3);block('m',5,34,30,2);block('p',5,34,29,1);block('s',7,36,3,1);block('s',31,36,3,1);
+   // Lamp housing, vents and negative carrier.
+   block('m',13,3,7,2);block('p',13,3,6,1);block('s',15,2,3,1);
+   block('r',11,5,11,2);block('o',12,5,8,2);block('a',12,5,7,1);
+   block('r',9,7,15,8);block('o',9,7,12,7);block('a',9,7,2,7);block('y',10,7,10,1);
+   block('b',23,8,1,7);block('r',11,13,10,1);
+   for(let x=12;x<20;x+=2)block('b',x,9,1,2);
+   block('d',9,15,15,2);block('k',6,16,21,2);block('m',6,16,20,1);block('p',6,16,16,1);
+   block('t',5,15,3,2);block('w',5,15,2,1);block('p',9,18,14,1);
+   // Bellows and lens.
+   block('k',11,19,11,5);
+   for(let n=0;n<3;n++){block('s',10+n,19+2*n,13-2*n,1);block('t',10+n,19+2*n,8-n,1)}
+   block('d',13,24,7,2);block('m',13,24,1,2);block('t',15,24,1,2);
+   block('p',14,26,5,1);block('w',15,26,3,1);
+   block('s',23,19,2,2);block('p',24,19,1,1);
+   // Light falls on a single sheet of paper.
+   for(let n=0;n<6;n++){block('b',14-n,27+n,5+2*n,1);block('r',15-n,27+n,3+2*n,1);block('o',15-Math.floor(n*.8),27+n,3+2*Math.floor(n*.8),1)}
+   block('a',11,32,11,1);block('y',8,33,17,1);block('w',10,33,13,1);
+ }
+ const size=compact?16:40;
+ const bg=tile?'<rect x=".3" y=".3" width="'+(size-.6)+'" height="'+(size-.6)+'" rx="'+size*.225+'" fill="#261e20" stroke="#564342" stroke-width=".5"/>':'';
+ return '<svg class="art" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="Pixel art enlarger with a vermilion lamp and a beam on photographic paper">'+bg+'<g shape-rendering="crispEdges">'+parts.join('')+'</g></svg>';
+}
+$('.hero').innerHTML=enlarger();
+$('.icons .row').innerHTML=[256,128,64,32,16].map(n=>'<figure style="width:'+n+'px">'+enlarger(true,n<48)+'<figcaption>'+n+'</figcaption></figure>').join('');
+let archive='a';
+function select(name){
+ if(name!=='icons')archive=name;
+ $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
+ $$('.stage>section').forEach(el=>el.hidden=!el.classList.contains(name));
+}
+$$('[data-view]').forEach(b=>b.onclick=()=>select(b.dataset.view));
+$('.brand').onclick=()=>select(archive);
+$$('.import').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg width="19" height="17" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1.5 4Q1.5 2 3 2H8L10 5H17Q18.5 5 18.5 7V15Q18.5 16 17 16H3Q1.5 16 1.5 14Z"/></svg>');b.onclick=()=>$('#files').showModal()});
+const dlg=$('#report'),box=$('#preview'),canvas=$('canvas'),pen=canvas.getContext('2d'),note=$('textarea');
+let marks=[],drawing=false;
+function fit(){
+ const w=canvas.width,h=canvas.height,scale=Math.min((dlg.clientWidth-52)/w,innerHeight*.47/h,1);
+ box.style.width=w*scale+'px';box.style.height=h*scale+'px';
+ box.firstElementChild.style.transform='scale('+scale+')';
+}
+function repaint(){
+ pen.clearRect(0,0,canvas.width,canvas.height);
+ pen.lineCap=pen.lineJoin='round';pen.strokeStyle='#ff593c';pen.lineWidth=4;
+ for(const path of marks){pen.beginPath();pen.moveTo(...path[0]);for(const p of path)pen.lineTo(...p);pen.stroke()}
+ $('#undo').disabled=!marks.length;$('#save').disabled=!marks.length&&!note.value.trim();
+}
+$('.feedback').onclick=()=>{
+ const original=$('main .window'),copy=original.cloneNode(true);
+ copy.inert=true;canvas.width=original.offsetWidth;canvas.height=original.offsetHeight;
+ copy.style.width=canvas.width+'px';copy.style.height=canvas.height+'px';
+ box.prepend(copy);marks=[];note.value='';dlg.showModal();fit();repaint();note.focus();
+};
+window.addEventListener('resize',()=>{if(dlg.open)fit()});
+const point=e=>[e.offsetX*canvas.width/canvas.clientWidth,e.offsetY*canvas.height/canvas.clientHeight];
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drawing=true;marks.push([point(e)]);repaint()};
+canvas.onpointermove=e=>{if(drawing){marks.at(-1).push(point(e));repaint()}};
+canvas.onlostpointercapture=()=>drawing=false;
+$('#undo').onclick=()=>{marks.pop();repaint()};
+note.oninput=repaint;
+$('#cancel').onclick=()=>dlg.close();
+dlg.onclose=()=>box.querySelector('.window')?.remove();
+$('#save').onclick=()=>{dlg.close();$('#notice').hidden=false;setTimeout(()=>$('#notice').hidden=true,2800)};
+</script>
+</html>
