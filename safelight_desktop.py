@@ -479,7 +479,7 @@ class Window(QWidget):
         sub.setCursor(Qt.CursorShape.PointingHandCursor)
         sub.setEnabled(self.discovery is None)
         bind_safelight_actions({"safelight_subfolders": (sub, self.new_subfolders)})
-        if not archive.loaded and not archive.unloaded and not pending and not self.imports.last_title and not archive.failures:
+        if not archive.loaded and not archive.unloaded and not self.imports.has_status and not archive.failures:
             empty = EmptyArchive(self.new, sub)
             empty.setEnabled(self.discovery is None)
             self.content.addWidget(empty, 1)
@@ -541,7 +541,8 @@ class Window(QWidget):
         try:
             roll = STORE.load(key)
         except RollStoreError:
-            self.archive()
+            if self.mode == "Archive":
+                self.archive()
             review_ui.notice(self, tr("Could not update the roll. Check the archive files."), [])
             return
         self.open_roll(roll)
@@ -660,7 +661,7 @@ class Window(QWidget):
             self.archive()
 
     def add_import_status(self, layout):
-        if not (self.imports.pending or self.imports.last_title):
+        if not self.imports.has_status:
             return False
         self.import_status = ImportStatus(self.imports, self.open_import, self.can_open_import)
         layout.addWidget(self.import_status.button)
@@ -697,10 +698,17 @@ class Window(QWidget):
         self.imports.finish(None if worker.error else worker.result["key"])
         title = self.imports.last_title
         if worker.error:
-            (ROOT / "last-error.log").write_text(worker.error)
+            try:
+                (ROOT / "last-error.log").write_text(worker.error)
+            except OSError:
+                traceback.print_exc()
             show_toast(self, tr("Could not import “{title}”.", title=title))
         elif self.mode != "Archive":
-            show_toast(self, tr("{title} is ready", title=title))
+            state = self.imports.progress
+            message = tr("{title} is ready", title=title)
+            if state.failed:
+                message = title + " · " + tr("Proofs {proofs} · Retry {failed}", proofs=state.proofs, failed=state.failed)
+            show_toast(self, message)
         if self.imports.pending:
             self.start_import()
         else:

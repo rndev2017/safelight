@@ -1,7 +1,7 @@
 """Import progress for the Archive and the current roll."""
 
 from PyQt6.QtCore import QPoint, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QProgressBar, QVBoxLayout
 
 from negpy.desktop.view.styles.templates import icon_text
@@ -40,6 +40,9 @@ class ImportStatus(QFrame):
         self.queue = queue
         self.can_open = can_open
         button.setIconSize(QSize(19, 19))
+        font = button.font()
+        font.setFeature(QFont.Tag.fromString("tnum"), 1)
+        button.setFont(font)
         button.setStyleSheet(button.styleSheet() + f"QPushButton {{border-color:{EDGE}}} QPushButton:focus {{border-color:{FOCUS}}}")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedWidth(340)

@@ -45,6 +45,10 @@ class ImportQueue:
     last_key: str | None = None
     search_folder: Path | None = None
 
+    @property
+    def has_status(self) -> bool:
+        return bool(self.pending or self.last_title)
+
     def available(self, sources: dict[Path, int]) -> dict[Path, int]:
         queued = {item.folder.resolve() for item in self.pending}
         return {folder: count for folder, count in sources.items() if folder.resolve() not in queued}

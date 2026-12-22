@@ -78,9 +78,13 @@ class Editor(QWidget):
         layout = row(self.header, 26, 10)
         self.back = button("sheet", tr("Contact Sheet"), w.sheet, "back", text=True)
         self.seam = rule()
-        self.title = ElidedLabel(w.session.roll["title"])
-        self.title.setTextFormat(Qt.TextFormat.PlainText)
-        self.title.setStyleSheet("font:31px Newsreader;padding-top:7px")
+        title_style = "font:31px Newsreader;padding-top:7px"
+        if w.imports.has_status:
+            self.title = ElidedLabel(w.session.roll["title"])
+            self.title.setTextFormat(Qt.TextFormat.PlainText)
+            self.title.setStyleSheet(title_style)
+        else:
+            self.title = label("", title_style)
         self.title.setIndent(0)
         self.title.setToolTip(w.session.roll["title"])
         layout.addWidget(self.back)
