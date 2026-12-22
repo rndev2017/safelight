@@ -188,6 +188,15 @@ Actions with no default key are not listed; every one of them can still be bound
 ## Safelight
 | Key | Action |
 |-----|--------|
+| `Home` | Minimum |
+| `End` | Maximum |
+| `P` | Print |
+| `1` | First Control / Strip or Wheel |
+| `2` | Second Control / Loupe |
+| `3` | Third Control / Full Frames |
+| `C` | Color / Compare |
+| `F` | Finish / Split |
+| `Return` | Enter Value / Apply |
 | `K` | Keep |
 | `X` | Reject |
 | `Z` | Undo |

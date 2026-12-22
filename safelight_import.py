@@ -3,15 +3,11 @@
 import re
 from datetime import datetime
 
-import qtawesome as qta
-
-from PyQt6.QtCore import Qt, QRectF, QSize, QDate, QEvent, QSignalBlocker
-from PyQt6.QtGui import QFont, QPainter, QPen, QColor, QIcon, QPixmap
+from PyQt6.QtCore import Qt, QRectF, QSize, QSignalBlocker
+from PyQt6.QtGui import QFont, QPainter, QPen, QColor
 from PyQt6.QtWidgets import (
-    QCalendarWidget,
     QComboBox,
     QCompleter,
-    QFrame,
     QGridLayout,
     QLabel,
     QLineEdit,
@@ -31,7 +27,9 @@ from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 from negpy.features.metadata.gear_models import FilmColorType
 from negpy.kernel.system.i18n import tr
 from negpy.services.assets.gear import GearProfiles
-from safelight_archive import PendingRoll
+from safelight_app.calendar import DateField
+from safelight_app.imports import ImportDrafts
+from safelight_app.controls import roll_switch
 from safelight_view import SafelightDialog, ART, PAPER, SECONDARY
 
 NEGATIVES = (FilmColorType.COLOR_NEGATIVE, FilmColorType.BW_NEGATIVE)
@@ -137,81 +135,6 @@ class FilmChoice(SegmentedChoice):
                 p.drawText(QRectF(x + 40, 0, segment.right() - x - 40, self.height()), Qt.AlignmentFlag.AlignVCenter, text)
 
 
-class EdgeFocus(QFrame):
-    def __init__(self, button):
-        super().__init__(button)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.setGeometry(0, 1, 39, 28)
-        self.setStyleSheet("background:transparent;border:2px solid #e6c698;border-radius:14px")
-        self.hide()
-        button.installEventFilter(self)
-
-    def eventFilter(self, obj, event):
-        if event.type() == QEvent.Type.FocusIn:
-            self.setVisible(event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason))
-        elif event.type() in (QEvent.Type.FocusOut, QEvent.Type.MouseButtonPress):
-            self.hide()
-        return False
-
-
-def edge_switch():
-    switch = templates.labeled_toggle("", tr("Detect frame edges automatically"), True, "")
-    switch.setFixedHeight(30)
-    switch.setIconSize(QSize(34, 18))
-    switch.setCursor(Qt.CursorShape.PointingHandCursor)
-    switch.setStyleSheet(f"""
-        QPushButton, QPushButton:hover, QPushButton:focus {{background:transparent; color:{PAPER}; text-align:left;
-            text-decoration:none; padding:0 0 0 5px; border:0; font-size:{THEME.font_size_base}px}}
-    """)
-    icon = QIcon()
-    for checked, state in ((True, QIcon.State.On), (False, QIcon.State.Off)):
-        pixmap = QPixmap(68, 36)
-        pixmap.setDevicePixelRatio(2)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        with QPainter(pixmap) as p:
-            p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(PAPER if checked else "#777571"))
-            p.drawRoundedRect(QRectF(0, 0, 29, 18), 9, 9)
-            p.setBrush(QColor("#222222"))
-            p.drawEllipse(QRectF(14 if checked else 3, 3, 12, 12))
-        for mode in (QIcon.Mode.Normal, QIcon.Mode.Active):
-            icon.addPixmap(pixmap, mode, state)
-    switch.setIcon(icon)
-    EdgeFocus(switch)
-    return switch
-
-
-def calendar_for(field):
-    action = field.addAction(qta.icon("fa5.calendar", color=PAPER), QLineEdit.ActionPosition.TrailingPosition)
-    action.setToolTip(tr("Date shot"))
-    calendar = QCalendarWidget(field)
-    calendar.setWindowFlags(Qt.WindowType.Popup)
-    calendar.setVerticalHeaderFormat(QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
-    calendar.setStyleSheet(
-        f"QCalendarWidget QWidget {{background:#282827;color:{PAPER}}} QCalendarWidget QAbstractItemView {{selection-background-color:#605342}}"
-    )
-
-    def open_calendar():
-        date = QDate.fromString(field.text(), "MM/dd/yyyy")
-        calendar.setSelectedDate(date if date.isValid() else QDate.currentDate())
-        calendar.adjustSize()
-        pos = field.mapToGlobal(field.rect().bottomRight())
-        top = pos.y() + 4
-        if top + calendar.height() > field.screen().availableGeometry().bottom():
-            top = pos.y() - field.height() - calendar.height() - 4
-        calendar.move(pos.x() - calendar.width(), top)
-        calendar.show()
-
-    def choose(date):
-        field.setText(date.toString("MM/dd/yyyy"))
-        calendar.hide()
-
-    action.triggered.connect(open_calendar)
-    calendar.clicked.connect(choose)
-    calendar.activated.connect(choose)
-
-
 class SuggestionRow(QStyledItemDelegate):
     """The editable combo and its separate completion popup share one row geometry."""
 
@@ -259,14 +182,13 @@ def gear_field():
 
 class RollDialog(SafelightDialog):
     def __init__(self, parent, path, roll, *, batch=None):
-        self.sources = dict(batch or {})
+        sources = batch or {}
         super().__init__(
             parent,
             tr("Import Roll") if path else tr("Roll Information"),
-            width=self.BATCH if len(self.sources) > 1 else self.FORM,
+            width=self.BATCH if len(sources) > 1 else self.FORM,
             scroll=True,
         )
-        self.drafts = {}
         self.folder = path
         self.setStyleSheet(
             self.styleSheet()
@@ -285,12 +207,17 @@ class RollDialog(SafelightDialog):
             for s in self.library.film_stocks
             if s.color_type in (FilmColorType.COLOR_SLIDE, FilmColorType.BW_SLIDE)
         }
-        data = folder_info(path.name, self.library, index=self.index) if path else roll
+
+        def describe(folder):
+            return folder_info(folder.name, self.library, index=self.index)
+
+        self.batch = ImportDrafts(sources, describe)
+        data = self.batch.folders[path].metadata if path in sources else describe(path) if path else roll
         self.fallback = path.name if path else roll["title"]
         self.mode = int(data["bw"])
         self.stocks = ["", ""]
         self.stocks[self.mode] = data["film"]
-        if len(self.sources) > 1:
+        if len(self.batch.sources) > 1:
             self.build_sidebar()
             self.columns.insertWidget(0, self.sidebar)
         body = self.body
@@ -346,17 +273,13 @@ class RollDialog(SafelightDialog):
                     field.setCurrentIndex(-1)
                     field.setEditText(data[key])
                 field.setToolTip(tr("Search or type a name"))
+            elif key == "date":
+                field = DateField(data[key])
             else:
                 field = QLineEdit(data[key])
                 field.setToolTip(text)
                 if key == "notes":
                     field.setPlaceholderText(tr("Optional"))
-                if key == "date":
-                    field.setPlaceholderText(tr("MM/DD/YYYY"))
-                    date = QDate.fromString(data["date"], Qt.DateFormat.ISODate)
-                    if date.isValid():
-                        field.setText(date.toString("MM/dd/yyyy"))
-                    calendar_for(field)
             field.setFixedHeight(40)
             field.setAccessibleName(text)
             label.setBuddy(field)
@@ -366,7 +289,7 @@ class RollDialog(SafelightDialog):
         self.fill_film()
         if path:
             body.addSpacing(13)
-            self.crop = edge_switch()
+            self.crop = roll_switch(tr("Detect frame edges automatically"), True, tr("Detect the edges of each frame."))
             body.addWidget(self.crop)
             bind_safelight_actions({"safelight_edges": (self.crop, self.sync_crop)})
             self.sync_crop(True)
@@ -377,7 +300,7 @@ class RollDialog(SafelightDialog):
             self.check_stock()
         else:
             self.submit.clicked.connect(self.accept)
-        if len(self.sources) > 1:
+        if len(self.batch.sources) > 1:
             self.load_list()
             self.check_stock()
             self.fields["title"].textChanged.connect(self.refresh_item)
@@ -417,28 +340,22 @@ class RollDialog(SafelightDialog):
         layout.addWidget(self.remove)
 
     def load_list(self):
-        self.setWindowTitle(tr("Import Rolls") if len(self.sources) > 1 else tr("Import Roll"))
-        self.total.setText(tr("{count} rolls", count=len(self.sources)))
+        self.setWindowTitle(tr("Import Rolls") if len(self.batch.sources) > 1 else tr("Import Roll"))
+        self.total.setText(tr("{count} rolls", count=len(self.batch.sources)))
         with QSignalBlocker(self.rolls):
             self.rolls.clear()
-            for folder in self.sources:
-                if folder not in self.drafts:
-                    data = folder_info(folder.name, self.library, index=self.index)
-                    data["crop"] = True
-                    stocks = ["", ""]
-                    stocks[int(data["bw"])] = data["film"]
-                    self.drafts[folder] = (data, stocks)
+            for folder in self.batch.sources:
                 item = QListWidgetItem(self.rolls)
                 item.setToolTip(str(folder))
                 item.setData(Qt.ItemDataRole.UserRole, folder)
-                self.set_caption(item, self.drafts[folder][0])
+                self.set_caption(item, self.batch.folders[folder].metadata)
             self.rolls.setCurrentRow(0)
 
     def set_caption(self, item, data):
         folder = item.data(Qt.ItemDataRole.UserRole)
         title = data["title"] or folder.name
         kind = tr("B&W") if data["bw"] else tr("Color")
-        count = tr("{count} frames", count=self.sources[folder])
+        count = tr("{count} frames", count=self.batch.sources[folder])
         title = self.rolls.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, 188)
         if compact(data["film"]) in self.slides:
             kind = tr("Safelight cannot process slides yet.")
@@ -451,13 +368,13 @@ class RollDialog(SafelightDialog):
     def select_item(self, index):
         if index < 0:
             return
-        if self.folder in self.sources:
-            self.drafts[self.folder] = (self.values(), self.stocks)
+        self.batch.remember(self.folder, self.values(), self.stocks)
         self.folder = self.rolls.item(index).data(Qt.ItemDataRole.UserRole)
         self.fallback = self.folder.name
         self.source.setText(self.source.fontMetrics().elidedText(self.fallback, Qt.TextElideMode.ElideMiddle, 510))
         self.source.setToolTip(str(self.folder))
-        data, self.stocks = self.drafts[self.folder]
+        draft = self.batch.folders[self.folder]
+        data, self.stocks = draft.metadata, draft.stocks.copy()
         self.mode = int(data["bw"])
         with QSignalBlocker(self.process):
             self.process.setCurrentIndex(self.mode)
@@ -465,32 +382,28 @@ class RollDialog(SafelightDialog):
         self.fill_film()
         for key in ("camera", "lens"):
             self.fields[key].setEditText(data[key])
-        for key in ("title", "notes", "date"):
-            value = data[key]
-            if key == "date":
-                date = QDate.fromString(value, Qt.DateFormat.ISODate)
-                if date.isValid():
-                    value = date.toString("MM/dd/yyyy")
-            self.fields[key].setText(value)
+        for key in ("title", "notes"):
+            self.fields[key].setText(data[key])
+        self.fields["date"].set_date(data["date"])
         self.crop.setChecked(data["crop"])
         self.sync_crop(data["crop"])
         self.check_stock()
         self.refresh_item()
 
     def remove_item(self):
-        if len(self.sources) <= 1:
+        if len(self.batch.sources) <= 1:
             return
-        del self.sources[self.folder]
+        self.batch.remove(self.folder)
         self.load_list()
         self.select_item(0)
-        if len(self.sources) == 1:
+        if len(self.batch.sources) == 1:
             self.sidebar.hide()
             self.setFixedWidth(self.FORM)
             self.move(self.x() + 132, self.y())
 
     def pending_rolls(self):
-        self.drafts[self.folder] = (self.values(), self.stocks)
-        return [PendingRoll(folder, count, self.drafts[folder][0]) for folder, count in self.sources.items()]
+        self.batch.remember(self.folder, self.values(), self.stocks)
+        return self.batch.pending()
 
     def sync_crop(self, checked):
         self.crop.setAccessibleDescription(tr("On") if checked else tr("Off"))
@@ -498,7 +411,7 @@ class RollDialog(SafelightDialog):
     def check_stock(self):
         name = compact(self.fields["film"].currentText())
         slide = name in self.slides or any(
-            compact(data["film"]) in self.slides for p, (data, _) in self.drafts.items() if p != self.folder and p in self.sources
+            compact(draft.metadata["film"]) in self.slides for p, draft in self.batch.folders.items() if p != self.folder
         )
         self.submit.setEnabled(not slide)
         self.submit.setToolTip(tr("Safelight cannot process slides yet.") if slide else tr("Prepare the proofs for this roll."))
@@ -520,9 +433,7 @@ class RollDialog(SafelightDialog):
             key: (field.currentText() if isinstance(field, QComboBox) else field.text()).strip() for key, field in self.fields.items()
         }
         result["title"] = result["title"] or self.fallback
-        date = QDate.fromString(result["date"], "MM/dd/yyyy")
-        if date.isValid():
-            result["date"] = date.toString(Qt.DateFormat.ISODate)
+        result["date"] = self.fields["date"].stored_date()
         if hasattr(self, "process"):
             result.update(bw=bool(self.mode), crop=self.crop.isChecked())
         return result

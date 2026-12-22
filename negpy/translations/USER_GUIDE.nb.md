@@ -7,9 +7,12 @@ NegPy gjør skanninger av filmnegativer og dias til ferdige bilder. Originalfile
 Arkivet i Safelight inneholder rullene dine med skannede negativer.
 Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis listen over utlastede ruller er uleselig, viser Safelight alle lesbare ruller og deaktiverer utlasting, gjenoppretting og sletting.
 
+*   **Rulltittel** viser hele tittelen under gjennomgang, på kontaktarket og i utskriftsvinduet. Klikk på en forkortet tittel eller trykk Retur.
 *   **Importer rull…** Søk etter filmtype, kamera eller objektiv. Skriv inn navn som mangler. Velg farge eller svart-hvitt. Lysbilder er ikke tilgjengelige.
+*   **Opptaksdato** tar åtte sifre i rekkefølgen måned, dag og år. Safelight setter inn skråstrekene. Du kan også lime inn 2026-12-14 eller åpne kalenderen. Klikk på overskriften for å se måneder og deretter år. I dag velger dagens dato. Fjern dato tømmer feltet.
 *   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
-*   **Lag prøvebilder** starter behandlingen. Arkivet viser det første prøvebildet og antallet ferdige prøvebilder.
+*   **Lag prøvebilder** starter behandlingen. Arkivet viser det første prøvebildet og teller ferdige prøvebilder og bilder som må prøves på nytt.
+*   **Importerer** viser fremdriften mens du arbeider med en annen rull. Klikk på Import fullført og deretter på Åpne rull. Bildet forblir åpent til du bytter rull.
 *   **Prøv igjen** lager et nytt prøvebilde for rammen som feilet. Hvis lagringen mislykkes, sjekk ledig diskplass og prøv igjen.
 *   **Last ut…** skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
 *   **Utlastede ruller** viser skjulte ruller. Velg **Gjenopprett** for å hente en rull tilbake til arkivet.
@@ -29,6 +32,53 @@ Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis list
 *   Åpne **Hurtigtaster** med ?. Søk etter handling eller tast. Trykk Esc for å tømme søket og Esc igjen for å lukke vinduet.
 *   **Rediger favoritter** åpner bildene du har beholdt. Pilen under miniatyren åpner ett bilde.
 *   **Skriv ut kontaktark…** i menyen med tre prikker viser prøvene på mørkt papir. Fettstiftmerker er valgfrie for hele rullen. Favoritter beholder numrene og skrives ut uten merker. Velg samme papirstørrelse i begge dialogene. Kontroller sidene før utskrift eller lagring som PDF.
+
+### Rediger en kopi
+
+Bruk Tab for å flytte fokus til en knapp. Retur eller mellomrom aktiverer knappen. En ramme viser når skalaen har fokus.
+Dra bildet for å flytte det. Hold Kommando og rull for å zoome. Tilpass sentrerer kopien.
+Dra i håndtaket med prikker for å flytte verktøylinjen. Minustegnet skjuler den. Filtrene åpner den igjen.
+
+Velg en kontroll og dra skalaen for å se hvordan kopien endrer seg. Når du slipper, viser Safelight en skarpere forhåndsvisning og lagrer én versjon. Hold Skift for små trinn eller Tilvalg for store trinn.
+Klikk på tallet for å skrive inn en verdi. Trykk Retur for å lagre eller Esc for å avbryte. Dobbeltklikk på skalaen for å nullstille den valgte kontrollen.
+En prikk viser en endring på en annen fane. Når du lagrer en utvidet justering eller en sammenligning, kan ikke eldre versjoner av Safelight åpne rullen.
+
+*   **Profil** sammenligner digitale kopier, papir og kopifilm. Velg Svart-hvitt eller et S/H-filter for et fargenegativ. Fargejusteringene kommer tilbake når du velger farge. Bruk lagrer én versjon for dette bildet. Kontaktarket viser prøven og navnet på kopiprofilen.
+*   **Rullstandard** gjenoppretter den opprinnelige profilen og beholder andre justeringer.
+*   **Kopi** justerer lysstyrken med Tetthet og forskjellene mellom tonene med Kontrast. Velg Hele bildet, Skygger eller Høylys.
+*   **Farge** har Balanse og Filtre for fargebilder. Balanse justerer Varme, Fargetone og Intensitet. Filtre justerer Cyan, Magenta og Gul. Magenta deler innstilling med Fargetone og Gul med Varme.
+*   **Etterarbeid** justerer glød, skarphet og lysstyrke langs kantene.
+*   **Prøvestripe** sammenligner fem tettheter. Dra stripen til en detalj og velg et felt. Lavere R-verdier gir mer kontrast.
+*   **Fargesirkel** sammenligner filtre. Den indre ringen gir mindre endringer. Midten fjerner begge filtrene.
+*   **Lupe** viser samme detalj i hver forhåndsvisning. Flytt rammen eller dra i nedre høyre hjørne for å endre størrelsen.
+*   **Hele bilder** viser hvert valg i hele bildet. Bytt mellom Tone og Farge for å justere samme forhåndsvisning.
+*   **Sammenlign** viser den gjeldende kopien til venstre. Dra skillelinjen. Velg Utsnitt eller Hele bildet. Hold mellomromstasten for å se gjeldende kopi.
+*   **Bruk** lagrer tone og farge i én versjon. Avbryt forkaster begge.
+*   **Velg bedre** sammenligner to alternativer med gjeldende valg. Velg Gjeldende for å hoppe over en endring. Siste runde lagrer valgene.
+*   **Vis prøvekopi** viser en rett prøve med gjeldende utsnitt og retning. Trykk på mellomromstasten for å veksle mellom prøven og kopien.
+*   **Gjenopprett prøvekopi…** lagrer den rette prøven med gjeldende utsnitt som en ny versjon av kopien.
+*   **Sammenlign kopier** åpner historikken. Bytt versjon på en av sidene mens bildene lastes. Velg V0 for å se det opprinnelige utsnittet. Velg kopien og klikk på Gjenopprett med versjonsnummeret. Du får en ny kopi og beholder senere versjoner. Avbryt har fokus når vinduet åpnes.
+*   **Eksporter…** lagrer en JPEG i full størrelse.
+
+### Beskjær et bilde
+
+Velg **Beskjær bilde** ved siden av Roter og speilvend for å se det lagrede utsnittet på hele skanningen.
+Dra i en kant eller et hjørne for å justere utsnittet. En lupe forstørrer kanten mens du drar.
+Dra inne i rammen for å flytte den. Bruk piltastene for små trinn. Hold Skift for større trinn.
+Åpne ruller med lagrede utsnitt i denne versjonen av Safelight. Eldre versjoner kan vise feil prøvekopi.
+
+*   **Autobeskjær** finner kantene på bildet. Hvis en kant mangler, drar du den på plass.
+*   **Fri** lar deg endre bredden og høyden hver for seg. **3:2** beholder sideforholdet til et 35 mm-bilde.
+*   **Roter** dreier bildet 90° mot venstre eller høyre. Du kan også speilvende det vannrett eller loddrett.
+*   **Finrotasjon** retter opp et skjevt bilde. Dra i bildet eller skalaen. Hold Skift for små trinn. Skriv inn en vinkel fra −45° til +45° for å rotere nøyaktig.
+*   **Vater** retter opp bildet etter en linje du tegner. Dra langs horisonten eller en loddrett kant.
+*   **Nullstill rotasjon og speilvending** gjenoppretter den lagrede retningen og beholder rammen. Velg **Beskjær** for å justere kantene.
+*   **Vis tredelslinjer** deler utsnittet i ni like store ruter for å hjelpe deg med å plassere motivet.
+*   **Tilbakestill** henter det lagrede utsnittet og den lagrede retningen.
+*   **Forhåndsvisning** viser den beskårne kopien. Velg **Juster utsnitt** for å gå tilbake til rammen. Bytt mellom visningene med mellomromstasten.
+*   **Bruk** lagrer én versjon. Safelight oppdaterer prøven for dette bildet med det nye utsnittet og rullens innstillinger for eksponering og farge. Justeringene av kopien beholdes. Kontaktarket viser den nye prøven.
+*   **Avbryt** lar den lagrede kopien være uendret. Trykk Esc for å gå ut av Forhåndsvisning, Vater eller Roter. Trykk Esc i rammen for å avbryte.
+*   **Prøv igjen** gjentar kantsøket eller oppdateringen av prøven hvis operasjonen mislyktes.
 
 <!-- panel:library src:97062c46 -->
 ### Bibliotek

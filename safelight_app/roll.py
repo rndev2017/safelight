@@ -2,6 +2,8 @@
 
 from typing import Any, Literal, NotRequired, TypedDict, cast
 
+from .print_settings import validate_settings
+
 type Status = Literal["", "keep", "reject"]
 
 
@@ -37,16 +39,7 @@ def latest_settings(frame: FrameData) -> dict:
 def _check_version(version: dict) -> None:
     if not isinstance(version, dict) or not isinstance(version.get("name"), str):
         raise ValueError("Invalid print version")
-    settings = version.get("settings")
-    if not isinstance(settings, dict) or type(settings.get("q")) is not int or settings["q"] not in range(4):
-        raise ValueError("Invalid proof rotation")
-    if not isinstance(settings.get("m"), bool) or not isinstance(settings.get("paper"), str):
-        raise ValueError("Invalid proof settings")
-    values = settings.get("values")
-    if not isinstance(values, list) or len(values) != 5:
-        raise ValueError("Invalid print values")
-    if not all(type(v) in (int, float) for v in [*values, settings.get("sharp"), settings.get("vignette"), settings.get("glow")]):
-        raise ValueError("Invalid print adjustment")
+    validate_settings(version.get("settings"))
 
 
 def _check_frame(row: dict) -> None:

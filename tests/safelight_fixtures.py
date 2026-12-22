@@ -1,13 +1,15 @@
-"""Temporary Safelight libraries for storage and review tests."""
+"""Temporary Safelight libraries for storage, review and editing tests."""
 
 import json
 import sys
 from functools import partial
+from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
 from PIL import Image
 from PyQt6.QtCore import QEvent
+from PyQt6.QtGui import QImage
 
 from safelight_app.storage import RollStore
 
@@ -97,3 +99,40 @@ def make_roll(tmp_path, roll_metadata):
 @pytest.fixture
 def roll_file(make_roll):
     return make_roll()
+
+
+@pytest.fixture
+def edit_roll(roll_file, store, request):
+    from negpy.features.process.models import ProcessMode
+
+    mode = getattr(request, "param", ProcessMode.C41)
+    roll = store.load(roll_file.parent.name)
+    roll["bw"] = mode == ProcessMode.BW
+    for frame in roll["frames"]:
+        frame["config"].update(process_mode=mode, source_color=not roll["bw"])
+    roll_file.write_text(json.dumps(roll), encoding="utf-8")
+    return store.load(roll["key"])
+
+
+@pytest.fixture
+def editor(safelight_window, safelight, edit_roll, save_roll, monkeypatch):
+    """Run editor callbacks synchronously with a print distinct from the cached proof."""
+    image = BytesIO()
+    Image.new("RGB", (48, 32), "orange").save(image, "PNG")
+    monkeypatch.setattr(safelight, "develop", Mock(return_value=image.getvalue()))
+    monkeypatch.setattr(safelight_window, "work", lambda text, fn, done: done(fn(lambda _: None)))
+    from safelight_app import live_preview
+    from safelight_app.darkroom import editor as darkroom
+    from safelight_app.previews import PreviewQueue
+
+    class DirectQueue(PreviewQueue):
+        def request(self, channel, key, work, ready, failed):
+            ready(work())
+
+    monkeypatch.setattr(darkroom, "PreviewQueue", DirectQueue)
+    monkeypatch.setattr(live_preview, "PreviewQueue", DirectQueue)
+    renderer = Mock()
+    renderer.render.return_value = QImage.fromData(image.getvalue())
+    monkeypatch.setattr(live_preview, "LiveRenderer", Mock(return_value=renderer))
+    safelight_window.open_roll(edit_roll)
+    return safelight_window

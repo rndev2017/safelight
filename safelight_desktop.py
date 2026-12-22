@@ -5,16 +5,15 @@ import os
 import sys
 import safelight_marks
 import traceback
+from collections import OrderedDict
 from pathlib import Path
-from dataclasses import replace
-from datetime import datetime
 from functools import partial
 
 ROOT = Path(os.environ.get("SAFELIGHT_HOME", Path.home() / "Library" / "Application Support" / "Safelight"))
 ROOT.mkdir(parents=True, exist_ok=True)
 os.environ["NEGPY_USER_DIR"] = str(ROOT / "engine")
 from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal, QTimer, QSize, QLockFile
-from PyQt6.QtGui import QPixmap, QIcon, QFontDatabase, QImage, QKeySequence
+from PyQt6.QtGui import QPixmap, QIcon, QFontDatabase, QImage, QKeySequence, QKeyEvent
 from PyQt6.QtWidgets import (
     QApplication,
     QWidget,
@@ -28,17 +27,24 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QDialog,
     QComboBox,
-    QSlider,
-    QProgressBar,
+    QWIDGETSIZE_MAX,
     QSizePolicy,
 )
-from PIL import Image, ImageOps
-from safelight_engine import prepare, render
+from PIL import Image
+from safelight_engine import develop, prepare, render
+from safelight_app.controls import FOCUS, RollTitle, control, description
+from safelight_app.files import file_revision
+from safelight_app.edits import EditDraft, StaleEdit, prepare_edits, version
+from safelight_app.orientation import OrientationAction
+from safelight_app.previews import PreviewQueue, preview_key
+from safelight_app.print_settings import PrintSettings, saved_orientation
 from safelight_feedback import FeedbackDialog, FeedbackHistory, load_reports, show_toast
 from safelight_app.review import ReviewSession
-from safelight_app.roll import FrameData, RollData, latest_settings, with_frame_updates
+from safelight_app.roll import FrameData, RollData, latest_settings
 from safelight_app.storage import RollStore, RollStoreError, atomic
-from safelight_archive import PendingRoll, ProofProgress, files_at, scan_subfolders
+from safelight_app.imports import ImportQueue
+from safelight_app.import_status import ImportStatus, proof_meter
+from safelight_archive import ProofProgress, files_at, scan_subfolders
 from safelight_import import RollDialog
 import safelight_review as review_ui
 from negpy.desktop.view.styles import templates
@@ -47,23 +53,14 @@ from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, PAPER, RULE, SECO
 from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions, safelight_shortcut
 from negpy.desktop.view.shortcut_registry import REGISTRY, SAFELIGHT_ACTIONS
 from negpy.kernel.system.i18n import tr
-from negpy.domain.models import WorkspaceConfig
-from negpy.services.export.contact_sheet_roll import SheetFrame
-from negpy.features.exposure.papers import profiles_for_mode
-from negpy.kernel.image.logic import calculate_file_hash
+from safelight_app.darkroom.editor import Editor
+from safelight_app.darkroom.enlarger import Position
 
 STORE = RollStore(ROOT)
 HERE = Path(__file__).resolve().parent
+APP_NAME = "Safelight"
 CENTER = Qt.AlignmentFlag.AlignCenter
-BASE = dict(values=[0] * 5, q=0, m=False, paper="neutral", sharp=25, vignette=0, glow=0)
-
-
-def stamp():
-    return datetime.now().isoformat(timespec="seconds")
-
-
-def version(name, values):
-    return dict(name=name, time=stamp(), settings=values)
+BASE = PrintSettings().to_dict()
 
 
 def ingest(folder, meta, progress):
@@ -74,53 +71,52 @@ def ingest(folder, meta, progress):
     frames = prepare(paths, meta["bw"], meta["crop"])
     key = STORE.create()
     project: RollData = dict(**meta, folder=str(folder), key=key, frames=[], cursor=0)
-    completed = 0
+    failed = 0
+    has_cover = False
     for i, f in enumerate(frames):
-        row = FrameData(asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version("Original proof", BASE)])
+        row = FrameData(
+            asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version(tr("Original proof"), PrintSettings().to_dict())]
+        )
+        cover = None
         try:
             row["proof_sha256"] = STORE.write_proof(key, i, render(f))
         except Exception as ex:
             row["error"] = str(ex)
+            failed += 1
         else:
-            completed += 1
-            progress(ProofProgress(completed, len(frames), STORE.proof_path(key, i) if completed == 1 else None))
+            if not has_cover:
+                cover = STORE.proof_path(key, i)
+                has_cover = True
+        progress(ProofProgress(i + 1, len(frames), cover, failed))
         project["frames"].append(row)
-    if all("error" in f for f in project["frames"]):
+    if not has_cover:
         raise RuntimeError(project["frames"][0]["error"])
     STORE.save(project)
     return project
 
 
-def develop(row, v, edge):
-    asset = row["asset"]
-    if calculate_file_hash(asset["path"]) != asset["hash"]:
-        raise ValueError("The source scan has changed. Reimport the folder as a new roll.")
-    cfg = WorkspaceConfig.from_flat_dict(dict(row["config"]))
-    cfg = replace(
-        cfg,
-        exposure=replace(cfg.exposure, paper_profile=v["paper"]),
-        lab=replace(cfg.lab, sharpen=v["sharp"] / 100, glow_amount=v["glow"] / 100),
-        finish=replace(cfg.finish, vignette_stops=v["vignette"] / 100),
-    )
-    return render(SheetFrame(asset, cfg), v["values"], edge, v["q"], v["m"])
-
-
 def proof(r, i, size, mark=False):
     row = r["frames"][i]
-    path = STORE.proof_path(r["key"], i)
+    saved = latest_settings(row)
+    try:
+        path = STORE.frame_proof_path(r["key"], i, saved)
+        im = proof_image(path, saved_orientation(saved), size)
+    except OSError:
+        im = Image.new("RGB", size, "#493b38")
+    if mark and row["status"]:
+        ink = safelight_marks.pencil(im.size, row["status"], i)
+        im.paste(ink, mask=ink)
+    return im
+
+
+def proof_image(path, orientation, size):
     try:
         with Image.open(path) as source:
             im = source.convert("RGB")
     except FileNotFoundError:
         return Image.new("RGB", size, "#493b38")
-    v = latest_settings(row)
-    if v["m"]:
-        im = ImageOps.mirror(im)
-    im = im.rotate(-90 * v["q"], expand=True)
+    im = orientation.apply_to_proof(im)
     im.thumbnail(size)
-    if mark and row["status"]:
-        ink = safelight_marks.pencil(im.size, row["status"], i)
-        im.paste(ink, mask=ink)
     return im
 
 
@@ -128,6 +124,16 @@ def pdf(r, indices, marks):
     from safelight_print import ContactPrint
 
     return ContactPrint(r, proof, indices=indices, marks=marks).pdf()
+
+
+def background_import(item, progress):
+    import negpy_core
+
+    negpy_core.set_background_thread(True)
+    try:
+        return ingest(item.folder, item.metadata, progress)
+    finally:
+        negpy_core.set_background_thread(False)
 
 
 class Task(QThread):
@@ -192,8 +198,15 @@ class Photo(QLabel):
         self.original = p
         self.setPixmap(p.scaled(self.contentsRect().size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
+    def show_message(self, message):
+        self.original = None
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setWordWrap(True)
+        self.setText(message)
+
     def resizeEvent(self, event):
-        self.show_photo(self.original)
+        if self.original is not None:
+            self.show_photo(self.original)
 
 
 class ArchiveGrid(QScrollArea):
@@ -240,16 +253,20 @@ class ArchiveGrid(QScrollArea):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Safelight")
+        self.setWindowTitle(APP_NAME)
         self.resize(1260, 860)
         self.setMinimumSize(900, 650)
         self.outer = QVBoxLayout(self)
         self.outer.setContentsMargins(34, 20, 34, 20)
         self.busy = False
-        self.imports: list[PendingRoll] = []
+        self.covers = OrderedDict()
+        self.imports = ImportQueue()
+        self.import_worker = None
+        self.import_status = None
         self.discovery = None
-        self.auto_review = False
         self.page = None
+        self.editor = None
+        self.tools_position = Position()
         self.notice = None
         self._session: ReviewSession | None = None
         self._workspace = "Archive"
@@ -274,6 +291,8 @@ class Window(QWidget):
         self.feedback.move(self.width() - FEEDBACK_SIZE - FEEDBACK_INSET, self.height() - FEEDBACK_SIZE - FEEDBACK_INSET)
 
     def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.MouseButtonPress and self.editor and obj is not self.editor.desk.scale:
+            self.editor.desk.scale.commit_click()
         if (
             event.type() == QEvent.Type.MouseButtonRelease
             and obj is getattr(self, "picture", None)
@@ -283,11 +302,34 @@ class Window(QWidget):
             if event.button() == Qt.MouseButton.LeftButton:
                 self.toggle_zoom()
                 return True
+        if (
+            event.type() == QEvent.Type.KeyRelease
+            and self.editor
+            and self.editor.table
+            and safelight_shortcut(event) == "loupe"
+            and self.editor.table.holding
+        ):
+            self.editor.table.hold(False)
+            return True
         if event.type() == QEvent.Type.KeyPress and isinstance(obj, QWidget):
+            if isinstance(obj, QPushButton) and obj.objectName() == "import_progress" and event.key() == Qt.Key.Key_Space:
+                return False
+            if isinstance(obj, RollTitle) and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                return False
+            if (
+                isinstance(obj, QPushButton)
+                and (obj.window() is self or obj.window().parentWidget() is self)
+                and obj.objectName() in ("tile", "historyChoice", "restoreVersion", "import_progress", "open_import")
+                and obj.hasFocus()
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+            ):
+                if not event.isAutoRepeat():
+                    obj.click()
+                return True
             if (
                 obj is not self
                 and obj.window() is self
-                and self.mode in ("Review", "Contact sheet", "Loupe")
+                and self.mode in ("Review", "Contact sheet", "Loupe", "Darkroom")
                 and QApplication.activeModalWidget() is None
                 and QApplication.activePopupWidget() is None
             ):
@@ -336,35 +378,33 @@ class Window(QWidget):
         dialog.deleteLater()
 
     def closeEvent(self, e):
-        if self.busy or self.discovery is not None:
+        if self.busy or self.import_worker is not None or self.discovery is not None:
             show_toast(self, tr("Wait for processing to finish."))
             e.ignore()
         else:
+            if self.editor:
+                self.editor.close_previews()
             e.accept()
 
-    def work(self, text, fn, done, *, on_progress=None):
+    def work(self, text, fn, done):
         if self.busy:
             return
         self.busy = True
-        if on_progress is None:
-            self.page.setEnabled(False)
-            self.message.setVisible(self.mode == "Darkroom")
-            self.message.setText(text)
+        self.page.setEnabled(False)
+        self.message.setVisible(self.mode == "Darkroom")
+        self.message.setText(text)
         self.worker = Task(fn)
-        self.worker.progress.connect(on_progress or self.message.setText)
+        self.worker.progress.connect(self.message.setText)
 
         def finish():
             self.busy = False
             self.page.setEnabled(True)
             self.message.clear()
-            if self.mode != "Darkroom":
-                self.message.hide()
+            self.message.hide()
             if self.worker.error:
                 (ROOT / "last-error.log").write_text(self.worker.error)
-                if on_progress is not None:
-                    return done(None)
                 QMessageBox.warning(
-                    self, "Safelight", self.worker.error.strip().splitlines()[-1] + "\nSee last-error.log in the Safelight data folder."
+                    self, APP_NAME, self.worker.error.strip().splitlines()[-1] + "\nSee last-error.log in the Safelight data folder."
                 )
             else:
                 done(self.worker.result)
@@ -377,15 +417,19 @@ class Window(QWidget):
         return self.session.state.surface if self._workspace == "Review" else self._workspace
 
     def setup_page(self, workspace):
+        if self.editor:
+            self.editor.close_previews()
+            self.editor = None
         self.dismiss_notice()
         self.sheet_area = None
+        self.import_status = None
         self._workspace = workspace
         mode = self.mode
-        reviewing = workspace == "Review"
-        self.setWindowTitle("Safelight" if mode == "Archive" else self.session.roll["title"] + " · Safelight")
-        self.outer.setContentsMargins(*((0, 0, 0, 0) if reviewing else (34, 20, 34, 20)))
-        self.outer.setSpacing(0 if reviewing else 6)
-        self.feedback.setVisible(mode != "Loupe" and not (mode == "Review" and self.zoom))
+        full_bleed = workspace in ("Review", "Darkroom")
+        self.setWindowTitle(APP_NAME if mode == "Archive" else self.session.roll["title"] + " · " + APP_NAME)
+        self.outer.setContentsMargins(*((0, 0, 0, 0) if full_bleed else (34, 20, 34, 20)))
+        self.outer.setSpacing(0 if full_bleed else 6)
+        self.feedback.setVisible(mode not in ("Loupe", "Darkroom") and not (mode == "Review" and self.zoom))
         if self.page:
             self.page.hide()
             self.page.deleteLater()
@@ -394,41 +438,33 @@ class Window(QWidget):
         self.outer.addWidget(self.page, 1)
         self.page.setFocus()
         self.feedback.raise_()
-        self.message.setVisible(mode == "Darkroom")
+        self.message.hide()
         content = QVBoxLayout(self.page)
-        if reviewing:
+        if full_bleed:
             content.setContentsMargins(0, 0, 0, 0)
             content.setSpacing(0)
             self.content = content
             return
-        content.setContentsMargins(0, 0, 0, 0 if mode == "Archive" else FEEDBACK_SIZE + FEEDBACK_INSET)
+        content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(15)
-        brand = label("Safelight", "brand")
-        if mode == "Archive":
-            self.archive_header = top = QGridLayout()
-            top.setColumnStretch(0, 1)
-            top.setColumnStretch(2, 1)
-            top.addWidget(brand, 0, 0, Qt.AlignmentFlag.AlignLeft)
-            title = label(tr("Roll Archive").upper(), "mono")
-            title.setStyleSheet(f"color:{SECONDARY}")
-            top.addWidget(title, 0, 1)
-            content.addLayout(top)
-            rule = QWidget()
-            rule.setFixedHeight(1)
-            rule.setStyleSheet(f"background:{RULE}")
-            content.addWidget(rule)
-        else:
-            top = line(content, brand, label("    /    " + mode.upper(), "mono"), None)
-            top.addWidget(button("All rolls", self.archive))
-            top.addWidget(button("Roll info", lambda: self.metadata(None)))
-            if mode != "Contact sheet":
-                top.addWidget(button("Contact sheet", self.sheet))
-            top.addWidget(button(tr("Print Sheet…"), self.export, "edge"))
+        brand = label(APP_NAME, "brand")
+        self.archive_header = top = QGridLayout()
+        top.setColumnStretch(0, 1)
+        top.setColumnStretch(2, 1)
+        top.addWidget(brand, 0, 0, Qt.AlignmentFlag.AlignLeft)
+        title = label(tr("Roll Archive").upper(), "mono")
+        title.setStyleSheet(f"color:{SECONDARY}")
+        top.addWidget(title, 0, 1)
+        content.addLayout(top)
+        rule = QWidget()
+        rule.setFixedHeight(1)
+        rule.setStyleSheet(f"background:{RULE}")
+        content.addWidget(rule)
         self.content = content
 
     def archive(self):
         self.setup_page("Archive")
-        archive = STORE.list_rolls()
+        archive = STORE.summaries()
         if archive.index_error:
             QMessageBox.warning(
                 self, tr("Roll Archive"), tr("Could not read unloaded.json. Check the file before you unload, restore or delete a roll.")
@@ -437,13 +473,13 @@ class Window(QWidget):
             QMessageBox.warning(
                 self, tr("Roll Archive"), tr("Could not read one or more rolls. Check the archive files. You can open the other rolls.")
             )
-        pending = self.imports
+        pending = self.imports.pending
         idle = not pending and self.discovery is None
         sub = templates.labeled_action("", tr("Import Subfolders…"), "")
         sub.setCursor(Qt.CursorShape.PointingHandCursor)
         sub.setEnabled(self.discovery is None)
         bind_safelight_actions({"safelight_subfolders": (sub, self.new_subfolders)})
-        if not archive.loaded and not archive.unloaded and not pending and not archive.failures:
+        if not archive.loaded and not archive.unloaded and not pending and not self.imports.last_title and not archive.failures:
             empty = EmptyArchive(self.new, sub)
             empty.setEnabled(self.discovery is None)
             self.content.addWidget(empty, 1)
@@ -458,8 +494,9 @@ class Window(QWidget):
         add.setEnabled(self.discovery is None)
         buttons.addWidget(add)
         bar = line(self.content, label(tr("All rolls"), "title"), None)
+        self.add_import_status(bar)
         if archive.unloaded:
-            restore = review_ui.control(
+            restore = control(
                 "unloaded",
                 partial(self.unloaded_rolls, archive.unloaded),
                 glyph="archive",
@@ -473,13 +510,16 @@ class Window(QWidget):
             return
         cards = [self.import_card(item, j == 0) for j, item in enumerate(pending)]
         for r in archive.loaded:
-            frames = r["frames"]
-            k = sum(x["status"] == "keep" for x in frames)
-            u = sum(not x["status"] for x in frames)
             panel = QWidget()
             col = QVBoxLayout(panel)
-            b = button("", partial(self.open_roll, r), "tile")
-            b.setEnabled(idle)
+            b = button("", partial(self.open_saved_roll, r.key), "tile")
+            b.setAccessibleName(r.title)
+            b.setToolTip(tr("Open “{title}”", title=r.title))
+            b.setStyleSheet(f"""
+                QPushButton {{border:2px solid transparent;border-radius:8px;padding:7px 9px}}
+                QPushButton:focus {{border-color:{FOCUS}}}
+            """)
+            b.setEnabled(self.discovery is None)
             cover = self.roll_thumbnail(r, (640, 420))
             if cover is not None:
                 b.setIcon(QIcon(cover))
@@ -488,27 +528,44 @@ class Window(QWidget):
             unload = templates.labeled_action("", tr("Unload…"), "")
             unload.setEnabled(idle and archive.index_error is None)
             bind_safelight_actions({"safelight_unload": (unload, partial(self.unload, r))})
-            line(col, ArchiveGrid.title(r["title"], unload.sizeHint().width() + 16), None, unload)
-            info = label("   /   ".join(filter(None, (r["film"], r["camera"]))), "mono")
+            line(col, ArchiveGrid.title(r.title, unload.sizeHint().width() + 16), None, unload)
+            info = label("   /   ".join(filter(None, (r.film, r.camera))), "mono")
             info.setWordWrap(True)
             col.addWidget(info)
-            col.addWidget(label(tr("{total} frames · {kept} keepers · {left} unreviewed", total=len(frames), kept=k, left=u)))
+            col.addWidget(label(tr("{total} frames · {kept} keepers · {left} unreviewed", total=r.total, kept=r.kept, left=r.unreviewed)))
             col.addStretch()
             cards.append(panel)
         self.content.addWidget(ArchiveGrid(cards), 1)
 
-    def roll_thumbnail(self, roll, size=(240, 160)):
-        cover = next((i for i, frame in enumerate(roll["frames"]) if "error" not in frame), None)
+    def open_saved_roll(self, key):
         try:
-            return pix(proof(roll, cover, size)) if cover is not None else None
-        except OSError:
+            roll = STORE.load(key)
+        except RollStoreError:
+            self.archive()
+            review_ui.notice(self, tr("Could not update the roll. Check the archive files."), [])
+            return
+        self.open_roll(roll)
+
+    def roll_thumbnail(self, roll, size=(240, 160)):
+        if roll.cover is None:
+            return None
+        try:
+            path = STORE.frame_proof_path(roll.key, roll.cover, roll.cover_settings)
+            token = path, file_revision(path), roll.orientation, size
+            if token not in self.covers:
+                self.covers[token] = pix(proof_image(path, roll.orientation, size))
+                if len(self.covers) > 48:
+                    self.covers.popitem(last=False)
+            self.covers.move_to_end(token)
+            return self.covers[token]
+        except (OSError, ValueError):
             return None
 
     def unload(self, roll):
         if self.busy:
             return
         if review_ui.confirm_unload(self, roll, self.roll_thumbnail(roll)):
-            self.set_visibility(roll["key"], True)
+            self.set_visibility(roll.key, True)
 
     def unloaded_rolls(self, rolls):
         if self.busy or self.discovery is not None:
@@ -522,8 +579,8 @@ class Window(QWidget):
             index, delete = choice
             roll = rolls[index]
             if not delete:
-                return self.set_visibility(roll["key"], False)
-            STORE.delete_unloaded(roll)
+                return self.set_visibility(roll.key, False)
+            STORE.delete_summary(roll)
         except RollStoreError:
             self.archive()
             review_ui.notice(self, tr("Could not update the roll. Check the archive files."), [])
@@ -539,6 +596,8 @@ class Window(QWidget):
             return
         if unloaded and self._session is not None and self._session.roll["key"] == key:
             self._session = None
+        if unloaded:
+            self.imports.dismiss(key)
         self.archive()
         if unloaded:
             review_ui.notice(self, tr("Roll unloaded"), [(tr("Undo"), partial(self.set_visibility, key, False))])
@@ -564,9 +623,7 @@ class Window(QWidget):
             self.phase = label(tr("Checking scans"))
             self.count = label("", "mono")
             line(col, self.phase, None, self.count)
-            self.meter = QProgressBar()
-            self.meter.setTextVisible(False)
-            self.meter.setStyleSheet(f"QProgressBar::chunk {{background:{PAPER}}}")
+            self.meter = proof_meter()
             col.addWidget(self.meter)
             self.draw_progress()
         else:
@@ -575,13 +632,16 @@ class Window(QWidget):
         return panel
 
     def proof_progress(self, state):
-        self.progress = replace(state, cover=state.cover or self.progress.cover)
-        self.draw_progress()
+        self.imports.record(state)
+        if self.mode == "Archive":
+            self.draw_progress()
+        if self.import_status:
+            self.import_status.refresh()
 
     def draw_progress(self):
-        state = self.progress
+        state = self.imports.progress
         if state.done:
-            self.phase.setText(tr("Preparing proofs"))
+            self.phase.setText(tr("Proofs {proofs} · Retry {failed}", proofs=state.proofs, failed=state.failed))
         else:
             self.cover.setText(tr("{count} frames", count=state.total))
         self.count.setText(tr("{done} of {total}", done=state.done, total=state.total))
@@ -594,33 +654,59 @@ class Window(QWidget):
             )
 
     def enqueue(self, items):
-        waiting = bool(self.imports)
-        self.auto_review = not waiting and len(items) == 1
-        self.imports.extend(items)
-        if waiting:
-            self.archive()
-        else:
+        if self.imports.enqueue(items):
             self.start_import()
+        else:
+            self.archive()
+
+    def add_import_status(self, layout):
+        if not (self.imports.pending or self.imports.last_title):
+            return False
+        self.import_status = ImportStatus(self.imports, self.open_import, self.can_open_import)
+        layout.addWidget(self.import_status.button)
+        return True
+
+    def can_open_import(self):
+        editor = self.editor
+        return not (self.busy or self.discovery or (editor and (editor.table or editor.profiles or editor.crop_flow)))
+
+    def open_import(self):
+        if self.imports.last_key and self.can_open_import():
+            self.import_status.hide()
+            self.open_saved_roll(self.imports.last_key)
+
+    def refresh_import(self):
+        if self.mode == "Archive":
+            visible = self.import_status and self.import_status.isVisible()
+            self.archive()
+            if visible and self.import_status:
+                self.import_status.show_panel()
+        elif self.import_status:
+            self.import_status.refresh()
 
     def start_import(self):
-        item = self.imports[0]
-        self.progress = ProofProgress(0, item.count)
-        self.archive()
-        self.work("", partial(ingest, item.folder, item.metadata), self.finish_import, on_progress=self.proof_progress)
+        item = self.imports.begin()
+        self.import_worker = Task(partial(background_import, item))
+        self.import_worker.progress.connect(self.proof_progress)
+        self.import_worker.finished.connect(self.finish_import)
+        self.import_worker.start(QThread.Priority.LowPriority)
+        self.refresh_import()
 
-    def finish_import(self, roll):
-        item = self.imports.pop(0)
-        if self.imports:
+    def finish_import(self):
+        worker, self.import_worker = self.import_worker, None
+        self.imports.finish(None if worker.error else worker.result["key"])
+        title = self.imports.last_title
+        if worker.error:
+            (ROOT / "last-error.log").write_text(worker.error)
+            show_toast(self, tr("Could not import “{title}”.", title=title))
+        elif self.mode != "Archive":
+            show_toast(self, tr("{title} is ready", title=title))
+        if self.imports.pending:
             self.start_import()
-        elif roll and self.auto_review and QApplication.activeModalWidget() is None:
-            self.open_roll(roll)
         else:
-            self.archive()
-        if not roll:
-            show_toast(self, tr("Could not import “{title}”.", title=item.metadata["title"]))
+            self.refresh_import()
 
     def new(self):
-        self.auto_review = False
         folder = QFileDialog.getExistingDirectory(self, tr("Import Roll"))
         if folder:
             self.metadata(Path(folder))
@@ -628,12 +714,11 @@ class Window(QWidget):
     def new_subfolders(self):
         if self.discovery is not None:
             return
-        self.auto_review = False
         folder = QFileDialog.getExistingDirectory(self, tr("Import Subfolders as Rolls"))
         if not folder:
             return
-        self.search_folder = Path(folder)
-        self.discovery = Task(lambda _: scan_subfolders(self.search_folder))
+        self.imports.search_folder = Path(folder)
+        self.discovery = Task(lambda _: scan_subfolders(self.imports.search_folder))
         self.discovery.finished.connect(self.found_folders)
         self.discovery.start()
         self.archive()
@@ -641,22 +726,21 @@ class Window(QWidget):
 
     def found_folders(self):
         task, self.discovery = self.discovery, None
+        folder, self.imports.search_folder = self.imports.search_folder, None
         self.archive()
         if task.error:
             (ROOT / "last-error.log").write_text(task.error)
-            return show_toast(self, tr("Could not import “{title}”.", title=self.search_folder.name))
+            return show_toast(self, tr("Could not import “{title}”.", title=folder.name))
         if not task.result:
             return show_toast(self, tr("No supported scans found."))
         self.metadata(next(iter(task.result)), batch=task.result)
 
     def metadata(self, path, *, batch=None):
         if path:
-            self.auto_review = False
             sources = batch or {path: len(files_at(path))}
             if not any(sources.values()):
                 return show_toast(self, tr("No supported scans found."))
-            pending = {item.folder.resolve() for item in self.imports}
-            batch = {p: count for p, count in sources.items() if p.resolve() not in pending}
+            batch = self.imports.available(sources)
             if not batch:
                 return show_toast(self, tr("This folder is already in the queue."))
             path = next(iter(batch))
@@ -682,6 +766,7 @@ class Window(QWidget):
         session = self._run_review(ReviewSession, roll, STORE.save)
         if not session:
             return
+        self.imports.dismiss(roll["key"])
         self._session = session
         self.show_marks = True
         self.sheet_position = 0
@@ -702,10 +787,13 @@ class Window(QWidget):
             self.notice.deleteLater()
             self.notice = None
 
-    def thumbnail(self, i):
+    def thumbnail_key(self, i):
         f = self.session.frames[i]
-        settings = latest_settings(f)
-        token = (settings["q"], settings["m"], f["status"] if self.show_marks else "")
+        saved = latest_settings(f)
+        return saved_orientation(saved), f["status"] if self.show_marks else "", saved.get("crop_proof_sha256", f.get("proof_sha256"))
+
+    def thumbnail(self, i):
+        token = self.thumbnail_key(i)
         if i not in self.thumbs or self.thumbs[i][0] != token:
             self.thumbs[i] = (token, pix(proof(self.session.roll, i, (650, 432), self.show_marks)))
         return self.thumbs[i][1]
@@ -750,37 +838,32 @@ class Window(QWidget):
         if self._run_review(self.session.skip):
             self._show_review()
 
-    def orientation(self, content):
-        tools = review_ui.row()
-        content.addLayout(tools)
-        tools.addStretch()
-        review_ui.orient(tools, self)
-        tools.addStretch()
-
-    def turn(self, n):
+    def turn(self, action):
+        action = OrientationAction(action)
+        name = {
+            OrientationAction.ROTATE_LEFT: tr("Rotate left"),
+            OrientationAction.ROTATE_RIGHT: tr("Rotate right"),
+            OrientationAction.FLIP_HORIZONTAL: tr("Flip horizontal"),
+            OrientationAction.FLIP_VERTICAL: tr("Flip vertical"),
+        }[action]
         targets = [self.edit_index] if self.mode == "Darkroom" else self.session.orientation_targets()
-        versions = {}
+        drafts = []
         for i in targets:
-            row = self.session.frames[i]
-            v = dict(latest_settings(row))
-            if n in (0, 2):
-                v.update(q=(n - v["q"]) % 4, m=not v["m"])
-            else:
-                v.update(q=(v["q"] + n) % 4)
-            versions[i] = version({-1: "Rotate left", 1: "Rotate right", 0: "Flip horizontal", 2: "Flip vertical"}[n], v)
-        if not self._add_versions(versions):
+            draft = EditDraft.start(self.session.roll, i)
+            orientation = saved_orientation(draft.settings).changed(action)
+            drafts.append(draft.propose(dict(draft.settings, q=orientation.quarter_turns, m=orientation.mirror)))
+        if not self._commit_edits(name, drafts):
             return
         if self.mode == "Darkroom":
-            self.update_photo()
+            self.edit(self.edit_index, self.queue)
         else:
             self._show_review()
 
-    def _add_versions(self, versions):
-        if not versions:
+    def _commit_edits(self, name, drafts, *, restore=False):
+        try:
+            candidate = prepare_edits(self.session.roll, name, drafts, restore=restore)
+        except StaleEdit:
             return False
-        candidate = with_frame_updates(self.session.roll, {i: self.session.frames[i] for i in versions})
-        for i, entry in versions.items():
-            candidate["frames"][i]["history"].append(entry)
         return self._run_review(self.session.replace_roll, candidate)
 
     def clear_marks(self):
@@ -821,6 +904,9 @@ class Window(QWidget):
         self._draw_sheet()
 
     def _draw_sheet(self, *, reset=False):
+        if not reset and review_ui.refresh_sheet(self):
+            self.dismiss_notice()
+            return
         if self.sheet_area is not None:
             self.sheet_position = self.sheet_area.verticalScrollBar().value()
         if reset:
@@ -904,207 +990,46 @@ class Window(QWidget):
         self.session.clear_selection()
         self.queue = queue or [i]
         self.setup_page("Darkroom")
-        frame = self.session.frames[i]
-        settings = latest_settings(frame)
-        content = self.content
-        line(
-            content,
-            button("←", lambda: self.step(-1)),
-            label(f"FRAME {i + 1:02}   /   " + frame["asset"]["name"], "mono"),
-            button("→", lambda: self.step(1)),
-            None,
-            button("History & compare", self.history, "edge"),
-            button("Show proof", self.baseline, "edge"),
-        )
-        stage = QHBoxLayout()
-        content.addLayout(stage, 1)
-        left = QVBoxLayout()
-        stage.addLayout(left, 1)
-        self.picture = Photo(pix(proof(self.session.roll, i, (1600, 1600))))
-        self.picture.setStyleSheet("background:#ffffff;padding:22px")
-        left.addWidget(self.picture, 1)
-        self.orientation(left)
-        controls = QWidget()
-        area = QScrollArea()
-        area.setFixedWidth(322)
-        area.setWidgetResizable(True)
-        area.setWidget(controls)
-        stage.addWidget(area)
-        col = QVBoxLayout(controls)
-        col.setSpacing(9)
-        col.addWidget(label("Print", "brand"))
-        paper = QComboBox()
-        for key, p in profiles_for_mode(frame["config"]["process_mode"]):
-            paper.addItem(p.label, key)
-        paper.setCurrentIndex(max(0, paper.findData(settings["paper"])))
-
-        def change_paper():
-            values = dict(latest_settings(self.session.frames[i]), paper=paper.currentData())
-            self.change("Paper · " + paper.currentText(), values)
-
-        paper.activated.connect(change_paper)
-        col.addWidget(paper)
-        line(
-            col,
-            button("Test strip", lambda: self.options("Test strip"), "edge"),
-            button("Pick better", lambda: self.options("Pick better"), "edge"),
-        )
-        if not self.session.roll["bw"]:
-            col.addWidget(button("Ring-around", lambda: self.options("Ring-around"), "edge"))
-
-        def control(name, key, lo=-100, hi=100):
-            val = settings["values"][key] if isinstance(key, int) else settings[key]
-            txt = label(str(val), "mono")
-            line(col, label(name), None, txt)
-            s = QSlider(Qt.Orientation.Horizontal)
-            s.setMinimumHeight(18)
-            s.setRange(lo, hi)
-            s.setValue(val)
-            s.valueChanged.connect(lambda v: txt.setText(str(v)))
-
-            def apply():
-                v = latest_settings(self.session.frames[i]).copy()
-                if isinstance(key, int):
-                    v["values"] = v["values"].copy()
-                    v["values"][key] = s.value()
-                else:
-                    v[key] = s.value()
-                self.change(name, v)
-
-            s.sliderReleased.connect(apply)
-            s.valueChanged.connect(lambda _: None if s.isSliderDown() or self.busy else apply())
-            col.addWidget(s)
-
-        control("Print density", 0)
-        control("Contrast", 1)
-        if not self.session.roll["bw"]:
-            control("Warmth", 2)
-            control("Tint", 3)
-        col.addWidget(label("Look", "brand"))
-        if not self.session.roll["bw"]:
-            control("Color intensity", 4)
-        control("Glow", "glow", 0)
-        col.addWidget(label("Finish", "brand"))
-        control("Sharpen", "sharp", 0)
-        control("Vignette", "vignette")
-        col.addStretch()
-        col.addWidget(button("Save full-size JPEG", self.jpeg, "primary"))
-        self.update_photo()
+        initial = pix(proof(self.session.roll, i, (1600, 1600)))
+        self.editor = Editor(self, initial, self.tools_position)
+        self.picture = self.editor.desk
+        self.content.addWidget(self.editor, 1)
 
     def step(self, n):
-        self.edit(self.queue[(self.queue.index(self.edit_index) + n) % len(self.queue)], self.queue)
+        if not self.editor.table and len(self.queue) > 1:
+            self.edit(self.queue[(self.queue.index(self.edit_index) + n) % len(self.queue)], self.queue)
 
-    def change(self, name, v):
-        if v == latest_settings(self.session.frames[self.edit_index]):
-            return
-        if self._add_versions({self.edit_index: version(name, v)}):
-            self.update_photo()
-        else:
-            self.edit(self.edit_index, self.queue)
+    def change(self, name, settings, draft=None):
+        draft = draft or EditDraft.start(self.session.roll, self.edit_index)
+        if settings != draft.settings:
+            self._commit_edits(name, [draft.propose(settings)])
+        self.editor.refresh()
 
-    def update_photo(self):
-        self.showing = False
-        for b in self.page.findChildren(QPushButton):
-            if b.text() == "Show edit":
-                b.setText("Show proof")
-        frame = self.session.frames[self.edit_index]
-        settings = latest_settings(frame)
-        if settings == BASE:
-            self.picture.show_photo(pix(proof(self.session.roll, self.edit_index, (1600, 1600))))
-            return
+    def commit_crop(self, draft, data):
+        from safelight_app.crop import proof_settings
 
-        def display(raw):
-            p = QPixmap()
-            p.loadFromData(raw)
-            self.picture.show_photo(p)
-
-        self.work("Rendering print…", lambda _: develop(frame, settings, 1600), display)
+        if not draft.matches(self.session.roll):
+            return False
+        row = self.session.frames[draft.index]
+        name = tr("Crop Frame")
+        if "negpy_v1" in proof_settings(row, draft.settings):
+            try:
+                with STORE.stage_crop_proof(draft.key, draft.index, data) as digest:
+                    saved = dict(draft.settings, crop_proof_sha256=digest)
+                    if not self._commit_edits(name, [draft.propose(saved)]):
+                        return False
+            except OSError:
+                return False
+        elif not self._commit_edits(name, [draft]):
+            return False
+        self.editor.proof = pix(proof(self.session.roll, draft.index, (1600, 1600)))
+        return True
 
     def baseline(self):
-        if self.showing:
-            self.update_photo()
-            return
-        self.showing = True
-        self.picture.show_photo(pix(proof(self.session.roll, self.edit_index, (1600, 1600))))
-        for b in self.page.findChildren(QPushButton):
-            if b.text() == "Show proof":
-                b.setText("Show edit")
-
-    def options(self, name, base=None, step=0):
-        frame = self.session.frames[self.edit_index]
-        settings = latest_settings(frame)
-        base = base or settings
-        choices = []
-
-        def add(title, adjustments):
-            vals = base["values"].copy()
-            for key, delta in adjustments.items():
-                vals[key] = max(-100, min(100, vals[key] + delta))
-            choices.append((title, dict(base, values=vals)))
-
-        rounds = 4 if self.session.roll["bw"] else 6
-        if name == "Pick better":
-            axis = step % (rounds // 2)
-            delta = 30 if step < rounds // 2 else 15
-            for j, caption in enumerate(
-                [["Lighter", "Current", "Darker"], ["Softer", "Current", "Harder"], ["Cooler", "Current", "Warmer"]][axis]
-            ):
-                add(caption, {axis: (j - 1) * delta})
-        else:
-            a, b = (0, 1) if name == "Test strip" else (2, 3)
-            for vert in [30, 0, -30]:
-                for horiz in [-30, 0, 30]:
-                    add("Current" if not vert and not horiz else f"{horiz:+}   /   {vert:+}", {a: horiz, b: vert})
-
-        def collect(progress):
-            images = []
-            for j, (_, v) in enumerate(choices):
-                progress(f"{name}   ·   {j + 1} / {len(choices)}")
-                images.append(develop(frame, v, 580))
-            return images
-
-        def pick(images):
-            d = SafelightDialog(self, name)
-            content = d.body
-            content.addWidget(
-                label(
-                    {
-                        "Test strip": "Density across   /   Contrast down from hard to soft",
-                        "Ring-around": "Warmth across   /   Tint down from magenta to green",
-                        "Pick better": f"Choose a print   ·   {step + 1} of {rounds}",
-                    }[name],
-                    "mono",
-                )
-            )
-            grid = QGridLayout()
-            content.addLayout(grid)
-            height = min(180, (self.screenSize().height() - 240) // 3)
-            for j, (title, v) in enumerate(choices):
-                p = QPixmap()
-                p.loadFromData(images[j])
-                btn = button("", partial(d.done, j + 1), "edge")
-                btn.setIcon(QIcon(p))
-                btn.setIconSize(QSize(min(308, (self.screenSize().width() - 160) // 3), height))
-                grid.addWidget(btn, 2 * (j // 3), j % 3)
-                cap = label(title)
-                cap.setAlignment(CENTER)
-                grid.addWidget(cap, 2 * (j // 3) + 1, j % 3)
-            ix = d.exec() - 1
-            d.deleteLater()
-            if ix < 0:
-                return
-            v = choices[ix][1]
-            if name == "Pick better" and step + 1 < rounds:
-                self.options(name, v, step + 1)
-            elif v != settings and self._add_versions({self.edit_index: version(name, v)}):
-                self.edit(self.edit_index, self.queue)
-
-        self.work("Preparing comparisons…", collect, pick)
-
-    def screenSize(self):
-        return QApplication.primaryScreen().availableGeometry().size()
+        self.editor.toggle_proof()
 
     def history(self):
+        draft = EditDraft.start(self.session.roll, self.edit_index)
         frame = self.session.frames[self.edit_index]
         hist = frame["history"]
         d = SafelightDialog(self, tr("Compare Prints"))
@@ -1116,36 +1041,81 @@ class Window(QWidget):
         boxes[1].setCurrentIndex(len(hist) - 1)
         line(content, *boxes)
         photos = [Photo(QPixmap(2, 2)), Photo(QPixmap(2, 2))]
-        line(content, *photos)
-        buttons = []
+        choices = []
+        for photo in photos:
+            choice = templates.labeled_toggle("", "", False, description("choose_version"))
+            choice.setObjectName("historyChoice")
+            choice.setMinimumHeight(132)
+            choice.setMaximumHeight(QWIDGETSIZE_MAX)
+            choice.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+            choice.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            choice.setCursor(Qt.CursorShape.PointingHandCursor)
+            choice.setStyleSheet(f"""
+                QPushButton {{border:2px solid transparent;border-radius:6px;padding:0}}
+                QPushButton:hover {{background:#343331}}
+                QPushButton:checked {{border-color:{FOCUS};background:#3a342c}}
+                QPushButton:focus {{border-color:{PAPER}}}
+            """)
+            photo.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            QVBoxLayout(choice).addWidget(photo)
+            choices.append(choice)
+        line(content, *choices)
+        action = d.footer(description("restore_version"), safe_cancel=True)
+        action.setObjectName("restoreVersion")
+        action.setToolTip(tr("Restore this version"))
+        live = self.editor.live
+        previews = PreviewQueue(d, pool=live.pool)
 
-        def restore(j):
-            index = boxes[j].currentIndex()
-            if not self._add_versions({self.edit_index: version(f"Restored V{index}", hist[index]["settings"])}):
+        def select(side=None):
+            for i, choice in enumerate(choices):
+                choice.setChecked(i == side)
+            action.setEnabled(side is not None)
+            action.setText(description("restore_version") if side is None else tr("Restore V{index}", index=boxes[side].currentIndex()))
+
+        def restore():
+            side = next((i for i, choice in enumerate(choices) if choice.isChecked()), None)
+            if side is None:
                 return
-            d.accept()
-            self.edit(self.edit_index, self.queue)
+            index = boxes[side].currentIndex()
+            proposal = draft.propose(hist[index]["settings"])
+            if self._commit_edits(tr("Restored V{index}", index=index), [proposal], restore=True):
+                d.accept()
+                self.edit(self.edit_index, self.queue)
 
-        for j in range(2):
-            buttons.append(button("Restore this version", partial(restore, j), "edge"))
-        line(content, *buttons)
+        action.clicked.connect(restore)
+        for side, choice in enumerate(choices):
+            choice.clicked.connect(lambda checked, i=side: select(i))
 
-        def refresh():
-            for b, p in zip(boxes, photos):
-                try:
-                    v = hist[b.currentIndex()]["settings"]
-                    q = QPixmap()
-                    q.loadFromData(develop(frame, v, 900))
-                    p.show_photo(q)
-                except Exception as ex:
-                    QMessageBox.warning(d, "Preview failed", str(ex))
-                    return
+        def refresh(side, index):
+            select()
+            choices[side].setEnabled(False)
+            choices[side].setAccessibleName(boxes[side].currentText())
+            saved = hist[index]["settings"]
+            photo = photos[side]
+            photo.show_message(tr("Preparing proof…"))
 
-        for box in boxes:
-            box.activated.connect(lambda _: refresh())
-        refresh()
-        d.exec()
-        d.deleteLater()
+            def failed(error):
+                photo.show_message(tr("Preview failed: {error}", error=error))
+
+            def ready(data):
+                image = QPixmap.fromImage(data)
+                if not image.isNull():
+                    photo.show_photo(image)
+                    choices[side].setEnabled(True)
+                else:
+                    photo.show_message(tr("Preview failed"))
+
+            key = (draft.key, draft.index, preview_key(frame, saved, 900))
+            previews.request(str(side), key, partial(live.renderer.render, frame, saved, 900), ready, failed)
+
+        for side, box in enumerate(boxes):
+            box.currentIndexChanged.connect(partial(refresh, side))
+            refresh(side, box.currentIndex())
+        try:
+            d.exec()
+        finally:
+            previews.cancel()
+            d.deleteLater()
 
     def output(self, name, ext, fn):
         path, _ = QFileDialog.getSaveFileName(
@@ -1185,7 +1155,13 @@ class Window(QWidget):
 
         if not self.busy:
             roll = self.session.roll
-            frames = [f if STORE.proof_path(roll["key"], i).is_file() else dict(f, error="missing") for i, f in enumerate(roll["frames"])]
+            frames = []
+            for i, frame in enumerate(roll["frames"]):
+                try:
+                    present = STORE.frame_proof_path(roll["key"], i, latest_settings(frame)).is_file()
+                except OSError:
+                    present = False
+                frames.append(frame if present else dict(frame, error="missing"))
             PrintDialog(self, dict(roll, frames=frames), proof).exec()
 
     def keyPressEvent(self, e):
@@ -1195,20 +1171,26 @@ class Window(QWidget):
     def handle_key(self, e):
         if self.busy or self.mode == "Archive":
             return False
+        if self.editor:
+            flow = self.editor.crop_flow
+            if self.focusWidget() is self.editor.desk.entry or (flow and flow.view and flow.view.editing_angle):
+                return False
         action = safelight_shortcut(e)
         if not action:
+            if self.editor and e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                plain = QKeyEvent(e.type(), e.key(), e.modifiers() & ~Qt.KeyboardModifier.ShiftModifier)
+                return self.editor.large_step(safelight_shortcut(plain))
             return False
         if action == "feedback":
             self.report()
             return True
         if self.mode == "Darkroom":
-            if action == "loupe":
-                self.baseline()
-            elif action in review_ui.ORIENTATION:
+            if self.editor.handle(action):
+                return True
+            if action in review_ui.ORIENTATION:
                 self.turn(review_ui.ORIENTATION[action])
-            else:
-                return False
-            return True
+                return True
+            return False
         state = self.session.state
         grid = state.surface == "Contact sheet"
         if action == "escape":
@@ -1251,7 +1233,7 @@ class Window(QWidget):
 def application():
     app = QApplication(sys.argv)
     REGISTRY.update(SAFELIGHT_ACTIONS)
-    app.setApplicationName("Safelight")
+    app.setApplicationName(APP_NAME)
     QFontDatabase.addApplicationFont(str(HERE / "Newsreader.ttf"))
     app.setStyle("Fusion")
     app.setWindowIcon(QIcon(str(ART / "icon.svg")))

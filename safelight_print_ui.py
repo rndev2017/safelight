@@ -8,9 +8,7 @@ from PyQt6.QtGui import QColor, QIcon, QPageLayout, QPageSize, QPainter, QPen, Q
 from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
 from PyQt6.QtWidgets import (
     QComboBox,
-    QLabel,
     QScrollArea,
-    QSizePolicy,
     QStyledItemDelegate,
     QVBoxLayout,
     QWidget,
@@ -22,8 +20,8 @@ from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 from negpy.desktop.view.widgets.step_combo import StepCombo
 from negpy.kernel.system.i18n import tr
 from safelight_print import PAPERS, ContactPrint
-from safelight_review import CENTER, EDGE, FOCUS, control, description, row, separator, symbol, text
-from safelight_view import SafelightDialog, ART, INK, PAPER, RULE, SECONDARY
+from safelight_app.controls import CENTER, EDGE, FOCUS, RollTitle, control, description, roll_switch, row, separator, symbol, text
+from safelight_view import SafelightDialog, ART, PAPER, RULE, SECONDARY
 
 
 def paper_labels():
@@ -83,41 +81,6 @@ class FrameChoice(SegmentedChoice):
                 p.setFont(number_font)
                 p.setPen(QColor(FOCUS if current else tint))
                 p.drawText(QRectF(left + name_width + 8, 0, num_width + 1, self.height()), Qt.AlignmentFlag.AlignVCenter, num)
-
-
-def marks_toggle():
-    name = description("print_marks")
-    button = templates.labeled_toggle("", name, False, name)
-    button.setFixedHeight(38)
-    button.setStyleSheet(f"""
-        QPushButton {{background:transparent;border:none;text-align:left;color:{PAPER};padding:0}}
-        QPushButton:focus {{text-decoration:underline}}
-    """)
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    switch = QLabel()
-    switch.setFixedSize(36, 21)
-    switch.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-    switch.setStyleSheet("background:transparent")
-    box = row(button)
-    box.addStretch()
-    box.addWidget(switch)
-
-    def update(checked):
-        pix = QPixmap(72, 42)
-        pix.setDevicePixelRatio(2)
-        pix.fill(Qt.GlobalColor.transparent)
-        with QPainter(pix) as p:
-            p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(FOCUS if checked else "#514e49"))
-            p.drawRoundedRect(QRectF(0, 0, 36, 21), 10.5, 10.5)
-            p.setBrush(QColor(INK if checked else PAPER))
-            p.drawEllipse(QRectF(18 if checked else 3, 3, 15, 15))
-        switch.setPixmap(pix)
-
-    button.toggled.connect(update)
-    update(False)
-    return button
 
 
 class Preview(QScrollArea):
@@ -229,9 +192,7 @@ class PrintDialog(SafelightDialog):
         bar.setContentsMargins(18, 0, 28, 0)
         bar.addWidget(control("sheet", self.reject, glyph="back"))
         bar.addWidget(separator(True))
-        title = text(roll["title"], f"font:31px 'Newsreader';padding-top:5px;color:{PAPER}")
-        title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        bar.addWidget(title, 1)
+        bar.addWidget(RollTitle(roll["title"], header), 1)
         layout.addWidget(header)
         layout.addWidget(separator())
         body = row(gap=0)
@@ -272,7 +233,7 @@ class PrintDialog(SafelightDialog):
         box.addWidget(text(description("print_frames")))
         box.addSpacing(10)
         self.frames = FrameChoice(roll["frames"])
-        self.marks = marks_toggle()
+        self.marks = roll_switch(description("print_marks"), False, description("print_marks"))
         box.addWidget(self.frames)
         box.addSpacing(17)
         box.addWidget(self.marks)

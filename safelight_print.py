@@ -11,9 +11,11 @@ from negpy.domain.models import WorkspaceConfig
 from negpy.features.metadata.gear_models import FilmColorType
 from negpy.services.assets.gear import GearProfiles
 from negpy.services.export.contact_sheet import ContactSheetService
-from negpy.services.export.contact_sheet_layout import DEFAULT_DPI, ILFORD_PAPERS, MM_PER_INCH, frame_turns, plan_sheets
+from negpy.services.export.contact_sheet_layout import DEFAULT_DPI, ILFORD_PAPERS, MM_PER_INCH, plan_sheets
 from negpy.services.export.contact_sheet_roll import SheetFrame, SheetLook, roll_label_text, sheet_look
 from negpy.services.film_edge.geometry import SheetFormat, film_geometry
+from safelight_app.print_settings import saved_orientation
+from safelight_app.roll import latest_settings
 
 PAPERS = {
     "8x10": ILFORD_PAPERS[3],
@@ -78,10 +80,8 @@ class ContactPrint:
         for slot in self.plan.pages[page].slots():
             i = self.indices[slot]
             image = self.proof(self.roll, i, PROOF_SIZE, self.marks)
-            settings = self.roll["frames"][i]["history"][-1]["settings"]
-            # Safelight stores clockwise display turns. NegPy stores counterclockwise turns before the mirror.
-            q, mirror = settings["q"], settings["m"]
-            turns[slot] = frame_turns(image.width / image.height, self.plan.geometry, q if mirror else -q, mirror, False)
+            orientation = saved_orientation(latest_settings(self.roll["frames"][i]))
+            turns[slot] = orientation.strip_turns(image.width / image.height, self.plan.geometry)
             tiles[slot] = np.asarray(image)
         sheet = ContactSheetService.render_sheet(self.plan, page, tiles, turns, dpi / MM_PER_INCH, self.look, numbers=self.indices)
         return Image.fromarray(sheet)

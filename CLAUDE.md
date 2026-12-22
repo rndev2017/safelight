@@ -12,7 +12,14 @@ Guidance for Claude Code in this repository. It holds rules and traps the code d
 
 ## Safelight app changes
 
-1. Read `Safelight-PRD.md` and `docs/design/design-system.html`. Keep the workflow simple for photographers. Use NegPy for processing and Safelight for the interface.
+**Use NegPy first.** Safelight owns the photographer’s workflow and interface. NegPy owns negative conversion, color science, paper response and rendering.
+
+- Trace each feature to the existing NegPy implementation before you design or write code. Reuse its services and settings wherever possible.
+- Keep adapters thin. Map controls to NegPy settings. Use NegPy for proofs, comparisons and exports. Do not invent color formulas or duplicate processing in Safelight.
+- If a capability is missing, describe the gap and propose a change in NegPy. Check the result against NegPy with the same settings and color management.
+- Label simulated effects in HTML mockups. Never use a mockup as the source for processing math or defaults.
+
+1. Read `Safelight-PRD.md` and `docs/design/design-system.html`. Keep the workflow simple for photographers.
 2. Before every app change, create a versioned HTML mockup in `docs/design/`. Show the proposed behavior and relevant states. Keep earlier versions intact.
 3. Add the mockup to `docs/design/README.md` and commit it to local Git with its assets.
 4. Share the committed HTML file with the user for review. Wait for explicit approval of that version before changing the app.

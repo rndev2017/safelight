@@ -1,18 +1,16 @@
 """Safelight contact sheet, viewer and review controls."""
 
+from dataclasses import dataclass
 from functools import partial
 
 from PyQt6.sip import isdeleted
-from PyQt6.QtCore import QDate, QEvent, QLocale, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap, QTextLayout
+from PyQt6.QtCore import QDate, QEvent, QLocale, QObject, QPoint, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QIcon, QPixmap, QTextLayout
 from PyQt6.QtWidgets import (
     QApplication,
     QFrame,
     QGraphicsDropShadowEffect,
     QGridLayout,
-    QHBoxLayout,
-    QLabel,
-    QMenu,
     QPlainTextEdit,
     QScrollArea,
     QSizePolicy,
@@ -22,66 +20,26 @@ from PyQt6.QtWidgets import (
 from PIL.ImageQt import ImageQt
 
 from negpy.desktop.view.confirm import confirm_delete_unloaded
-from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, key_for, display_key, tooltip_with_shortcut
+from negpy.desktop.view.shortcut_registry import display_key
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
-from safelight_view import SafelightDialog, SafelightAlert, ART, INK, PAPER, RULE, SECONDARY
+from safelight_view import SafelightDialog, SafelightAlert, INK, PAPER, SECONDARY
+from safelight_app.orientation import OrientationAction
 from safelight_app.review import FILTERS, DECISIONS
 from safelight_marks import pencil
 from safelight_shortcuts import ShortcutBrowser, keycaps
 
-CENTER = Qt.AlignmentFlag.AlignCenter
+from safelight_app.controls import CENTER, EDGE, FOCUS, ReviewMenu, RollTitle, control, description, icon, key, row, separator, symbol, text
+
 SYMBOLS = {"keep": ("keep", "check"), "reject": ("reject", "x"), "": ("clear", "erase")}
-ORIENTATION = {"left": -1, "right": 1, "flip": 0, "vertical": 2}
-PANEL = "#222220"
-EDGE = "#47443f"
-FOCUS = "#cdb491"
-ACTION_HINTS = {
-    "sheet": tr("Return to contact sheet"),
-    "flip": tr("Flip horizontally"),
-    "vertical": tr("Flip vertically"),
-    "undo": tr("Undo decision"),
-    "all": tr("Select all visible frames"),
+ORIENTATION = {
+    "left": OrientationAction.ROTATE_LEFT,
+    "right": OrientationAction.ROTATE_RIGHT,
+    "flip": OrientationAction.FLIP_HORIZONTAL,
+    "vertical": OrientationAction.FLIP_VERTICAL,
 }
-
-
-def description(action):
-    return SAFELIGHT_ACTIONS["safelight_" + action].description
-
-
-def key(action):
-    return key_for("safelight_" + action)
-
-
-def icon(name):
-    return QIcon(str(ART / "review" / f"{name}.svg"))
-
-
-def text(value, style=""):
-    widget = QLabel(value)
-    widget.setTextFormat(Qt.TextFormat.PlainText)
-    widget.setIndent(0)
-    if style:
-        widget.setStyleSheet(style)
-    return widget
-
-
-def row(parent=None, gap=8):
-    layout = QHBoxLayout(parent)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(gap)
-    return layout
-
-
-def separator(vertical=False):
-    rule = QFrame()
-    if vertical:
-        rule.setFixedSize(1, 20)
-    else:
-        rule.setFixedHeight(1)
-    rule.setStyleSheet(f"background:{RULE}")
-    return rule
+PANEL = "#222220"
 
 
 class ReviewTips(QObject):
@@ -113,7 +71,7 @@ class ReviewTips(QObject):
                 QEvent.Type.WindowDeactivate,
             ):
                 self.hide_tip()
-            elif obj is self.source and kind in (QEvent.Type.Hide, QEvent.Type.Leave, QEvent.Type.FocusOut):
+            elif obj is self.source and kind in (QEvent.Type.Hide, QEvent.Type.Leave, QEvent.Type.FocusOut, QEvent.Type.ToolTipChange):
                 self.hide_tip()
             elif obj is self.window and kind == QEvent.Type.Resize:
                 self.hide_tip()
@@ -121,11 +79,11 @@ class ReviewTips(QObject):
             return False
         if not isinstance(obj, QWidget) or obj.window() is not self.window or not obj.toolTip():
             return False
-        if obj is not self.window.feedback and self.window.mode not in ("Review", "Loupe", "Contact sheet"):
+        if obj is not self.window.feedback and self.window.mode not in ("Review", "Loupe", "Contact sheet", "Darkroom"):
             return False
         if kind == QEvent.Type.ToolTip:
             return True
-        if obj.objectName() == "filter":
+        if obj.objectName() == "filter" or QApplication.mouseButtons():
             return False
         if kind == QEvent.Type.FocusIn and event.reason() not in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
             return False
@@ -134,18 +92,27 @@ class ReviewTips(QObject):
         self.timer.start(420)
         return False
 
-    def show_tip(self):
+    def show_help(self, source, message):
+        self.hide_tip()
+        self.source = source
+        self.show_tip(message)
+
+    def show_tip(self, message=None):
         source = self.source
         if source is None or isdeleted(source) or not source.isVisible() or not source.isEnabled():
             return
         if QApplication.activePopupWidget() or QApplication.activeModalWidget():
             return
-        if source is self.window.feedback:
+        if message is not None:
+            label, action = message, ""
+        elif source is self.window.feedback:
             label, action = tr("New feedback"), "feedback"
         else:
             label, action = source.property("tipLabel"), source.property("tipAction")
         keys = keycaps(key(action)) if action else ()
-        self.bubble = bubble = self.make_bubble(label or source.toolTip(), keys, source.property("tipNote"))
+        self.bubble = bubble = self.make_bubble(
+            label or getattr(source, "plain_tooltip", None) or source.toolTip(), keys, source.property("tipNote")
+        )
         anchor = source.mapTo(self.window, QPoint())
         x = anchor.x() + (source.width() - bubble.width()) // 2
         y = anchor.y() - bubble.height() - 8
@@ -190,7 +157,7 @@ class ReviewTips(QObject):
         available = max(80, 300 - (bubble.sizeHint().width() - title.sizeHint().width()))
         fm = title.fontMetrics()
         if fm.horizontalAdvance(title.text()) > available:
-            if keys:
+            if keys or self.window.mode == "Darkroom":
                 title.setFixedWidth(available)
                 title.setWordWrap(True)
             else:
@@ -216,46 +183,11 @@ class ReviewTips(QObject):
         return bubble
 
 
-def control(action, callback, *, glyph="", caption=None, primary=False, compact=False):
-    label = description(action) if caption is None else caption
-    hint = ACTION_HINTS.get(action, description(action))
-    binding = "escape" if action == "sheet" else action
-    tip = tooltip_with_shortcut(hint, "safelight_" + binding)
-    btn = templates.labeled_action("", label, tip)
-    btn.setObjectName(action)
-    btn.setProperty("tipLabel", hint)
-    btn.setProperty("tipAction", binding)
-    btn.setAccessibleName(label or description(action))
-    btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    btn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-    btn.setToolTip(tip)
-    btn.setFixedHeight(28 if compact else 38)
-    if glyph:
-        btn.setIcon(icon(glyph))
-        btn.setIconSize(QSize(16, 16) if compact else QSize(19, 19))
-    if not label and action != "loupe":
-        btn.setFixedWidth(29 if compact else 37)
-    bg, fg = (PAPER, INK) if primary else ("transparent", SECONDARY if not label else PAPER)
-    btn.setStyleSheet(f"""
-        QPushButton {{background:{bg};color:{fg};padding:0 {15 if primary else 10 if label else 0}px;
-        font-weight:{600 if primary else 500};border:1px solid transparent;border-radius:7px}}
-        QPushButton:hover {{background:{"white" if primary else "#302f2d"}}}
-        QPushButton:focus {{border-color:{FOCUS}}}
-        QPushButton:disabled {{color:#78746f;background:transparent}}
-    """)
-    btn.clicked.connect(lambda: callback())
-    return btn
-
-
-def symbol(action, callback, glyph="", compact=False):
-    return control(action, callback, glyph=glyph or action, caption="", compact=compact)
-
-
 def orient(layout, window, enabled=True):
-    for action, n in ORIENTATION.items():
-        if n == 0:
+    for action, operation in ORIENTATION.items():
+        if operation == OrientationAction.FLIP_HORIZONTAL:
             layout.addWidget(separator(True))
-        btn = symbol(action, partial(window.turn, n))
+        btn = symbol(action, partial(window.turn, operation))
         btn.setEnabled(enabled)
         layout.addWidget(btn)
 
@@ -305,20 +237,19 @@ def roll_identity(roll, thumb, *, include_date=False):
     details = QVBoxLayout()
     details.setSpacing(6)
     details.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-    title = text(roll["title"], "font-size:16px;font-weight:600")
+    title = text(roll.title, "font-size:16px;font-weight:600")
     title.setWordWrap(True)
     title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
     title.setMaximumHeight(48)
-    title.setToolTip(roll["title"])
+    title.setToolTip(roll.title)
     details.addWidget(title)
-    frames = roll["frames"]
     if include_date:
-        date = QDate.fromString(roll.get("date") or "", Qt.DateFormat.ISODate)
-        counts = tr("{count} frames", count=len(frames)) if len(frames) != 1 else tr("1 frame")
+        date = QDate.fromString(roll.date, Qt.DateFormat.ISODate)
+        counts = tr("{count} frames", count=roll.total) if roll.total != 1 else tr("1 frame")
         if date.isValid():
             counts = QLocale().toString(date, "MMM d, yyyy") + " · " + counts
     else:
-        counts = tr("{total} frames · {kept} keepers", total=len(frames), kept=sum(f["status"] == "keep" for f in frames))
+        counts = tr("{total} frames · {kept} keepers", total=roll.total, kept=roll.kept)
     details.addWidget(text(counts, f"color:{SECONDARY};font-size:13px"))
     identity.addLayout(details, 1)
     return identity
@@ -364,7 +295,7 @@ def unloaded_rolls(window, entries):
         restore = control("restore", partial(choose, index), caption=tr("Restore"), primary=True)
         trash = symbol("delete_roll", partial(choose, index, True), "trash")
         for btn in (restore, trash):
-            btn.setAccessibleName(btn.accessibleName() + " · " + roll["title"])
+            btn.setAccessibleName(btn.accessibleName() + " · " + roll.title)
             buttons.addWidget(btn)
         item.addLayout(buttons)
         layout.addLayout(item)
@@ -417,69 +348,6 @@ def shortcuts(window):
     dialog.deleteLater()
 
 
-class ReviewMenu(QMenu):
-    def __init__(self, window):
-        super().__init__(window)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
-        self.setStyleSheet("""
-            QMenu {background:transparent; border:1px solid transparent; padding:5px}
-            QMenu::item {height:36px; padding:0 11px}
-        """)
-        self.setMinimumWidth(236)
-
-    def item(self, action, glyph, callback):
-        entry = self.addAction(icon(glyph), description(action))
-        hint = display_key(key(action))
-        entry.setData(hint)
-        entry.triggered.connect(lambda: callback())
-        width = self.fontMetrics().horizontalAdvance(entry.text() + hint)
-        self.setMinimumWidth(max(self.minimumWidth(), 45 + width + 32))
-
-    def event(self, event):
-        if event.type() != QEvent.Type.KeyPress or not self.actions():
-            return super().event(event)
-        pressed = event.key()
-        items = self.actions()
-        if pressed == Qt.Key.Key_Home:
-            target = items[0]
-        elif pressed == Qt.Key.Key_End:
-            target = items[-1]
-        elif pressed in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab, Qt.Key.Key_Down, Qt.Key.Key_Up):
-            if pressed in (Qt.Key.Key_Up, Qt.Key.Key_Backtab) or event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-                items.reverse()
-            current = self.activeAction()
-            target = items[(items.index(current) + 1) % len(items)] if current else items[0]
-        else:
-            return super().event(event)
-        self.setActiveAction(target)
-        return True
-
-    def paintEvent(self, event):
-        # Use the native hit areas for both pointer and keyboard selection.
-        with QPainter(self) as painter:
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-            painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setBrush(QColor("#2c2b29"))
-            painter.setPen(QColor("#4b4945"))
-            painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12)
-            for entry in self.actions():
-                rect = self.actionGeometry(entry)
-                if entry == self.activeAction():
-                    painter.setPen(Qt.PenStyle.NoPen)
-                    painter.setBrush(QColor("#50473b"))
-                    painter.drawRoundedRect(rect, 7, 7)
-                line = rect.adjusted(11, 0, -11, 0)
-                entry.icon().paint(painter, QRect(line.x(), line.y() + (line.height() - 18) // 2, 18, 18))
-                painter.setPen(QColor(PAPER))
-                painter.drawText(line.adjusted(28, 0, 0, 0), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, entry.text())
-                if entry.data():
-                    painter.setPen(QColor(SECONDARY))
-                    painter.drawText(line, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, entry.data())
-
-
 def more(window, button):
     menu = ReviewMenu(window)
     menu.item("info", "info", partial(window.metadata, None))
@@ -491,7 +359,7 @@ def more(window, button):
     menu.deleteLater()
 
 
-def header(window):
+def header(window, layout=None):
     session = window.session
     loupe = session.state.surface == "Loupe"
     top = QWidget()
@@ -505,10 +373,7 @@ def header(window):
         bar.addStretch()
         orient(bar, window)
     else:
-        title = text(session.roll["title"], f"font:31px 'Newsreader';color:{PAPER};padding:5px 0 0")
-        title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        title.setToolTip(session.roll["title"])
-        bar.addWidget(title, 1)
+        bar.addWidget(RollTitle(session.roll["title"], top), 1)
         if session.state.surface == "Review":
             bar.addWidget(control("sheet", window.sheet, glyph="grid"))
         elif not session.state.selecting:
@@ -527,8 +392,11 @@ def header(window):
                 btn.setIconSize(QSize(19, 19))
         options = symbol("more", lambda: more(window, options))
         bar.addWidget(options)
-    window.content.addWidget(top)
-    window.content.addWidget(separator())
+    window.add_import_status(bar)
+    if layout is None:
+        layout = window.content
+    layout.addWidget(top)
+    layout.addWidget(separator())
 
 
 def frame_count(w):
@@ -618,83 +486,144 @@ def viewer(w, photo):
     bar.addLayout(right, 1)
 
 
+@dataclass(frozen=True)
+class TileData:
+    name: str
+    status: str
+    note: str
+    failed: bool
+    thumbnail_key: tuple
+    profile: str = ""
+
+    @classmethod
+    def read(cls, window, index):
+        frame = window.session.frames[index]
+        profile = ""
+        if len(frame.get("history", ())) > 1 and "error" not in frame:
+            from safelight_app.profiles import Profile
+            from safelight_app.roll import latest_settings
+
+            profile = Profile.read(frame, latest_settings(frame)).title
+        return cls(frame["asset"]["name"], frame["status"], frame["note"], "error" in frame, window.thumbnail_key(index), profile)
+
+
 class Tile(QWidget):
-    def __init__(self, w, i):
+    opened = pyqtSignal(int)
+    focused = pyqtSignal(int)
+    marked = pyqtSignal(str, int)
+    edited = pyqtSignal(int)
+    noted = pyqtSignal(int)
+    retried = pyqtSignal(int)
+
+    def __init__(self, index):
         super().__init__()
-        self.index = i
-        self.owner = w
-        state = w.session.state
-        frame = w.session.frames[i]
-        status = frame["status"]
-        failed = "error" in frame
-        title = tr("Frame {number}", number=f"{i + 1:02}")
+        self.index = index
+        self.data = None
+        self.selection = None
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(4)
-        btn = control("loupe", partial(w.open_frame, i), caption="")
-        self.photo = btn
-        btn.setAccessibleName(
-            title + " · " + (tr("Failed") if failed else {"": tr("Unreviewed"), "keep": tr("Kept"), "reject": tr("Rejected")}[status])
-        )
-        btn.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        btn.setToolTip(frame["asset"]["name"])
-        btn.setProperty("tipLabel", frame["asset"]["name"])
-        btn.setProperty("tipAction", "")
-        btn.setStyleSheet(f"""
-            QPushButton{{padding:0;border:2px solid {PAPER if i in state.selected else "transparent"};background:transparent}}
-            QPushButton:focus{{border-color:{FOCUS}}}
-        """)
-        if not failed:
-            btn.setIcon(QIcon(w.thumbnail(i)))
-        else:
-            btn.setText(tr("Failed") + " · " + frame["asset"]["name"])
-        if state.selecting and not failed:
-            chosen = i in state.selected
-            tick = text("✓" if chosen else "")
-            tick.setParent(btn)
-            tick.setFixedSize(20, 20)
-            tick.move(10, 10)
-            tick.setAlignment(CENTER)
-            tick.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            tick.setStyleSheet(f"background:{PAPER if chosen else INK};color:{INK};border:1px solid {PAPER};border-radius:5px")
-        box.addWidget(btn)
-        cap = row(gap=2)
-        box.addLayout(cap)
+        self.photo = control("loupe", partial(self.opened.emit, index), caption="")
+        self.photo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.photo.installEventFilter(self)
+        box.addWidget(self.photo)
+        self.tick = text("")
+        self.tick.setParent(self.photo)
+        self.tick.setFixedSize(20, 20)
+        self.tick.move(10, 10)
+        self.tick.setAlignment(CENTER)
+        self.tick.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.caption = row(gap=2)
+        box.addLayout(self.caption)
+        self.actions = []
+        self.note_button = None
+
+    def display(self, data, thumbnail):
+        previous = self.data
+        if data == previous:
+            return
+        self.data = data
+        if previous is None or data.thumbnail_key != previous.thumbnail_key or data.failed != previous.failed:
+            self.photo.setIcon(QIcon() if data.failed else QIcon(thumbnail(self.index)))
+            self.photo.setText(tr("Failed") + " · " + data.name if data.failed else "")
+        if previous and (data.status, data.note, data.failed) == (previous.status, previous.note, previous.failed):
+            return
+        title = tr("Frame {number}", number=f"{self.index + 1:02}")
+        status = tr("Failed") if data.failed else {"": tr("Unreviewed"), "keep": tr("Kept"), "reject": tr("Rejected")}[data.status]
+        self.photo.setAccessibleName(title + " · " + status)
+        self.photo.setToolTip(data.name)
+        self.photo.setProperty("tipLabel", data.name)
+        self.photo.setProperty("tipAction", "")
+        self.selection = None
+        self._caption(data)
+
+    def _caption(self, data):
+        cap = self.caption
+        while cap.count():
+            old = cap.takeAt(0).widget()
+            if old is not None:
+                old.setParent(None)
+                old.deleteLater()
+        i = self.index
         index = text(f"{i + 1:02}", f"font:12px Menlo;color:{SECONDARY}")
         index.setFixedHeight(30)
         cap.addWidget(index)
+        if data.profile:
+            from negpy.desktop.view.widgets.elided_label import ElidedLabel
+
+            caption = ElidedLabel(tr("Print") + " · " + data.profile)
+            caption.setStyleSheet(f"font-size:11px;color:{FOCUS}")
+            caption.setIndent(5)
+            caption.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            cap.addWidget(caption, 1)
         self.actions = []
-        if w.session.note_target(i) is not None:
-            note = symbol("note", partial(w.note, i), compact=True)
+        self.note_button = None
+        if data.status == "reject":
+            note = symbol("note", partial(self.noted.emit, i), compact=True)
             cap.addWidget(note)
-            note.setProperty("tipLabel", tr("Edit note") if frame["note"] else tr("Add note"))
+            note.setProperty("tipLabel", tr("Edit note") if data.note else tr("Add note"))
             note.setProperty("tipAction", "")
-            if frame["note"]:
-                note.setToolTip(frame["note"])
-                note.setProperty("tipNote", frame["note"])
+            if data.note:
+                self.note_button = note
+                note.setToolTip(data.note)
+                note.setProperty("tipNote", data.note)
             else:
                 self.actions.append(note)
-        cap.addStretch()
-        if failed:
-            cap.addWidget(control("retry", partial(w.retry, i), compact=True))
-        elif not state.selecting:
-            for target in DECISIONS[status]:
+        if not data.profile:
+            cap.addStretch()
+        if data.failed:
+            cap.addWidget(control("retry", partial(self.retried.emit, i), compact=True))
+        else:
+            for target in DECISIONS[data.status]:
                 action, glyph = SYMBOLS[target]
-                action_btn = symbol(action, partial(w.decide, target, i), glyph, True)
-                self.actions.append(action_btn)
-                cap.addWidget(action_btn)
-            edit = symbol("edit", partial(w.edit, i), "arrow", True)
+                btn = symbol(action, partial(self.marked.emit, target, i), glyph, True)
+                self.actions.append(btn)
+                cap.addWidget(btn)
+            edit = symbol("edit", partial(self.edited.emit, i), "arrow", True)
             self.actions.append(edit)
             cap.addWidget(edit)
-        for action_btn in self.actions:
-            action_btn.hide()
-            action_btn.installEventFilter(self)
-        btn.installEventFilter(self)
+        for btn in self.actions:
+            btn.installEventFilter(self)
+
+    def select(self, selecting, chosen):
+        if self.selection == (selecting, chosen):
+            return
+        self.selection = selecting, chosen
+        self.photo.setStyleSheet(f"""
+            QPushButton{{padding:0;border:2px solid {PAPER if chosen else "transparent"};background:transparent}}
+            QPushButton:focus{{border-color:{FOCUS}}}
+        """)
+        self.tick.setText("✓" if chosen else "")
+        self.tick.setStyleSheet(f"background:{PAPER if chosen else INK};color:{INK};border:1px solid {PAPER};border-radius:5px")
+        self.tick.setVisible(selecting and not self.data.failed)
+        if self.note_button:
+            self.note_button.setVisible(not selecting)
+        self.update_actions()
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.FocusIn:
-            self.owner.tile_focused(self.index)
+            self.focused.emit(self.index)
             self.refresh(True)
         elif event.type() == QEvent.Type.FocusOut:
             QTimer.singleShot(0, self.update_actions)
@@ -702,7 +631,7 @@ class Tile(QWidget):
 
     def refresh(self, show):
         for btn in self.actions:
-            btn.setVisible(show)
+            btn.setVisible(show and not (self.selection and self.selection[0]))
 
     def enterEvent(self, event):
         self.refresh(True)
@@ -736,9 +665,25 @@ class SheetArea(QScrollArea):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.grid.setHorizontalSpacing(22)
         self.grid.setVerticalSpacing(15)
-        self.tiles = {i: Tile(window, i) for i in visible}
+        self.tiles = {}
+        for i in visible:
+            tile = Tile(i)
+            tile.opened.connect(window.open_frame)
+            tile.focused.connect(window.tile_focused)
+            tile.noted.connect(window.note)
+            tile.retried.connect(window.retry)
+            tile.marked.connect(window.decide)
+            tile.edited.connect(window.edit)
+            self.tiles[i] = tile
+        self.refresh_tiles(window)
         self.columns = 0
         self.reflow(window.width())
+
+    def refresh_tiles(self, window):
+        state = window.session.state
+        for i, tile in self.tiles.items():
+            tile.display(TileData.read(window, i), window.thumbnail)
+            tile.select(state.selecting, i in state.selected)
 
     def reflow(self, width):
         columns = 3 if width <= 985 else 5 if width >= 1720 else 4
@@ -761,16 +706,20 @@ class SheetArea(QScrollArea):
         self.reflow(self.viewport().width())
 
 
-def sheet(w):
+def sheet_controls(w):
     session = w.session
     state = session.state
     visible = session.visible()
-    header(w)
+    group = QWidget()
+    layout = QVBoxLayout(group)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(0)
+    header(w, layout)
     controls = QWidget()
     controls.setFixedHeight(78)
     bar = row(controls, 6)
     bar.setContentsMargins(32, 0, 32, 0)
-    w.content.addWidget(controls)
+    layout.addWidget(controls)
     if state.selecting:
         all_selected = len(state.selected) == len(session.selectable())
         bar.addWidget(control("reset" if all_selected else "all", w.deselect if all_selected else w.select_all))
@@ -807,6 +756,27 @@ def sheet(w):
             bar.addWidget(separator(True))
         if session.selectable():
             bar.addWidget(control("select", w.begin_selection))
+    return group
+
+
+def refresh_sheet(w):
+    if w.sheet_area is None or list(w.sheet_area.tiles) != w.session.visible():
+        return False
+    old = w.sheet_controls
+    w.sheet_controls = sheet_controls(w)
+    w.content.replaceWidget(old, w.sheet_controls)
+    w.sheet_controls.show()
+    old.setParent(None)
+    old.deleteLater()
+    w.sheet_area.refresh_tiles(w)
+    return True
+
+
+def sheet(w):
+    state = w.session.state
+    visible = w.session.visible()
+    w.sheet_controls = sheet_controls(w)
+    w.content.addWidget(w.sheet_controls)
     if visible:
         w.sheet_area = SheetArea(w, visible)
         w.content.addWidget(w.sheet_area, 1)

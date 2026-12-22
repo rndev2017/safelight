@@ -24,8 +24,10 @@ sys.excepthook = fail
 with TemporaryDirectory() as temp:
     os.environ["SAFELIGHT_HOME"] = temp
     from safelight_app.roll import latest_settings
-    from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QSlider, QPushButton
-    from PyQt6.QtWidgets import QWidget
+    from safelight_app.comparisons import cell_index
+    from safelight_engine import print_base
+    from safelight_desktop import application, Window, RollDialog, develop, pdf, QMessageBox, QPushButton
+    from PyQt6.QtWidgets import QToolButton, QWidget
     from safelight_view import EmptyArchive, SafelightAlert, SafelightDialog
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import Qt, QTimer, QPoint
@@ -58,11 +60,11 @@ with TemporaryDirectory() as temp:
         picker.reset_mock()
         empty.subfolders.click()
         picker.assert_called_once_with(w, "Import Subfolders as Rolls")
-    assert not w.imports and w.discovery is None
+    assert not w.imports.pending and w.discovery is None
 
     def wait():
         t = time.monotonic()
-        while w.busy:
+        while w.busy or w.imports.pending or (w.editor and (w.editor.loading or (w.editor.table and not w.editor.table.images))):
             app.processEvents()
             time.sleep(0.01)
             assert time.monotonic() - t < 100
@@ -189,9 +191,12 @@ with TemporaryDirectory() as temp:
     assert w.page.findChild(EmptyArchive) is None
     actions = w.archive_header.itemAtPosition(0, 2).layout()
     assert [actions.itemAt(i).widget().text().strip() for i in range(actions.count())] == ["Import Subfolders…", "Import Roll…"]
-    assert w.busy and w.phase.text() == "Checking scans" and not w.message.isVisible()
+    assert w.import_worker and not w.busy and w.phase.text() == "Checking scans" and not w.message.isVisible()
     wait()
     assert progress == [0, 1, 2, 3]
+    assert w.mode == "Archive"
+    w.import_status.button.click()
+    w.import_status.open_button.click()
     assert w.session.roll["lens"] == "Custom lens"
     w.sheet()
     w.page.findChild(QPushButton, "guided").click()
@@ -347,11 +352,11 @@ with TemporaryDirectory() as temp:
     original_rows = deepcopy(w.session.frames)
     w.begin_selection()
     w.select_all()
-    w.page.findChild(QPushButton, "reset").click()
+    w.sheet_controls.findChild(QPushButton, "reset").click()
     assert not w.session.state.selected and w.session.frames == original_rows
     w.open_frame(0)
     w.open_frame(1)
-    w.page.findChild(QPushButton, "clear_marks").click()
+    w.sheet_controls.findChild(QPushButton, "clear_marks").click()
     assert not w.session.state.selecting and not w.session.state.selected
     assert [f["status"] for f in w.session.frames] == ["", "", "keep"]
     saved = Path(temp) / "rolls" / w.session.roll["key"] / "roll.json"
@@ -360,9 +365,9 @@ with TemporaryDirectory() as temp:
     assert w.session.frames[1]["note"] == original_rows[1]["note"]
     w.begin_selection()
     w.open_frame(0)
-    assert not w.page.findChild(QPushButton, "clear_marks")
+    assert not w.sheet_controls.findChild(QPushButton, "clear_marks")
     w.open_frame(2)
-    w.page.findChild(QPushButton, "clear").click()
+    w.sheet_controls.findChild(QPushButton, "clear").click()
     assert not any(f["status"] for f in w.session.frames)
     QTest.keyClick(w, Qt.Key.Key_Z)
     assert [f["status"] for f in w.session.frames] == ["", "", "keep"]
@@ -372,7 +377,7 @@ with TemporaryDirectory() as temp:
     w.sheet()
     w.filter_by("Keepers")
     w.select_all()
-    w.page.findChild(QPushButton, "clear_marks").click()
+    w.sheet_controls.findChild(QPushButton, "clear_marks").click()
     assert not w.session.visible() and w.session.state.filter == "Keepers" and not w.session.state.selecting
     assert w.session.frames[1] == original_rows[1]
     QTest.keyClick(w, Qt.Key.Key_Z)
@@ -410,7 +415,8 @@ with TemporaryDirectory() as temp:
     wait()
     assert w.edit_index == 0
     shot("editor")
-    w.page.findChildren(QSlider)[0].setValue(32)
+    w.picture.open_group("print")
+    w.picture.dials["density"].setValue(32)
     wait()
     w.baseline()
     w.baseline()
@@ -423,11 +429,40 @@ with TemporaryDirectory() as temp:
     assert len(edited["history"]) == 3
     assert latest_settings(edited)["values"][0] == 32
     assert w.session.state == review_state and w.session.roll["cursor"] == resume_at
+    w.picture.close_group()
+    w.page.findChild(QToolButton, "strip").click()
+    wait()
+    table = w.editor.table
+    assert table and len(table.images) == 25 and table.current.height() > table.current.width()
+    table.grade.chosen.emit(2)
+    table.repaint()
+    QTest.mouseClick(table, Qt.MouseButton.LeftButton, pos=table.cells[13].center().toPoint())
+    table.loupe.click()
+    table.color_button.click()
+    wait()
+    table.repaint()
+    assert len(table.cells) == 25
+    QTest.mouseClick(table, Qt.MouseButton.LeftButton, pos=table.cells[19].center().toPoint())
+    pending = w.editor.draft.settings
+    assert cell_index(edited, pending, "tone") == 13 and cell_index(edited, pending, "color") == 19
+    w.editor.compare.click()
+    assert table.review and table.detail
+    assert len(w.session.frames[0]["history"]) == 3
+    w.editor.apply.click()
+    wait()
+    assert not w.editor.table
+    assert w.session.state == review_state and original == digest()
     w.archive()
     wait()
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
-    assert len(w.session.frames[0]["history"]) == 3
+    reopened = w.session.frames[0]
+    assert len(reopened["history"]) == 4
+    assert print_base(reopened, latest_settings(reopened)) == print_base(edited, pending)
+    with Image.open(BytesIO(develop(reopened, latest_settings(reopened), 0))) as actual:
+        with Image.open(BytesIO(develop(edited, pending, 0))) as expected:
+            assert np.array_equal(np.asarray(actual), np.asarray(expected))
+            assert actual.info["icc_profile"] == expected.info["icc_profile"]
     assert w.session.roll["cursor"] == resume_at and not w.session.state.undo
     key = w.session.roll["key"]
     w.archive()
@@ -466,7 +501,7 @@ with TemporaryDirectory() as temp:
     assert saved == roll_files() and original == digest()
     next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "tile").click()
     wait()
-    assert w.session.roll["key"] == key and len(w.session.frames[0]["history"]) == 3
+    assert w.session.roll["key"] == key and len(w.session.frames[0]["history"]) == 4
     assert w.session.frames[1]["note"] == "X K Z H V [] blurred"
     assert original == digest()
     from safelight_archive import scan_subfolders
@@ -486,13 +521,26 @@ with TemporaryDirectory() as temp:
     items = dialog.pending_rolls()
     dialog.deleteLater()
     w.enqueue(items[:2])
-    assert w.busy
-    buttons = [b for b in w.page.findChildren(QPushButton) if "Import" in b.text()]
+    assert w.import_worker and not w.busy
+    buttons = [b for b in w.page.findChildren(QPushButton) if b.text().strip() in ("Import Subfolders…", "Import Roll…")]
     assert len(buttons) == 2 and all(b.isEnabled() for b in buttons)
     w.enqueue(items[2:])
-    assert len(w.imports) == 3
+    assert len(w.imports.pending) == 3
+    tile = w.page.findChild(QPushButton, "tile")
+    assert tile.isEnabled()
+    tile.click()
+    w.edit(0, [0, 2])
+    current_editor = w.editor
+    w.import_status.button.click()
+    assert w.import_status.isVisible()
+    shot("background-import")
+    QTest.keyClick(w.import_status, Qt.Key.Key_Escape)
+    assert not w.import_status.isVisible()
     wait()
-    assert w.mode == "Archive" and not w.imports
+    assert w.mode == "Darkroom" and w.editor is current_editor and w.edit_index == 0
+    assert not w.imports.pending and w.session.roll["key"] == key
+    assert w.import_status.open_button.isEnabled()
+    w.archive()
     assert len(list((Path(temp) / "rolls").glob("*/roll.json"))) == 4
     assert original == digest()
     exports = Path(temp) / "exports"

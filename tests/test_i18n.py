@@ -112,7 +112,8 @@ def _untranslated(node: ast.AST) -> str | None:
 def test_display_text_is_marked_for_translation() -> None:
     # ponytail: known calls only; text routed through a variable or a private helper passes unseen.
     offenders = []
-    for path in sorted((ROOT / "negpy" / "desktop").rglob("*.py")):
+    helpers = [*ROOT.glob("safelight_*.py"), *(ROOT / "safelight_app").rglob("*.py")]
+    for path in sorted([*(ROOT / "negpy" / "desktop").rglob("*.py"), *helpers]):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not isinstance(node, ast.Call):
                 continue

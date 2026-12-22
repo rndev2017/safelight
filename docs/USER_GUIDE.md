@@ -12,9 +12,12 @@ The Safelight archive holds your rolls of scanned negatives.
 If Safelight cannot read a roll, you can still open the other rolls.
 If the list of unloaded rolls is unreadable, Safelight shows all readable rolls and disables unloading, restoring and deleting.
 
+*   **Roll title** expands a shortened title in review, on the contact sheet or in Print Sheet. Click it or press Return.
 *   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W.
+*   **Date shot** accepts eight digits in month, day and year order. Safelight adds the slashes. You can also paste 2026-12-14 or open the calendar. Click the heading to browse months, then years. Today selects the current date. Clear Date leaves the field blank.
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
-*   **Prepare Proofs** starts the import. The archive card shows the first proof and counts completed proofs.
+*   **Prepare Proofs** starts the import. The archive shows the first proof. It counts completed proofs and frames to retry.
+*   **Importing** shows progress while you work on another roll. When the import finishes, click Import complete, then Open Roll. Your current frame stays open until you switch rolls.
 *   **Retry** makes a new proof for a failed frame. If the save fails, check the available disk space and try again.
 *   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
 *   **Unloaded Rolls** lists hidden rolls. Choose **Restore** to return a roll to the archive.
@@ -34,6 +37,54 @@ If the list of unloaded rolls is unreadable, Safelight shows all readable rolls 
 *   **Keyboard Shortcuts** opens with ?. Search by action or key. Press Esc to clear a search, then Esc again to close the window.
 *   **Edit Keepers** opens the kept frames. To edit one frame, use the arrow below its thumbnail.
 *   **Print Sheet…** in the three-dot menu shows the proofs on dark paper. **All** offers optional grease marks. **Keepers** prints clean and keeps the frame numbers. Choose the same paper size in both dialogs. Check each page before printing or saving a PDF.
+
+### Edit a print
+
+Use Tab to focus a button. Return or Space activates the focused button. The outline shows when the scale has focus.
+Drag the photograph to move it. Hold Command and scroll to zoom. Choose Fit to center the print.
+Drag the dotted handle to move the toolbar. Click the minus sign to collapse it. Click the filters to open it.
+
+Select a control. Drag the scale to see the print change. Release it for a sharper preview and one saved version.
+Hold Shift for small changes or Option for large changes.
+Click the number to type a value. Press Return to save or Esc to cancel. Double-click the scale to reset the selected control.
+A dot marks a change on another tab. Earlier versions of Safelight cannot open a roll after you save an extended adjustment or a comparison.
+
+*   **Profile** compares digital prints, papers and print film. Choose Black & White or a B&W filter for a color negative. Color adjustments return when you choose color. Apply saves one version for this frame. The contact sheet shows the proof and names the print profile.
+*   **Roll Default** restores the original profile and keeps other adjustments.
+*   **Print** adjusts brightness with Density and the difference between tones with Contrast. Choose Overall, Shadows or Highlights.
+*   **Color** opens Balance and Filters on color frames. Balance adjusts Warmth, Tint and Intensity. Choose Filters to adjust Cyan, Magenta and Yellow. Magenta shares the Tint setting. Yellow shares the Warmth setting.
+*   **Finish** adjusts glow, sharpness and edge brightness.
+*   **Test Strip** compares five densities across the print. Drag the strip to a detail. Choose a band. Lower R numbers give more contrast.
+*   **Color Wheel** compares filters. The inner ring gives smaller changes. The center removes both filters.
+*   **Loupe** shows the same detail in each preview. Move the box or drag its lower right corner to resize it.
+*   **Full Frames** shows each choice across the complete photograph. Switch between Tone and Color to refine the same preview.
+*   **Compare** shows the current print on the left. Drag the divider. Choose Detail or Whole Frame. Hold Space to see the current print.
+*   **Apply** saves the tone and color choices as one version. Cancel discards both.
+*   **Pick Better** compares two alternatives with the current choice. Select Current to skip a change. The last round saves your choices.
+*   **Show Proof** displays the Straight Proof with the current crop and orientation. Press Space to switch between the proof and your print.
+*   **Restore Proof…** saves the Straight Proof with the current crop as a new print version.
+*   **Compare Prints** opens the version history. Change either side while previews load. Choose V0 to see the original framing. Select the print, then click Restore with its version number. This adds a copy and keeps all later versions. Cancel has focus when the window opens.
+*   **Export…** saves a full-size JPEG.
+
+### Crop a frame
+
+Choose **Crop Frame** beside Rotate and Flip to see the saved crop on the full scan.
+Drag an edge or corner to adjust it. A loupe magnifies the edge as you drag.
+Drag inside the box to move it. Use the arrow keys for small changes. Hold Shift for larger steps.
+Use this version of Safelight to open rolls with saved crops. Earlier versions can show the wrong proof.
+
+*   **Auto Crop** finds the edges of this frame. If it misses an edge, drag the edge into position.
+*   **Free** lets you change the width and height independently. **3:2** keeps the proportions of a 35 mm frame.
+*   **Rotate** lets you turn the picture 90° left or right and flip it horizontally or vertically.
+*   **Fine rotation** straightens a tilted picture. Drag the picture or the scale. Hold Shift for small changes. Type an angle from −45° to +45° for an exact turn.
+*   **Level** straightens the picture along a line you draw. Drag along the horizon or a vertical edge.
+*   **Reset rotation and flips** restores the saved orientation and keeps the crop box. Choose **Crop** to refine the edges.
+*   **Show Thirds** divides the crop into nine equal parts to help you place the subject.
+*   **Reset** returns to the saved crop and orientation.
+*   **Preview** shows the cropped print. Choose **Adjust Crop** to return to the box. Press Space to switch between the two views.
+*   **Apply** saves one version. Safelight updates this frame’s Straight Proof with the new crop and the roll’s exposure and color. Your print adjustments stay in place. The contact sheet shows the new proof.
+*   **Cancel** leaves the saved print unchanged. Esc steps back from Preview, Level or Rotate. Press Esc at the crop box to cancel.
+*   **Retry** repeats a failed crop search or proof update.
 
 ## 1. The Big Picture
 

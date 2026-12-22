@@ -7,6 +7,10 @@ import pytest
 from PIL import Image
 from PyQt6.QtWidgets import QPushButton
 
+import safelight_engine
+from negpy.domain.models import WorkspaceConfig
+from negpy.kernel.image.logic import calculate_file_hash
+from negpy.services.export.contact_sheet_roll import SheetFrame
 from safelight_archive import ProofProgress, set_unloaded
 
 pytest_plugins = ("tests.safelight_fixtures",)
@@ -20,10 +24,7 @@ def scans(tmp_path, safelight, monkeypatch):
         Image.new("RGB", (96, 64), (number * 20, 70, 90)).save(folder / f"{number}.tif")
 
     def prepare(paths, bw, crop):
-        return [
-            safelight.SheetFrame(dict(path=str(p), name=p.name, hash=safelight.calculate_file_hash(str(p))), safelight.WorkspaceConfig())
-            for p in paths
-        ]
+        return [SheetFrame(dict(path=str(p), name=p.name, hash=calculate_file_hash(str(p))), WorkspaceConfig()) for p in paths]
 
     monkeypatch.setattr(safelight, "prepare", prepare)
     return folder
@@ -40,7 +41,7 @@ def test_partial_import_and_retry_preserve_frame_numbers(safelight, safelight_wi
             image.save(data, "JPEG")
             return data.getvalue()
 
-    monkeypatch.setattr(safelight, "render", render)
+    monkeypatch.setattr(safelight_engine, "_render", render)
     progress = []
     roll = safelight.ingest(scans, roll_metadata, progress.append)
     directory = safelight.ROOT / "rolls" / roll["key"]
@@ -52,7 +53,12 @@ def test_partial_import_and_retry_preserve_frame_numbers(safelight, safelight_wi
     assert all(row["status"] == row["note"] == "" and row["history"][0]["settings"] == safelight.BASE for row in frames)
     assert frames[0]["error"] == "Unreadable scan"
     assert not (directory / "0.jpg").exists()
-    assert progress == [ProofProgress(0, 3), ProofProgress(1, 3, directory / "1.jpg"), ProofProgress(2, 3)]
+    assert progress == [
+        ProofProgress(0, 3),
+        ProofProgress(1, 3, failed=1),
+        ProofProgress(2, 3, directory / "1.jpg", failed=1),
+        ProofProgress(3, 3, failed=1),
+    ]
     proofs = [directory / "1.jpg", directory / "2.jpg"]
     assert [row["proof_sha256"] for row in frames[1:]] == [sha256(p.read_bytes()).hexdigest() for p in proofs]
 
@@ -78,7 +84,7 @@ def test_all_failed_proofs_publish_no_roll(safelight, scans, roll_metadata, monk
     progress = []
     with pytest.raises(RuntimeError, match="Unreadable scan"):
         safelight.ingest(scans, roll_metadata, progress.append)
-    assert progress == [ProofProgress(0, 3)]
+    assert progress == [ProofProgress(n, 3, failed=n) for n in range(4)]
     assert not list((safelight.ROOT / "rolls").glob("*/roll.json"))
 
 
@@ -132,3 +138,40 @@ def test_missing_proof_uses_a_placeholder_without_changing_review_state(safeligh
     assert len(image.getcolors()) == 1
     assert roll == json.loads(before)
     assert roll_file.read_bytes() == before
+
+
+def test_failed_roll_does_not_block_the_next_import(safelight, safelight_window, store, scans, tmp_path, roll_metadata, monkeypatch, qapp):
+    from safelight_archive import PendingRoll
+
+    bad = tmp_path / "Damaged"
+    bad.mkdir()
+    (bad / "damaged.tif").write_bytes(b"bad scan")
+    attempts = []
+    notices = []
+
+    def render(frame):
+        attempts.append(frame.name)
+        with Image.open(frame.asset["path"]) as image:
+            data = BytesIO()
+            image.save(data, "JPEG")
+            return data.getvalue()
+
+    monkeypatch.setattr(safelight, "render", render)
+    monkeypatch.setattr(safelight, "show_toast", lambda window, message: notices.append(message))
+    window = safelight_window
+    window.enqueue(
+        [
+            PendingRoll(bad, 1, dict(roll_metadata, title="Damaged")),
+            PendingRoll(scans, 3, dict(roll_metadata, title="Coast")),
+        ]
+    )
+    for _ in range(2):
+        assert window.import_worker.wait(10000)
+        qapp.processEvents()
+    assert attempts == ["damaged.tif", "1.tif", "2.tif", "10.tif"]
+    assert not window.busy and not window.imports.pending and window.mode == "Archive"
+    assert len(notices) == 1 and "Damaged" in notices[0]
+    (roll,) = store.list_rolls().loaded
+    assert roll["title"] == "Coast"
+    assert [frame["asset"]["name"] for frame in roll["frames"]] == attempts[1:]
+    assert all(store.proof_path(roll["key"], i).is_file() for i in range(3))

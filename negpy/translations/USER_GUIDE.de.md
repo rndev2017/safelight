@@ -7,9 +7,12 @@ NegPy ist eine virtuelle Dunkelkammer, die Filmscans zu fertigen Bildern macht. 
 Das Archiv von Safelight enthält deine Rollen mit gescannten Negativen.
 Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterhin öffnen. Ist die Liste der entladenen Rollen unlesbar, zeigt Safelight alle lesbaren Rollen an und deaktiviert Entladen, Wiederherstellen und Löschen.
 
+*   **Rollentitel** zeigt einen gekürzten Titel bei der Durchsicht, auf dem Kontaktbogen oder im Druckfenster vollständig an. Klicke darauf oder drücke die Eingabetaste.
 *   **Rolle importieren…** Suche die Filmsorte, die Kamera oder das Objektiv. Gib fehlende Namen ein. Wähle Farbe oder S/W. Dias sind nicht verfügbar.
+*   **Aufnahmedatum** nimmt acht Ziffern für Monat, Tag und Jahr an. Safelight ergänzt die Schrägstriche. Du kannst auch 2026-12-14 einfügen oder den Kalender öffnen. Klicke auf die Überschrift, um Monate und dann Jahre zu sehen. Heute wählt das aktuelle Datum. Datum löschen leert das Feld.
 *   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
-*   **Proben erstellen** startet die Verarbeitung. Im Archiv siehst du die erste Probe und die Anzahl fertiger Proben.
+*   **Proben erstellen** startet die Verarbeitung. Das Archiv zeigt die erste Probe und zählt fertige Proben und Bilder für einen neuen Versuch.
+*   **Import** zeigt den Fortschritt, während du an einer anderen Rolle arbeitest. Klicke nach dem Import auf „Import abgeschlossen“ und dann auf „Rolle öffnen“. Das aktuelle Bild bleibt bis zum Wechsel geöffnet.
 *   **Erneut versuchen** erstellt die fehlgeschlagene Probe erneut. Falls das Speichern scheitert, prüfe den freien Speicherplatz und versuche es erneut.
 *   **Entladen…** blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
 *   **Entladene Rollen** zeigt ausgeblendete Rollen. **Wiederherstellen** holt die Rolle ins Archiv zurück.
@@ -29,6 +32,53 @@ Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterh
 *   Öffne **Tastenkürzel** mit ?. Suche nach einer Aktion oder Taste. Esc leert die Suche. Drücke erneut Esc, um das Fenster zu schließen.
 *   **Favoriten bearbeiten** öffnet die behaltenen Bilder. Der Pfeil unter einem Bild öffnet es einzeln.
 *   **Kontaktbogen drucken…** im Dreipunktmenü zeigt die Proben auf dunklem Papier. Bei allen Bildern sind Fettstiftmarkierungen optional. Favoriten behalten ihre Nummern und bleiben unmarkiert. Wähle in beiden Dialogen dasselbe Papierformat. Prüfe jede Seite vor dem Drucken oder Speichern als PDF.
+
+### Einen Abzug bearbeiten
+
+Fokussiere eine Schaltfläche mit Tab. Die Eingabe- oder Leertaste betätigt diese Schaltfläche. Ein Rahmen zeigt den Fokus auf der Skala.
+Ziehe das Foto zum Verschieben. Halte beim Scrollen die Befehlstaste zum Zoomen. Einpassen zentriert den Abzug.
+Ziehe die Werkzeugleiste am gepunkteten Griff. Das Minus klappt sie ein. Die Filter öffnen sie wieder.
+
+Wähle einen Regler und ziehe die Skala. Der Abzug ändert sich beim Ziehen. Beim Loslassen zeigt Safelight eine schärfere Vorschau und speichert eine Version. Halte die Umschalttaste für kleine Schritte oder die Wahltaste für große Schritte gedrückt.
+Klicke auf die Zahl, um einen Wert einzugeben. Drücke die Eingabetaste zum Speichern oder Esc zum Abbrechen. Ein Doppelklick auf die Skala setzt den gewählten Regler zurück.
+Ein Punkt zeigt eine Änderung auf einem anderen Reiter an. Nach einer erweiterten Anpassung oder einem gespeicherten Vergleich können frühere Safelight-Versionen diese Rolle nicht öffnen.
+
+*   **Profil** vergleicht digitale Abzüge, Papiere und Kopierfilm. Wähle Schwarzweiß oder einen S/W-Filter für ein Farbnegativ. Bei Farbe gelten deine Farbanpassungen wieder. Anwenden speichert eine Version für dieses Bild. Der Kontaktbogen zeigt die Probe und nennt das Abzugsprofil.
+*   **Rollenvorgabe** stellt das ursprüngliche Profil wieder her und behält die anderen Anpassungen.
+*   **Abzug** regelt die Helligkeit mit Dichte und die Tonunterschiede mit Kontrast. Wähle Gesamt, Schatten oder Lichter.
+*   **Farbe** bietet für Farbbilder Farbbalance und Filter. Farbbalance regelt Wärme, Farbton und Intensität. Filter regelt Cyan, Magenta und Gelb. Magenta teilt den Wert mit Farbton, Gelb mit Wärme.
+*   **Finish** regelt Leuchten, Schärfe und Randhelligkeit.
+*   **Probestreifen** zeigt fünf Dichten. Ziehe ihn auf ein Detail und wähle ein Feld. Kleinere R-Werte erhöhen den Kontrast.
+*   **Farbkreis** vergleicht Filter. Der innere Ring ändert die Farbe weniger. Die Mitte entfernt beide Filter.
+*   **Lupe** zeigt dasselbe Detail in allen Vorschauen. Verschiebe den Rahmen oder ziehe seine rechte untere Ecke zum Vergrößern oder Verkleinern.
+*   **Ganze Bilder** zeigt alle Varianten im ganzen Bild. Wechsle zwischen Ton und Farbe für dieselbe Vorschau.
+*   **Vergleichen** zeigt links den aktuellen Abzug. Ziehe die Trennlinie. Wähle Ausschnitt oder Ganzes Bild. Halte die Leertaste für den aktuellen Abzug.
+*   **Anwenden** speichert Ton und Farbe zusammen. Abbrechen verwirft beides.
+*   **Besseres wählen** vergleicht zwei Varianten mit der aktuellen Wahl. Aktuell überspringt eine Änderung. Die letzte Runde speichert die Auswahl.
+*   **Probeabzug zeigen** zeigt den direkten Probeabzug mit dem aktuellen Zuschnitt und der aktuellen Ausrichtung. Wechsle mit der Leertaste zwischen Probeabzug und Abzug.
+*   **Probeabzug wiederherstellen…** speichert den direkten Probeabzug mit dem aktuellen Zuschnitt als neue Version des Abzugs.
+*   **Abzüge vergleichen** öffnet den Verlauf. Wechsle beim Laden der Vorschauen die Version auf einer Seite. Wähle V0 für den ursprünglichen Bildausschnitt. Wähle den Abzug und klicke auf Wiederherstellen mit der Versionsnummer. Die Kopie erhält alle späteren Versionen. Anfangs liegt der Fokus auf Abbrechen.
+*   **Exportieren…** speichert ein JPEG in voller Größe.
+
+### Ein Bild zuschneiden
+
+Wähle **Bild zuschneiden** neben „Drehen und spiegeln“. Der gespeicherte Ausschnitt erscheint auf dem ganzen Scan.
+Ziehe an einer Kante oder Ecke. Eine Lupe vergrößert die Kante beim Ziehen.
+Ziehe im Rahmen, um ihn zu verschieben. Nutze die Pfeiltasten für kleine Schritte. Halte für größere Schritte die Umschalttaste gedrückt.
+Öffne Rollen mit gespeichertem Zuschnitt in dieser Version von Safelight. Ältere Versionen können den falschen Probeabzug anzeigen.
+
+*   **Auto-Zuschnitt** sucht die Bildkanten. Ziehe bei Bedarf eine Kante an die richtige Stelle.
+*   **Frei** lässt Breite und Höhe unabhängig voneinander ändern. **3:2** behält das Seitenverhältnis eines Kleinbilds bei.
+*   **Drehen** dreht das Bild um 90° nach links oder rechts. Du kannst es waagerecht oder senkrecht spiegeln.
+*   **Feindrehung** richtet ein schiefes Bild aus. Ziehe am Bild oder an der Skala. Halte für kleine Schritte die Umschalttaste gedrückt. Gib für eine genaue Drehung einen Winkel von −45° bis +45° ein.
+*   **Ausrichten** richtet das Bild an einer Linie aus. Ziehe sie am Horizont oder an einer senkrechten Kante entlang.
+*   **Drehung und Spiegelungen zurücksetzen** stellt die gespeicherte Ausrichtung wieder her. Der Rahmen bleibt erhalten. Wähle **Zuschnitt**, um die Kanten anzupassen.
+*   **Drittelraster anzeigen** teilt den Ausschnitt in neun gleich große Felder. Das hilft beim Platzieren des Motivs.
+*   **Zurücksetzen** stellt den gespeicherten Ausschnitt und die Ausrichtung wieder her.
+*   **Vorschau** zeigt den zugeschnittenen Abzug. Mit **Zuschnitt anpassen** kehrst du zum Rahmen zurück. Die Leertaste wechselt zwischen beiden Ansichten.
+*   **Anwenden** speichert eine Version. Safelight erstellt den direkten Probeabzug für diesen Ausschnitt mit den Belichtungs- und Farbeinstellungen der Rolle. Deine Anpassungen am Abzug bleiben erhalten. Der Kontaktbogen zeigt den neuen Probeabzug.
+*   **Abbrechen** lässt den gespeicherten Abzug unverändert. Mit Esc verlässt du die Vorschau, das Ausrichten oder das Drehen. Drücke Esc im Rahmen, um abzubrechen.
+*   **Erneut versuchen** wiederholt die Kantensuche oder die Erstellung des Probeabzugs, wenn sie fehlgeschlagen ist.
 
 <!-- panel:library src:97062c46 -->
 ### Bibliothek

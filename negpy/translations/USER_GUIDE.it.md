@@ -11,9 +11,12 @@ Per la matematica dietro ogni passaggio, leggi [PIPELINE.md](PIPELINE.md).
 L’archivio di Safelight contiene i rullini di negativi digitalizzati.
 Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elenco dei rullini chiusi è illeggibile, Safelight mostra tutti i rullini leggibili e disattiva la chiusura, il ripristino e l’eliminazione.
 
+*   **Titolo del rullino** mostra il titolo completo nella revisione, nel provino a contatto e nella finestra di stampa. Fai clic sul titolo abbreviato o premi Invio.
 *   **Importa rullino…** Cerca la pellicola, la fotocamera o l’obiettivo. Scrivi il nome se manca. Scegli Colore o B/N. Le diapositive non sono disponibili.
+*   **Data dello scatto** accetta otto cifre per mese, giorno e anno, in questo ordine. Safelight aggiunge le barre. Puoi anche incollare 2026-12-14 o aprire il calendario. Fai clic sul titolo per vedere i mesi e poi gli anni. Oggi seleziona la data corrente. Cancella data svuota il campo.
 *   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
-*   **Prepara provini** avvia il lavoro. L’archivio mostra il primo provino e il numero di provini pronti.
+*   **Prepara provini** avvia il lavoro. L’archivio mostra il primo provino e conta i provini pronti e i fotogrammi da riprovare.
+*   **Importazione** mostra i progressi mentre lavori su un altro rullino. Al termine fai clic su Importazione completata, poi su Apri rullino. Il fotogramma attuale resta aperto finché non cambi rullino.
 *   **Riprova** crea un nuovo provino per il fotogramma non riuscito. Se il salvataggio non riesce, controlla lo spazio disponibile sul disco e riprova.
 *   **Chiudi…** nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
 *   **Rullini chiusi** elenca i rullini nascosti. Scegli **Ripristina** per riportare un rullino in archivio.
@@ -33,6 +36,53 @@ Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elen
 *   Apri **Scorciatoie da tastiera** con ?. Cerca per azione o per tasto. Premi Esc per cancellare la ricerca. Premi ancora Esc per chiudere la finestra.
 *   **Modifica preferiti** apre i fotogrammi tenuti. La freccia sotto una miniatura apre un solo fotogramma.
 *   **Stampa provino a contatto…** nel menu a tre punti mostra le prove su carta scura. I segni sono facoltativi per il rullino intero. I preferiti mantengono i numeri e non mostrano segni. Scegli lo stesso formato in entrambe le finestre. Controlla le pagine prima di stampare o salvare il PDF.
+
+### Modificare una stampa
+
+Premi Tab per selezionare un pulsante. Invio o la barra spaziatrice attiva il pulsante selezionato. Un bordo indica quando la scala ha il focus.
+Trascina la foto per spostarla. Tieni premuto Comando e scorri per regolare lo zoom. Adatta centra la stampa.
+Trascina la barra dalla maniglia a punti. Il segno meno la chiude. I filtri la riaprono.
+
+Scegli un controllo e trascina la scala per vedere come cambia la stampa. Al rilascio Safelight mostra un’anteprima più nitida e salva una versione. Tieni premuto Maiuscole per piccoli passi oppure Opzione per passi grandi.
+Fai clic sul numero per inserire un valore. Premi Invio per salvare o Esc per annullare. Fai doppio clic sulla scala per ripristinare il controllo selezionato.
+Un punto indica una modifica in un’altra scheda. Dopo una regolazione estesa o un confronto salvato, le versioni precedenti di Safelight non possono aprire il rullino.
+
+*   **Profilo** confronta stampe digitali, carte e pellicole da stampa. Per un negativo a colori scegli Bianco e nero o un filtro B/N. Tornando al colore ritrovi le regolazioni cromatiche. Applica salva una versione per questo fotogramma. Il provino a contatto mostra la prova e il nome del profilo.
+*   **Predefinito del rullo** ripristina il profilo originale e mantiene le altre regolazioni.
+*   **Stampa** regola la luminosità con Densità e le differenze tra i toni con Contrasto. Scegli Insieme, Ombre o Alte luci.
+*   **Colore** offre Bilanciamento e Filtri per le foto a colori. Bilanciamento regola Calore, Tinta e Intensità. Filtri regola Ciano, Magenta e Giallo. Magenta condivide il valore di Tinta e Giallo quello di Calore.
+*   **Finitura** regola bagliore, nitidezza e luminosità dei bordi.
+*   **Striscia di prova** mostra cinque densità. Trascinala su un dettaglio e scegli una banda. Valori R più bassi aumentano il contrasto.
+*   **Ruota dei colori** confronta i filtri. L’anello interno produce variazioni più lievi. Il centro rimuove entrambi i filtri.
+*   **Lente** mostra lo stesso dettaglio in ogni anteprima. Sposta il riquadro o trascina l’angolo in basso a destra per ridimensionarlo.
+*   **Fotogrammi interi** mostra ogni scelta sull’intera foto. Passa da Tono a Colore per regolare la stessa anteprima.
+*   **Confronta** mostra a sinistra la stampa attuale. Trascina il divisore. Scegli Dettaglio o Intero fotogramma. Tieni premuta la barra spaziatrice per vedere la stampa attuale.
+*   **Applica** salva tono e colore in una versione. Annulla scarta entrambi.
+*   **Scegli il migliore** confronta due varianti con la scelta attuale. Scegli Attuale per saltare una modifica. L’ultimo turno salva le scelte.
+*   **Mostra provino** mostra il provino diretto con il ritaglio e l’orientamento attuali. Premi la barra spaziatrice per passare dal provino alla stampa e viceversa.
+*   **Ripristina provino…** salva il provino diretto con il ritaglio attuale come nuova versione della stampa.
+*   **Confronta stampe** apre la cronologia. Cambia versione su uno dei due lati durante il caricamento. Scegli V0 per vedere l’inquadratura originale. Seleziona la stampa e fai clic su Ripristina con il numero della versione. Le versioni successive restano disponibili. All’apertura è selezionato Annulla.
+*   **Esporta…** salva un JPEG a piena risoluzione.
+
+### Ritagliare un fotogramma
+
+Scegli **Ritaglia fotogramma** accanto a Ruota e ribalta per vedere il ritaglio salvato sulla scansione intera.
+Trascina un bordo o un angolo per regolarlo. Una lente ingrandisce il bordo mentre lo trascini.
+Trascina dentro il riquadro per spostarlo. Usa i tasti freccia per piccole modifiche. Tieni premuto Maiuscole per passi più grandi.
+Apri i rullini con ritagli salvati in questa versione di Safelight. Le versioni precedenti possono mostrare il provino sbagliato.
+
+*   **Ritaglio automatico** cerca i bordi del fotogramma. Se non trova un bordo, trascinalo nella posizione corretta.
+*   **Libero** consente di regolare larghezza e altezza separatamente. **3:2** mantiene le proporzioni di un fotogramma da 35 mm.
+*   **Ruota** gira l’immagine di 90° a sinistra o a destra. Puoi anche ribaltarla in orizzontale o in verticale.
+*   **Rotazione fine** raddrizza l’immagine. Trascina l’immagine o la scala. Tieni premuto Maiuscole per piccoli passi. Per una rotazione precisa, inserisci un angolo da −45° a +45°.
+*   **Livella** raddrizza l’immagine lungo una linea. Tracciala lungo l’orizzonte o un bordo verticale.
+*   **Reimposta rotazione e ribaltamenti** ripristina l’orientamento salvato e mantiene il riquadro. Scegli **Ritaglio** per regolare i bordi.
+*   **Mostra griglia dei terzi** divide il ritaglio in nove parti uguali per aiutarti a posizionare il soggetto.
+*   **Reimposta** ripristina il ritaglio e l’orientamento salvati.
+*   **Anteprima** mostra la stampa ritagliata. Scegli **Regola ritaglio** per tornare al riquadro. Usa la barra spaziatrice per passare da una vista all’altra.
+*   **Applica** salva una versione. Safelight aggiorna il provino diretto del fotogramma con il nuovo ritaglio e le impostazioni di esposizione e colore del rullino. Le regolazioni della stampa restano invariate. Il provino a contatto mostra il nuovo ritaglio.
+*   **Annulla** lascia invariata la stampa salvata. Premi Esc per uscire da Anteprima, Livella o Ruota. Premi Esc nel riquadro di ritaglio per annullare.
+*   **Riprova** ripete la ricerca dei bordi o l’aggiornamento del provino in caso di errore.
 
 ## 1. Il quadro generale
 

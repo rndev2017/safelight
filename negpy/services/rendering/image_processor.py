@@ -192,7 +192,7 @@ def _u16_to_u8_lut() -> np.ndarray:
 
 
 @lru_cache(maxsize=16)
-def _read_icc_bytes(path: str) -> bytes:
+def _read_icc_bytes(path: str, _revision: tuple[int, ...] = ()) -> bytes:
     with open(path, "rb") as f:
         return f.read()
 
@@ -2142,7 +2142,9 @@ class ImageProcessor:
     def _get_target_icc_bytes(self, color_space: str, icc_path: Optional[str]) -> Optional[bytes]:
         """Loads ICC profile data for embedding (custom output profile or target space)."""
         if icc_path and os.path.exists(icc_path):
-            return _read_icc_bytes(icc_path)
+            # A custom profile can change at the same path while the editor is open.
+            stat = os.stat(icc_path)
+            return _read_icc_bytes(icc_path, (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
         path = ColorSpaceRegistry.get_icc_path(color_space)
         if path and os.path.exists(path):
             return _read_icc_bytes(path)

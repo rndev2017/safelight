@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
 
+from safelight_app.print_settings import crop_proof_digest, validate_settings
+
 
 def unloaded_keys(root: Path) -> set[str]:
     index = root / "unloaded.json"
@@ -44,8 +46,23 @@ def _private_file(directory: int, name: str):
     return os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory), "rb")
 
 
+def crop_proof_name(index: int, digest: str) -> str:
+    return f"{index}.crop-{digest}.jpg"
+
+
+def _proofs(index: int, frame: dict) -> dict[str, str | None]:
+    proofs = {f"{index}.jpg": frame.get("proof_sha256")}
+    for version in frame.get("history", ()):
+        settings = version["settings"]
+        digest = crop_proof_digest(settings)
+        if digest is not None:
+            validate_settings(settings)
+            proofs[crop_proof_name(index, digest)] = digest
+    return proofs
+
+
 def _project_files(directory: int, roll: dict) -> list[str]:
-    """Only the manifest and each successful frame's numbered proof belong to Safelight."""
+    """Only the manifest and the proofs in the frame history belong to Safelight."""
     with _private_file(directory, "roll.json") as manifest:
         if json.load(manifest) != roll:
             raise ValueError("Roll changed")
@@ -59,20 +76,20 @@ def _project_files(directory: int, roll: dict) -> list[str]:
             raise ValueError("Invalid frame")
         if "error" in frame:
             continue
-        name = f"{i}.jpg"
-        try:
-            proof = _private_file(directory, name)
-        except FileNotFoundError:
-            continue
-        with proof:
-            if "proof_sha256" in frame:
-                if hashlib.file_digest(proof, "sha256").hexdigest() != frame["proof_sha256"]:
-                    raise ValueError(name)
-            else:
-                # Legacy rolls record no checksum. Proofs precede the saved manifest.
-                if os.fstat(proof.fileno()).st_mtime_ns > saved or proof.read(3) != b"\xff\xd8\xff":
-                    raise ValueError(name)
-        files.append(name)
+        for name, digest in _proofs(i, frame).items():
+            try:
+                proof = _private_file(directory, name)
+            except FileNotFoundError:
+                continue
+            with proof:
+                if digest is not None or "proof_sha256" in frame:
+                    if hashlib.file_digest(proof, "sha256").hexdigest() != digest:
+                        raise ValueError(name)
+                else:
+                    # Legacy rolls record no checksum. Proofs precede the saved manifest.
+                    if os.fstat(proof.fileno()).st_mtime_ns > saved or proof.read(3) != b"\xff\xd8\xff":
+                        raise ValueError(name)
+            files.append(name)
     return [*files, "roll.json"]
 
 
@@ -121,6 +138,11 @@ class ProofProgress:
     done: int
     total: int
     cover: Path | None = None
+    failed: int = 0
+
+    @property
+    def proofs(self) -> int:
+        return self.done - self.failed
 
 
 @dataclass(frozen=True)

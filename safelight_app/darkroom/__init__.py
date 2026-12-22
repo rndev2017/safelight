@@ -1,0 +1,1 @@
+"""The Safelight print table."""
