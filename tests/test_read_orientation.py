@@ -19,6 +19,17 @@ def test_a_cr3_without_readable_exif_takes_libraws_flip(tmp_path, flip, expected
         assert helpers.read_orientation(str(path)) == expected
 
 
+def test_a_cr3_uses_the_open_raw_for_orientation(tmp_path):
+    path = tmp_path / "a.cr3"
+    path.write_bytes(b"\x00\x00\x00\x18ftypcrx ")
+    raw = MagicMock()
+    raw.sizes.flip = 5
+    with patch("rawpy.imread") as reopen, patch.object(helpers, "read_exif_from_file", return_value=None):
+        assert helpers.read_orientation(str(path), opened_raw=raw) == 8
+    reopen.assert_not_called()
+    raw.close.assert_not_called()
+
+
 def test_a_jpeg_without_exif_stays_upright(tmp_path):
     from PIL import Image
 

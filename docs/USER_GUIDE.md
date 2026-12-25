@@ -16,8 +16,8 @@ If the list of unloaded rolls is unreadable, Safelight shows all readable rolls 
 *   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W.
 *   **Date shot** accepts eight digits in month, day and year order. Safelight adds the slashes. You can also paste 2026-12-14 or open the calendar. Click the heading to browse months, then years. Today selects the current date. Clear Date leaves the field blank.
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
-*   **Prepare Proofs** starts the import. The archive shows the first proof. The card and progress panel count processed scans. They show failed scans separately.
-*   **Importing** shows progress while you work on another roll. When the import finishes, click Import complete, then Open Roll. Your current frame stays open until you switch rolls.
+*   **Prepare Proofs** uses one Straight Proof exposure for the roll. Large scans open as previews while Safelight makes the original proofs. Return to a frame to see the finished proof. Wait for the original proofs before you print a sheet.
+*   **Importing** shows progress while you work on another roll. Click Previews ready or Import complete, then Open Roll.
 *   **Retry** on a failed roll imports the same folder with the same settings after queued rolls finish. On a failed frame, it makes a new proof while you review other frames. If the save fails, check the available disk space and try again.
 *   **Failed** shows scans without a proof. Select the warning on the roll cover to open this filter. Unreviewed counts only frames with proofs.
 *   **Unload…** on the cover hides the roll. Scans, proofs and edits stay on disk.

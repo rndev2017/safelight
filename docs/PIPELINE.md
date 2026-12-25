@@ -4,6 +4,8 @@ These steps run in order, and each stage passes its buffer to the next. A helper
 
 **Color handling.** NegPy works on linear RGB straight from the raw decode (`output_color=raw`, `gamma=(1,1)`, unity white balance), with no input colorspace. Adobe RGB (1998) is the assumed boundary profile (`WORKING_COLOR_SPACE` in `infrastructure/display/color_spaces.py`): CLAHE, Lab and Toning compute CIELAB from linear data with its primaries and D65, and its TRC is the final engine step. Every luma, in a meter or on the print, uses its luminance row rounded to (0.2974, 0.6273, 0.0753), which sums to 1, so a gray's luma is its own value. Primaries apply only on output, in the display transform and the export conversion. Every render, preview, detection and thumbnail decode passes `adjust_maximum_thr=0.0`, which pins the scale to the camera's calibrated linearity limit (`user_sat`, else the format's white level), so a roll decodes on one scale and the preview matches export. Linear Output keeps the pin but not `user_sat`.
 
+Safelight shares the preview decode across crop detection, Straight Proof metering and review. The GPU applies the NegPy display lookup table before Safelight reads the sRGB preview. NegPy renders each protected proof from the full scan with the same roll settings. Import workers use memory-bounded GPU tiles and retry missing proofs on the CPU.
+
 ## 1. Geometry (Straighten & Crop)
 **Code**: `negpy.features.geometry`
 

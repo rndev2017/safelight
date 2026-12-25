@@ -88,7 +88,8 @@ class PreviewBufferCache:
     an unguarded ``_order.remove`` raises when two threads recycle the same key.
     """
 
-    def __init__(self, app_config: Optional[AppConfig] = None) -> None:
+    def __init__(self, app_config: Optional[AppConfig] = None, *, retain_first: bool = False) -> None:
+        self._retain_first = retain_first
         self._app = app_config or APP_CONFIG
         self._order: list[Hashable] = []
         self._data: dict[Hashable, _Entry] = {}
@@ -128,6 +129,11 @@ class PreviewBufferCache:
             logger.debug("preview cache skip: %d B entry exceeds %d B cap", b, self._app.preview_cache_max_bytes)
             return
         with self._lock:
+            # Sequential passes over a roll larger than the cache would evict every hit.
+            if self._retain_first and t not in self._data:
+                room = self.usage()
+                if not room.entries_remaining or b > room.bytes_remaining:
+                    return
             if key.full_resolution:
                 # Full-res entries get a small slot budget (default 2: the active frame plus the one
                 # navigated from, so going back is instant). Unbudgeted, HQ buffers of hundreds of MB

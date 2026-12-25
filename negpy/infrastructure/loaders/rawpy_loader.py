@@ -617,7 +617,7 @@ class RawpyLoader(IImageLoader):
                 raise InterruptedError("preview load cancelled")
 
         metadata = {
-            "orientation": read_orientation(file_path),
+            "orientation": read_orientation(file_path, opened_raw=raw),
             "raw_flip": 0,
             # Decoded output_color=raw, so the file's own tags characterise nothing here.
             "color_space": None,

@@ -117,3 +117,7 @@ class ImportQueue:
         if key == self.last_key:
             self.last_title = ""
             self.last_key = None
+
+    def proofs_ready(self, key: str):
+        if key == self.last_key:
+            self.progress = replace(self.progress, previews=False, cover=None)

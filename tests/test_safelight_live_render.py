@@ -173,3 +173,51 @@ def test_readback_failure_switches_to_cpu_and_preserves_full_size_for_settled_pr
         texture.readback.assert_called_once()
         renderer.close()
         assert processor.cleanup.call_count == 2
+
+
+def test_gpu_display_reads_owned_srgb_pixels_at_multiple_sizes():
+    from negpy.desktop.gpu_preview import PreviewReadback
+    from negpy.infrastructure.gpu.device import GPUDevice
+
+    if not GPUDevice.get().is_available:
+        pytest.skip("No GPU")
+    display = PreviewReadback()
+    rng = np.random.default_rng(42)
+    results = []
+    try:
+        for w, h in ((137, 93), (137, 93), (93, 137)):
+            pixels = rng.random((h, w, 3), dtype=np.float32)
+            tex = GPUTexture(w, h)
+            try:
+                tex.upload(pixels)
+                image = display.read(tex)
+                results.append((image, ImageConverter.to_qimage(pixels)))
+            finally:
+                tex.destroy()
+    finally:
+        display.close()
+    for image, reference in results:
+        expected = reference.convertToFormat(QImage.Format.Format_RGBA8888)
+        assert image.size() == expected.size()
+        actual = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), dtype=np.uint8)
+        values = np.frombuffer(expected.constBits().asstring(expected.sizeInBytes()), dtype=np.uint8)
+        assert np.max(np.abs(actual.astype(np.int16) - values)) <= 1
+
+
+def test_display_failure_keeps_gpu_pipeline_and_uses_original_color_transform(renderer, edit_roll):
+    row = edit_roll["frames"][5]
+    saved = latest_settings(row)
+    pixels = np.full((16, 31, 4), 0.45, dtype=np.float32)
+    texture = Mock(spec=GPUTexture)
+    texture.readback.return_value = pixels
+    with patch.object(live, "PreviewReadback") as display, patch.object(live, "ImageProcessor") as factory:
+        display.return_value.read.side_effect = RuntimeError("Display unavailable")
+        factory.return_value.run_pipeline.return_value = texture, {}
+        expected = ImageConverter.to_qimage(pixels[:, :, :3])
+        expected.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
+        for _ in range(2):
+            assert renderer.render(row, saved) == expected
+        display.return_value.read.assert_called_once()
+        display.return_value.close.assert_called_once()
+        assert texture.readback.call_count == 2
+        assert all(call.kwargs["prefer_gpu"] for call in factory.return_value.run_pipeline.call_args_list)

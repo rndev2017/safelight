@@ -51,7 +51,10 @@ def crop_proof_name(index: int, digest: str) -> str:
 
 
 def _proofs(index: int, frame: dict) -> dict[str, str | None]:
-    proofs = {f"{index}.jpg": frame.get("proof_sha256")}
+    if "preview_sha256" in frame:
+        proofs = {f"{index}.preview.jpg": frame["preview_sha256"]}
+    else:
+        proofs = {f"{index}.jpg": frame.get("proof_sha256")}
     for version in frame.get("history", ()):
         settings = version["settings"]
         digest = crop_proof_digest(settings)
@@ -139,6 +142,7 @@ class ProofProgress:
     total: int
     cover: Path | None = None
     failed: int = 0
+    previews: bool = False
 
     @property
     def proofs(self) -> int:

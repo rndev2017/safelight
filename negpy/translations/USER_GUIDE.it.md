@@ -15,8 +15,8 @@ Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elen
 *   **Importa rullino…** Cerca la pellicola, la fotocamera o l’obiettivo. Scrivi il nome se manca. Scegli Colore o B/N. Le diapositive non sono disponibili.
 *   **Data dello scatto** accetta otto cifre per mese, giorno e anno, in questo ordine. Safelight aggiunge le barre. Puoi anche incollare 2026-12-14 o aprire il calendario. Fai clic sul titolo per vedere i mesi e poi gli anni. Oggi seleziona la data corrente. Cancella data svuota il campo.
 *   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
-*   **Prepara provini** avvia l’importazione. La scheda e il pannello contano le scansioni elaborate. Mostrano a parte quelle non riuscite.
-*   **Importazione** mostra i progressi mentre lavori su un altro rullino. Al termine fai clic su Importazione completata, poi su Apri rullino. Il fotogramma attuale resta aperto finché non cambi rullino.
+*   **Prepara provini** usa la stessa esposizione per il provino diretto di tutto il rullino. Le scansioni grandi si aprono in anteprima mentre Safelight crea i provini originali. Torna al fotogramma per vedere il provino finito. Attendi tutti i provini prima di stampare il foglio.
+*   **Importazione** mostra i progressi mentre lavori su un altro rullino. Fai clic su Anteprime pronte o Importazione completata, poi su Apri rullino.
 *   **Riprova** importa la stessa cartella con le stesse impostazioni dopo i rullini in coda. Per un singolo fotogramma ricrea il provino. Puoi esaminare altri fotogrammi nel frattempo. Se il salvataggio fallisce, controlla lo spazio libero e riprova.
 *   **Errore** mostra le scansioni senza provino. Seleziona l’avviso sulla copertina del rullino. Da esaminare conta solo i fotogrammi con provino.
 *   **Chiudi…** sulla copertina nasconde il rullino. Scansioni, provini e modifiche restano sul disco.

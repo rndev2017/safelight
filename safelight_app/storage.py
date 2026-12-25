@@ -43,6 +43,9 @@ class RollSummary:
     revision: FileRevision
     cover_digest: str | None = None
     failed: int = 0
+    cover_preview: bool = False
+    pending: int = 0
+    proof_failures: int = 0
 
     @property
     def cover_settings(self) -> dict:
@@ -67,6 +70,9 @@ class RollSummary:
             revision,
             crop_proof_digest(settings) if settings is not None else None,
             failed=sum("error" in f for f in frames),
+            cover_preview=cover is not None and "preview_sha256" in frames[cover],
+            pending=sum("preview_sha256" in f for f in frames),
+            proof_failures=sum(bool(f.get("proof_failed")) for f in frames),
         )
 
 
@@ -175,11 +181,14 @@ class RollStore:
             raise ValueError("Invalid frame index")
         return self._folder(key) / f"{index}.jpg"
 
-    def frame_proof_path(self, key: str, index: int, settings: Mapping) -> Path:
+    def preview_path(self, key: str, index: int) -> Path:
+        return self.proof_path(key, index).with_suffix(".preview.jpg")
+
+    def frame_proof_path(self, key: str, index: int, settings: Mapping, *, preview: bool = False) -> Path:
         original = self.proof_path(key, index)
         digest = crop_proof_digest(settings)
         if digest is None:
-            return original
+            return self.preview_path(key, index) if preview else original
         path = original.with_name(safelight_archive.crop_proof_name(index, digest))
         try:
             info = path.lstat()
@@ -234,21 +243,32 @@ class RollStore:
                     # Keep the file if ownership or the saved history is uncertain.
                     pass
 
-    def write_proof(self, key: str, index: int, data: bytes) -> str:
+    def write_proof(self, key: str, index: int, data: bytes, *, preview: bool = False) -> str:
         """Return the checksum of the bytes published for this frame."""
         try:
-            atomic(self.proof_path(key, index), data)
+            atomic(self.preview_path(key, index) if preview else self.proof_path(key, index), data)
         except (OSError, ValueError) as exc:
             raise RollStoreError("write proof", key, exc) from exc
         return hashlib.sha256(data).hexdigest()
 
+    def discard_preview(self, key: str, index: int, digest: str) -> None:
+        """Only retire the preview after the saved manifest points to the original proof."""
+        try:
+            path = self.preview_path(key, index)
+            if not path.is_symlink() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+                path.unlink()
+        except OSError:
+            pass
+
     def prepare_retry(self, roll: Mapping[str, Any], index: int, data: bytes) -> RollData:
         roll = validate_roll(roll, roll.get("key", ""))
         frame = roll["frames"][index].copy()
-        if "error" not in frame:
+        if "error" not in frame and "preview_sha256" not in frame:
             raise ValueError("Frame already has a proof")
         frame["proof_sha256"] = self.write_proof(roll["key"], index, data)
-        del frame["error"]
+        frame.pop("error", None)
+        frame.pop("preview_sha256", None)
+        frame.pop("proof_failed", None)
         return with_frame_updates(roll, {index: frame})
 
     def set_unloaded(self, key: str, hidden: bool) -> None:

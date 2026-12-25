@@ -18,8 +18,18 @@ def failed_count(count):
     return count_of(count, "failed scan")
 
 
+def import_phase(state):
+    if not state.done:
+        return tr("Checking scans")
+    return tr("Making previews") if state.previews else tr("Making proofs")
+
+
+def finishing_count(done, total):
+    return tr("Finishing proofs") + " · " + tr("{done} of {total}", done=done, total=total)
+
+
 def proof_summary(state):
-    ready = count_of(state.proofs, "proof ready", "proofs ready")
+    ready = tr("Previews ready") if state.previews else count_of(state.proofs, "proof ready", "proofs ready")
     return ready + " · " + failed_count(state.failed) if state.failed else ready
 
 
@@ -141,7 +151,7 @@ class ImportStatus(QFrame):
         counts = tr("{done} of {total}", done=state.done, total=state.total)
         if current:
             caption = tr("Importing · {count}", count=counts)
-            detail = tr("Making proofs") + " · " + counts if state.done else tr("Checking scans")
+            detail = import_phase(state) + (" · " + counts if state.done else "")
             if state.failed:
                 detail += " · " + failed_count(state.failed)
             glyph = progress_icon(state.done, state.total)
@@ -153,7 +163,7 @@ class ImportStatus(QFrame):
             detail = proof_summary(state)
             glyph = icon("x")
         else:
-            caption = tr("Import complete")
+            caption = tr("Previews ready") if state.previews else tr("Import complete")
             detail = proof_summary(state)
             glyph = icon("check")
         self.button.setText(icon_text(caption + " ▾"))
@@ -191,3 +201,54 @@ class ImportStatus(QFrame):
             self.open_button.click()
         else:
             super().keyPressEvent(event)
+
+
+class ProofStatus(QFrame):
+    """Progress for the open roll. Publishing a proof never replaces the visible photo."""
+
+    def __init__(self, window):
+        super().__init__()
+        self.window = window
+        self.failed_index = None
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        group = QVBoxLayout()
+        self.caption = text("")
+        self.meter = proof_meter()
+        self.meter.setFixedHeight(4)
+        group.addWidget(self.caption)
+        group.addWidget(self.meter)
+        layout.addLayout(group)
+        self.retry = control("retry", self._retry, caption=tr("Retry"), compact=True)
+        layout.addWidget(self.retry)
+        self.refresh()
+
+    def _retry(self):
+        if self.failed_index is not None:
+            self.window.retry(self.failed_index)
+
+    def refresh(self):
+        window = self.window
+        session = window.session
+        key = session.roll["key"]
+        pending = [i for i, frame in enumerate(session.frames) if "preview_sha256" in frame]
+        self.failed_index = next(
+            (
+                i
+                for i in pending
+                if (key, i) not in window.retries and (session.frames[i].get("proof_failed") or (key, i) in window.retry_errors)
+            ),
+            None,
+        )
+        total = len(session.frames) - session.count("Failed")
+        done = total - len(pending)
+        self.retry.setVisible(self.failed_index is not None)
+        self.meter.setVisible(bool(pending))
+        self.meter.setRange(0, total)
+        self.meter.setValue(done)
+        if self.failed_index is not None:
+            self.caption.setText(tr("Proof failed for frame {number}", number=f"{self.failed_index + 1:02}"))
+            self.caption.setToolTip(tr("You can still review the preview."))
+        else:
+            self.caption.setToolTip("")
+            self.caption.setText(finishing_count(done, total) if pending else tr("Proofs ready"))

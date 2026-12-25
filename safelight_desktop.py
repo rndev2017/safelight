@@ -2,6 +2,7 @@
 # ruff: noqa: E402 -- isolate NegPy storage before its first import
 
 import os
+import json
 import sys
 import safelight_marks
 import traceback
@@ -31,7 +32,19 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
 )
 from PIL import Image
-from safelight_engine import develop, prepare, render, render_proofs
+from safelight_engine import (
+    ProofPreviews,
+    develop,
+    needs_previews,
+    original_config,
+    original_proof,
+    prepare,
+    render,
+    render_proofs,
+    snapshot,
+)
+from safelight_app.live_render import LiveRenderer
+from safelight_app.live_preview import encode_preview
 from safelight_app.controls import FOCUS, IMPORT_ERROR, RollTitle, control, description
 from safelight_app.files import file_revision
 from safelight_app.archive_card import cover_widget, roll_caption
@@ -41,10 +54,20 @@ from safelight_app.previews import PreviewQueue, preview_key
 from safelight_app.print_settings import PrintSettings, saved_orientation
 from safelight_feedback import FeedbackDialog, FeedbackHistory, load_reports, show_toast
 from safelight_app.review import ReviewSession
-from safelight_app.roll import FrameData, RollData, latest_settings
+from safelight_app.roll import FrameData, RollData, latest_settings, with_frame_updates
 from safelight_app.storage import RollStore, RollStoreError, atomic
 from safelight_app.imports import ImportQueue
-from safelight_app.import_status import ImportStatus, proof_meter, failed_count, proof_summary, failure_cover, failure_hint
+from safelight_app.import_status import (
+    ImportStatus,
+    ProofStatus,
+    proof_meter,
+    failed_count,
+    proof_summary,
+    failure_cover,
+    failure_hint,
+    import_phase,
+    finishing_count,
+)
 from safelight_app.controls import version_selector
 from negpy.desktop.view.widgets.elided_label import ElidedLabel
 from safelight_archive import ProofProgress, files_at, scan_subfolders
@@ -71,7 +94,18 @@ def ingest(folder, meta, progress):
     if not paths:
         raise ValueError(tr("No supported scans found."))
     progress(ProofProgress(0, len(paths)))
-    frames = prepare(paths, meta["bw"], meta["crop"])
+    if not needs_previews(paths):
+        return _store_import(folder, meta, progress, prepare(paths, meta["bw"], meta["crop"]))
+    previews = ProofPreviews(len(paths))
+    frames = prepare(paths, meta["bw"], meta["crop"], previews=previews)
+    renderer = LiveRenderer(previews)
+    try:
+        return _store_import(folder, meta, progress, frames, renderer)
+    finally:
+        renderer.close()
+
+
+def _store_import(folder, meta, progress, frames, renderer=None):
     key = STORE.create()
     project: RollData = dict(**meta, folder=str(folder), key=key, frames=[], cursor=0)
     for f in frames:
@@ -87,6 +121,7 @@ def ingest(folder, meta, progress):
     failed = done = 0
     write_error = None
     has_cover = False
+    previews = renderer is not None
     lock = Lock()
 
     def publish(i, data=None, error=None):
@@ -97,7 +132,10 @@ def ingest(folder, meta, progress):
             cover = None
             if error is None:
                 try:
-                    row["proof_sha256"] = STORE.write_proof(key, i, data)
+                    if previews:
+                        row["preview_sha256"] = STORE.write_proof(key, i, data, preview=True)
+                    else:
+                        row["proof_sha256"] = STORE.write_proof(key, i, data)
                 except Exception as exc:
                     error = exc
             if error is not None:
@@ -106,21 +144,23 @@ def ingest(folder, meta, progress):
                 row["error"] = str(error)
                 failed += 1
             elif not has_cover:
-                cover = STORE.proof_path(key, i)
+                cover = STORE.preview_path(key, i) if previews else STORE.proof_path(key, i)
                 has_cover = True
             done += 1
-            progress(ProofProgress(done, len(frames), cover, failed))
+            progress(ProofProgress(done, len(frames), cover, failed, previews=previews))
 
-    try:
+    if not previews:
         render_proofs(frames, publish)
-    except Exception:
-        traceback.print_exc()
     for i, frame in enumerate(frames):
         row = project["frames"][i]
         if "proof_sha256" in row or "error" in row:
             continue
         try:
-            data = render(frame)
+            if renderer is not None:
+                saved = snapshot(BASE, original_config(frame.config))
+                data = encode_preview(renderer.render(row, saved))
+            else:
+                data = render(frame)
         except Exception as exc:
             publish(i, error=exc)
         else:
@@ -137,7 +177,7 @@ def proof(r, i, size, mark=False):
     row = r["frames"][i]
     saved = latest_settings(row)
     try:
-        path = STORE.frame_proof_path(r["key"], i, saved)
+        path = STORE.frame_proof_path(r["key"], i, saved, preview="preview_sha256" in row)
         im = proof_image(path, saved_orientation(saved), size)
     except OSError:
         im = Image.new("RGB", size, "#493b38")
@@ -173,7 +213,7 @@ def background_retry(frame, _progress):
 
     negpy_core.set_background_thread(True)
     try:
-        return develop(frame, BASE, 1600)
+        return original_proof(frame) if "preview_sha256" in frame else develop(frame, BASE, 1600)
     finally:
         negpy_core.set_background_thread(False)
 
@@ -324,6 +364,8 @@ class ArchiveGrid(QScrollArea):
 
 
 class Window(QWidget):
+    original_finished = pyqtSignal(str, int)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
@@ -342,6 +384,9 @@ class Window(QWidget):
         self.retries = {}
         self.retry_errors = {}
         self.retry_worker = None
+        self._close_after_proof = False
+        self.proof_status = None
+        self._finishing_key = None
         self.import_worker = None
         self.import_status = None
         self.discovery = None
@@ -471,6 +516,14 @@ class Window(QWidget):
 
     def closeEvent(self, e):
         if self.busy or self.retries or self.import_worker is not None or self.discovery is not None:
+            if (
+                self.can_open_import()
+                and self.import_worker is None
+                and self.retries
+                and all("preview_sha256" in row for row in self.retries.values())
+            ):
+                self._close_after_proof = True
+                self.setEnabled(False)
             show_toast(self, tr("Wait for processing to finish."))
             e.ignore()
         else:
@@ -515,6 +568,8 @@ class Window(QWidget):
         self.dismiss_notice()
         self.sheet_area = None
         self.import_status = None
+        self.proof_status = None
+        self.proof_captions = {}
         self._workspace = workspace
         mode = self.mode
         full_bleed = workspace in ("Review", "Darkroom")
@@ -616,6 +671,11 @@ class Window(QWidget):
             self.content.addStretch()
             return
         for r in archive.loaded:
+            if r.pending > r.proof_failures and not any(key == r.key for key, _ in self.retries):
+                try:
+                    self._queue_originals(STORE.load(r.key))
+                except RollStoreError:
+                    traceback.print_exc()
             panel = QWidget()
             col = QVBoxLayout(panel)
             col.setContentsMargins(0, 0, 0, 0)
@@ -636,6 +696,12 @@ class Window(QWidget):
             info.setWordWrap(True)
             col.addWidget(info)
             caption = label(roll_caption(r))
+            if r.pending:
+                self.proof_captions[r.key] = caption
+                if r.proof_failures or any(k == r.key for k, _ in self.retry_errors):
+                    caption.setText(tr("Retry") + " · " + roll_caption(r))
+                else:
+                    caption.setText(finishing_count(r.total - r.failed - r.pending, r.total - r.failed))
             caption.setWordWrap(True)
             col.addWidget(caption)
             col.addStretch()
@@ -656,7 +722,7 @@ class Window(QWidget):
         if roll.cover is None:
             return None
         try:
-            path = STORE.frame_proof_path(roll.key, roll.cover, roll.cover_settings)
+            path = STORE.frame_proof_path(roll.key, roll.cover, roll.cover_settings, preview=roll.cover_preview)
             token = path, file_revision(path), roll.orientation, size
             if token not in self.covers:
                 self.covers[token] = pix(proof_image(path, roll.orientation, size))
@@ -770,7 +836,7 @@ class Window(QWidget):
 
     def draw_progress(self):
         state = self.imports.progress
-        self.phase.setText(tr("Making proofs") if state.done else tr("Checking scans"))
+        self.phase.setText(import_phase(state))
         self.failed_scans.setVisible(bool(state.failed))
         self.failed_scans.setText(failed_count(state.failed) if state.failed else "")
         if not state.done:
@@ -789,6 +855,11 @@ class Window(QWidget):
             self.start_import()
         else:
             self.archive()
+
+    def add_proof_status(self, layout):
+        if self._finishing_key == self.session.roll["key"]:
+            self.proof_status = ProofStatus(self)
+            layout.addWidget(self.proof_status)
 
     def add_import_status(self, layout):
         if not self.imports.has_status:
@@ -845,8 +916,13 @@ class Window(QWidget):
             except OSError:
                 traceback.print_exc()
                 show_toast(self, tr("Could not save the failed import list. Check disk space and permissions."))
+        previews = not worker.error and any("preview_sha256" in f for f in worker.result.get("frames", ()))
+        if previews:
+            self._queue_originals(worker.result)
         if self.imports.pending:
             self.start_import()
+        elif previews and self.mode == "Archive" and self.can_open_import() and not QApplication.activeModalWidget():
+            self.open_roll(worker.result)
         else:
             self.refresh_import()
 
@@ -912,6 +988,7 @@ class Window(QWidget):
             return
         self.imports.dismiss(roll["key"])
         self._session = session
+        self._finishing_key = roll["key"] if self._queue_originals(roll) else None
         self.show_marks = True
         self.sheet_position = 0
         self.sheet_area = None
@@ -936,7 +1013,11 @@ class Window(QWidget):
     def thumbnail_key(self, i):
         f = self.session.frames[i]
         saved = latest_settings(f)
-        return saved_orientation(saved), f["status"] if self.show_marks else "", saved.get("crop_proof_sha256", f.get("proof_sha256"))
+        return (
+            saved_orientation(saved),
+            f["status"] if self.show_marks else "",
+            saved.get("crop_proof_sha256", f.get("proof_sha256", f.get("preview_sha256"))),
+        )
 
     def thumbnail(self, i):
         token = self.thumbnail_key(i)
@@ -1115,13 +1196,28 @@ class Window(QWidget):
         self.session.clear_selection()
         self._draw_sheet()
 
+    def _queue_originals(self, roll):
+        pending = False
+        for i, frame in enumerate(roll["frames"]):
+            if "preview_sha256" not in frame:
+                continue
+            pending = True
+            token = roll["key"], i
+            if not frame.get("proof_failed") and token not in self.retry_errors:
+                self.retries.setdefault(token, frame)
+        if self.retries and self.retry_worker is None:
+            self._start_retry()
+        return pending
+
     def retry(self, i):
         frame = self.session.frames[i]
         token = self.session.roll["key"], i
-        if "error" not in frame or token in self.retries:
+        if ("error" not in frame and "preview_sha256" not in frame) or token in self.retries:
             return
         self.retry_errors.pop(token, None)
         self.retries[token] = frame
+        if self.proof_status is not None:
+            self.proof_status.refresh()
         if self.mode == "Contact sheet":
             self._draw_sheet()
         if self.retry_worker is None:
@@ -1139,6 +1235,15 @@ class Window(QWidget):
         key, index = token
         original = self.retries.pop(token)
         session = self._session if self._session and self._session.roll["key"] == key else None
+        if "preview_sha256" in original:
+            self._finish_original(token, original, worker, session)
+            if self._close_after_proof:
+                self.retries.clear()
+                self.close()
+                return
+            if self.retries and self.retry_worker is None:
+                self._start_retry()
+            return
         name = original["asset"]["name"]
         message = ""
         if worker.error:
@@ -1170,8 +1275,55 @@ class Window(QWidget):
                 show_toast(self, message)
             else:
                 show_toast(self, tr("Frame {number} is ready for review.", number=f"{index + 1:02}"))
-        if self.retries:
+        if self.retries and self.retry_worker is None:
             self._start_retry()
+
+    def _finish_original(self, token, original, worker, session):
+        key, index = token
+        try:
+            # The worker only owns the render. Marks and edit history belong to the current roll.
+            roll = session.roll if session else STORE.load(key)
+            frame = roll["frames"][index]
+            if frame["asset"] != original["asset"] or frame.get("preview_sha256") != original["preview_sha256"]:
+                return
+            # A roll switch reads tuples back from JSON as lists.
+            if json.dumps(frame["config"], sort_keys=True) != json.dumps(original["config"], sort_keys=True):
+                return
+            if worker.error:
+                failed = frame.copy()
+                failed["proof_failed"] = True
+                candidate = with_frame_updates(roll, {index: failed})
+            else:
+                candidate = STORE.prepare_retry(roll, index, worker.result)
+            if session:
+                session.replace_roll(candidate)
+            else:
+                STORE.save(candidate)
+            if not worker.error:
+                STORE.discard_preview(key, index, original["preview_sha256"])
+        except (OSError, ValueError, IndexError):
+            candidate = None
+            self.retry_errors[token] = tr(
+                "Could not save the proof for {name}. Check the available disk space and try again.", name=original["asset"]["name"]
+            )
+        if self._close_after_proof:
+            return
+        self.original_finished.emit(key, index)
+        if candidate and key == self.imports.last_key and not any("preview_sha256" in f for f in candidate["frames"]):
+            self.imports.proofs_ready(key)
+            if self.import_status:
+                self.import_status.refresh()
+        if self.mode == "Archive":
+            caption = self.proof_captions.get(key)
+            if caption is None or not any(k == key for k, _ in self.retries):
+                self.refresh_import()
+            elif not candidate or any(f.get("proof_failed") for f in candidate["frames"]) or any(k == key for k, _ in self.retry_errors):
+                caption.setText(tr("Retry"))
+            else:
+                readable = [f for f in candidate["frames"] if "error" not in f]
+                caption.setText(finishing_count(sum("preview_sha256" not in f for f in readable), len(readable)))
+        elif session and self.proof_status is not None:
+            self.proof_status.refresh()
 
     def edit(self, i, queue=None):
         self.edit_index = i
@@ -1295,9 +1447,12 @@ class Window(QWidget):
             photo.show_message(tr("Preparing proof…"))
 
             def failed(error):
-                photo.show_message(tr("Preview failed: {error}", error=error))
+                if boxes[side].currentIndex() == index:
+                    photo.show_message(tr("Preview failed: {error}", error=error))
 
             def ready(data):
+                if boxes[side].currentIndex() != index:
+                    return
                 image = QPixmap.fromImage(data)
                 if not image.isNull():
                     photo.show_photo(image)
@@ -1305,15 +1460,33 @@ class Window(QWidget):
                 else:
                     photo.show_message(tr("Preview failed"))
 
+            if index == 0:
+                row = self.session.frames[draft.index]
+                if "preview_sha256" in row:
+                    if row.get("proof_failed") or (draft.key, draft.index) in self.retry_errors:
+                        photo.show_message(tr("Proof failed for frame {number}", number=f"{draft.index + 1:02}"))
+                    return
+                path = STORE.proof_path(draft.key, draft.index)
+                if path.is_file():
+                    previews.request(str(side), path, partial(QImage, str(path)), ready, failed)
+                    return
             key = (draft.key, draft.index, preview_key(frame, saved, 900))
             previews.request(str(side), key, partial(live.renderer.render, frame, saved, 900), ready, failed)
+
+        def original_ready(key, index):
+            if (key, index) == (draft.key, draft.index):
+                for side, box in enumerate(boxes):
+                    if box.currentIndex() == 0:
+                        refresh(side, 0)
 
         for side, box in enumerate(boxes):
             box.currentIndexChanged.connect(partial(refresh, side))
             refresh(side, box.currentIndex())
+        self.original_finished.connect(original_ready)
         try:
             d.exec()
         finally:
+            self.original_finished.disconnect(original_ready)
             previews.cancel()
             d.deleteLater()
 
@@ -1355,6 +1528,9 @@ class Window(QWidget):
 
         if not self.busy:
             roll = self.session.roll
+            if any("preview_sha256" in frame for frame in roll["frames"]):
+                show_toast(self, tr("Wait for the original proofs before printing the sheet."))
+                return
             frames = []
             for i, frame in enumerate(roll["frames"]):
                 try:

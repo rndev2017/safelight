@@ -11,8 +11,8 @@ Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterh
 *   **Rolle importieren…** Suche die Filmsorte, die Kamera oder das Objektiv. Gib fehlende Namen ein. Wähle Farbe oder S/W. Dias sind nicht verfügbar.
 *   **Aufnahmedatum** nimmt acht Ziffern für Monat, Tag und Jahr an. Safelight ergänzt die Schrägstriche. Du kannst auch 2026-12-14 einfügen oder den Kalender öffnen. Klicke auf die Überschrift, um Monate und dann Jahre zu sehen. Heute wählt das aktuelle Datum. Datum löschen leert das Feld.
 *   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
-*   **Proben erstellen** startet den Import. Karte und Fortschrittsanzeige zählen bearbeitete Scans. Fehlgeschlagene Scans erscheinen getrennt.
-*   **Import** zeigt den Fortschritt, während du an einer anderen Rolle arbeitest. Klicke nach dem Import auf „Import abgeschlossen“ und dann auf „Rolle öffnen“. Das aktuelle Bild bleibt bis zum Wechsel geöffnet.
+*   **Proben erstellen** nutzt für die ganze Rolle dieselbe Belichtung für den direkten Probeabzug. Du siehst große Scans als Vorschau, während Safelight die ersten Proben erstellt. Öffne ein Bild erneut, um die fertige Probe zu sehen. Warte vor dem Drucken des Kontaktbogens auf alle Proben.
+*   **Import** zeigt den Fortschritt, während du an einer anderen Rolle arbeitest. Klicke auf „Vorschauen bereit“ oder „Import abgeschlossen“ und dann auf „Rolle öffnen“.
 *   **Erneut versuchen** importiert den Ordner nach den wartenden Rollen mit denselben Einstellungen. Bei einem einzelnen Bild erstellt es die Probe erneut. Sichte dabei weitere Bilder. Prüfe bei einem Speicherfehler den freien Speicherplatz und versuche es erneut.
 *   **Fehlgeschlagen** zeigt Scans ohne Probe. Wähle die Warnung auf dem Titelbild der Rolle. Ungesichtet zählt nur Bilder mit Probe.
 *   **Entladen…** auf dem Titelbild blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.

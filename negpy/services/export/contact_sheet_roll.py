@@ -6,6 +6,7 @@ import os
 import re
 import statistics
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Optional, Sequence
 
@@ -93,7 +94,7 @@ def read_birth_time(path: str) -> float:
     return float(getattr(st, "st_birthtime", 0.0) or st.st_mtime)
 
 
-def read_scan_size(asset: dict) -> Optional[tuple[int, int]]:
+def read_scan_size(asset: dict, *, opened_raw: Any = None) -> Optional[tuple[int, int]]:
     from negpy.infrastructure.loaders.constants import (
         SUPPORTED_JPEG_EXTENSIONS,
         SUPPORTED_JXL_EXTENSIONS,
@@ -115,7 +116,7 @@ def read_scan_size(asset: dict) -> Optional[tuple[int, int]]:
         if ext in camera_raw:
             import rawpy
 
-            with rawpy.imread(path) as raw:
+            with nullcontext(opened_raw) if opened_raw is not None else rawpy.imread(path) as raw:
                 sizes = raw.sizes
                 size = (int(sizes.width), int(sizes.height))
                 if sizes.flip in (5, 6):
@@ -152,7 +153,7 @@ def read_scan_size(asset: dict) -> Optional[tuple[int, int]]:
     return size
 
 
-def read_scan_ev(path: str) -> Optional[float]:
+def read_scan_ev(path: str, *, opened_raw: Any = None) -> Optional[float]:
     """Camera raw only: its decode is linear, so an exposure difference is a pure scale on the data."""
     from negpy.infrastructure.loaders.constants import (
         SUPPORTED_JPEG_EXTENSIONS,
@@ -167,7 +168,7 @@ def read_scan_ev(path: str) -> Optional[float]:
     try:
         import rawpy
 
-        with rawpy.imread(path) as raw:
+        with nullcontext(opened_raw) if opened_raw is not None else rawpy.imread(path) as raw:
             other = raw.other
             shutter, iso, aperture = float(other.shutter_speed), float(other.iso_speed), float(other.aperture)
     except Exception:
@@ -177,15 +178,15 @@ def read_scan_ev(path: str) -> Optional[float]:
     return math.log2(shutter * iso / (aperture * aperture))
 
 
-def read_frame_facts(asset: dict) -> FrameFacts:
+def read_frame_facts(asset: dict, *, opened_raw: Any = None) -> FrameFacts:
     paths = asset_paths(asset)
     times = [t for t in (read_capture_time(p) for p in paths) if t]
     births = [b for b in (read_birth_time(p) for p in paths) if b]
     return FrameFacts(
         capture_time=min(times) if len(times) == len(paths) else "",
         birth_time=min(births) if births else 0.0,
-        scan_size=read_scan_size(asset),
-        scan_ev=read_scan_ev(paths[0]) if len(paths) == 1 else None,
+        scan_size=read_scan_size(asset, opened_raw=opened_raw),
+        scan_ev=read_scan_ev(paths[0], opened_raw=opened_raw) if len(paths) == 1 else None,
     )
 
 

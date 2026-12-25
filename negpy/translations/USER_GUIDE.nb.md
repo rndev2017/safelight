@@ -11,8 +11,8 @@ Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis list
 *   **Importer rull…** Søk etter filmtype, kamera eller objektiv. Skriv inn navn som mangler. Velg farge eller svart-hvitt. Lysbilder er ikke tilgjengelige.
 *   **Opptaksdato** tar åtte sifre i rekkefølgen måned, dag og år. Safelight setter inn skråstrekene. Du kan også lime inn 2026-12-14 eller åpne kalenderen. Klikk på overskriften for å se måneder og deretter år. I dag velger dagens dato. Fjern dato tømmer feltet.
 *   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
-*   **Lag prøvebilder** starter importen. Kortet og fremdriftspanelet teller behandlede skanninger. De viser mislykkede skanninger separat.
-*   **Importerer** viser fremdriften mens du arbeider med en annen rull. Klikk på Import fullført og deretter på Åpne rull. Bildet forblir åpent til du bytter rull.
+*   **Lag prøvebilder** bruker samme eksponering for hele rullen med Rett prøve. Store skanninger åpnes som forhåndsvisninger mens Safelight lager de opprinnelige prøvebildene. Åpne bildet på nytt for å se det ferdige prøvebildet. Vent til alle prøvebildene er klare før du skriver ut arket.
+*   **Importerer** viser fremdriften mens du arbeider med en annen rull. Klikk på Forhåndsvisninger klare eller Import fullført og deretter på Åpne rull.
 *   **Prøv igjen** importerer mappen med de samme innstillingene etter rullene i køen. For ett bilde lages et nytt prøvebilde. Du kan vurdere andre bilder imens. Hvis lagringen mislykkes, sjekk ledig diskplass og prøv igjen.
 *   **Mislyktes** viser skanninger uten prøvebilde. Velg varselet på forsiden av rullen. Ikke vurdert teller bare bilder med prøvebilde.
 *   **Last ut…** på forsiden skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.

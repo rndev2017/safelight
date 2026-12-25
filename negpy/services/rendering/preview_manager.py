@@ -112,8 +112,16 @@ class PreviewManager:
     Loads RAW (and other) files for UI preview, with in-memory LRU and fast decode.
     """
 
-    def __init__(self) -> None:
-        self._cache = PreviewBufferCache(APP_CONFIG)
+    def __init__(
+        self,
+        *,
+        cache: PreviewBufferCache | None = None,
+        include_detection: bool = True,
+        on_raw_open: Callable[[str, Any], None] | None = None,
+    ) -> None:
+        self._cache = cache if cache is not None else PreviewBufferCache(APP_CONFIG)
+        self._include_detection = include_detection
+        self._on_raw_open = on_raw_open
 
     def prefetch_linear_preview(
         self,
@@ -320,6 +328,8 @@ class PreviewManager:
             raise InterruptedError("preview load cancelled")
 
         if isinstance(raw, rawpy.RawPy):
+            if self._on_raw_open is not None:
+                self._on_raw_open(file_path, raw)
             # Touching raw_pattern runs LibRaw's unpack (the file read), so it gets its own timing and cancel point.
             t_unpack = time.perf_counter()
             try:
@@ -494,7 +504,9 @@ class PreviewManager:
         # the decoded buffer itself: the pipeline pools that on its own.
         ph, pw = preview_raw.shape[:2]
         metadata["detect_preview"] = (
-            downsample_ir(full_linear, APP_CONFIG.preview_render_size, dims=(pw, ph)) if (ph, pw) != (h_p, w_p) else None
+            downsample_ir(full_linear, APP_CONFIG.preview_render_size, dims=(pw, ph))
+            if self._include_detection and (ph, pw) != (h_p, w_p)
+            else None
         )
         del full_linear  # in the resize branch this frees the full-res buffer early
 

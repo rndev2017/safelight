@@ -5,6 +5,8 @@ from concurrent.futures import CancelledError
 from dataclasses import dataclass, fields, replace
 from math import ceil, floor
 import json
+import traceback
+from threading import Lock
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -22,7 +24,10 @@ from negpy.features.exposure.models import EXPOSURE_CONSTANTS
 from negpy.features.process.models import ProcessMode
 from negpy.infrastructure.display.color_spaces import WORKING_COLOR_SPACE
 from negpy.kernel.image.logic import calculate_file_hash
-from negpy.services.export.contact_sheet_roll import SheetFrame, read_frame_facts, straight_proof
+from negpy.services.export.contact_sheet_roll import FrameFacts, SheetFrame, read_frame_facts, read_scan_size, straight_proof
+from negpy.infrastructure.loaders.factory import loader_factory
+from negpy.kernel.system.config import APP_CONFIG
+from negpy.services.rendering.preview_cache import PreviewBufferCache
 from negpy.services.rendering.image_processor import ImageProcessor
 from negpy.services.rendering.preview_manager import PreviewManager
 from safelight_app.files import file_revision
@@ -31,14 +36,45 @@ from safelight_app.print_settings import PrintControls, PrintSettings, saved_ori
 from safelight_app.roll import FrameData
 
 
-def prepare(paths, bw=False, crop=True):
-    p = PreviewManager()
+class ProofPreviews(PreviewManager):
+    """Share the import decode across crop detection, roll metering and display."""
+
+    def __init__(self, count: int):
+        config = replace(APP_CONFIG, preview_cache_max_entries=count)
+        self._facts: dict[str, FrameFacts] = {}
+        self._lock = Lock()
+        retouch = WorkspaceConfig().retouch
+        detect = bool(retouch.dust_remove or retouch.manual_heal_strokes or retouch.manual_dust_spots)
+        super().__init__(cache=PreviewBufferCache(config, retain_first=True), include_detection=detect, on_raw_open=self._record_facts)
+
+    def _record_facts(self, path, raw):
+        facts = read_frame_facts({"path": path}, opened_raw=raw)
+        with self._lock:
+            self._facts[path] = facts
+
+    def facts(self, asset):
+        return self._facts.get(asset["path"]) or read_frame_facts(asset)
+
+
+def needs_previews(paths) -> bool:
+    """Small scans can go straight to the protected proof."""
+    for path in paths:
+        if loader_factory.is_camera_raw(str(path)):
+            return True
+        size = read_scan_size({"path": str(path)})
+        if size and max(size) > APP_CONFIG.preview_render_size:
+            return True
+    return False
+
+
+def prepare(paths, bw=False, crop=True, *, previews: ProofPreviews | None = None):
+    p = previews if previews is not None else PreviewManager()
     base = WorkspaceConfig()
     base = replace(base, process=replace(base.process, process_mode=ProcessMode.BW if bw else ProcessMode.C41, source_color=not bw))
     frames = []
     for path in paths:
         a = dict(path=str(path), name=path.name, hash=calculate_file_hash(str(path)))
-        frames.append(SheetFrame(a, base, read_frame_facts(a)))
+        frames.append(SheetFrame(a, base))
     errors = []
     if crop:
         from safelight_app.crop import import_geometry
@@ -58,6 +94,8 @@ def prepare(paths, bw=False, crop=True):
     meter.process(NormalizationTask([NormalizationInput(f.asset, f.config) for f in frames], WORKING_COLOR_SPACE))
     if errors or not data:
         raise RuntimeError(str(errors or "No usable negatives"))
+    facts = previews.facts if previews is not None else read_frame_facts
+    frames = [replace(f, facts=facts(f.asset)) for f in frames]
     proof = straight_proof(frames, data)
     if not proof.frames:
         raise RuntimeError(proof.reason)
@@ -243,6 +281,21 @@ def render_comparisons(row: FrameData, choices: list[dict], edge: int = 580, *, 
         processor.cleanup()
 
 
+def original_config(config: WorkspaceConfig) -> WorkspaceConfig:
+    return print_config(config, PrintSettings(), use_proof_paper_and_finish=True)
+
+
+def original_proof(row: FrameData) -> bytes:
+    revision = file_revision(row["asset"]["path"])
+    frame = SheetFrame(_verified_asset(row), _read_config(row["config"]))
+    completed = []
+    render_proofs([frame], lambda _, data: completed.append(data))
+    data = completed[0] if completed else render(frame)
+    if file_revision(frame.asset["path"]) != revision:
+        _verified_asset(row)
+    return data
+
+
 def render(frame, values=(0, 0, 0, 0, 0), edge=1600, quarter=0, mirror=False):
     """Imports and browser previews keep the proof's paper and finishing adjustments."""
     settings = PrintSettings.from_values(values, orientation=Orientation(quarter, mirror))
@@ -263,6 +316,8 @@ def _output(cfg: WorkspaceConfig, edge: int):
 
 def render_proofs(frames: list[SheetFrame], publish: Callable[[int, bytes], None]) -> None:
     """Publish completed proofs by input index. The caller retries missing results on the CPU."""
+    if not APP_CONFIG.use_gpu:
+        return
     indices = {frame.asset["path"]: i for i, frame in enumerate(frames)}
 
     def accept(task: ExportTask, data: bytes) -> None:
@@ -270,15 +325,18 @@ def render_proofs(frames: list[SheetFrame], publish: Callable[[int, bytes], None
 
     tasks = []
     for frame in frames:
-        cfg = print_config(frame.config, PrintSettings(), use_proof_paper_and_finish=True)
+        cfg = original_config(frame.config)
         out = _output(cfg, 1600)
         tasks.append(
             ExportTask(
                 frame.asset, replace(cfg, export=out), preset_from_export_config(out), gpu_enabled=True, metadata_config=cfg.metadata
             )
         )
-    worker = ExportWorker(memory_bounded=True, encoded_sink=accept)
-    worker.run_batch(tasks)
+    try:
+        worker = ExportWorker(memory_bounded=True, encoded_sink=accept)
+        worker.run_batch(tasks)
+    except Exception:
+        traceback.print_exc()
 
 
 def _render(frame: SheetFrame, edge: int) -> bytes:

@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 
 from negpy.domain.models import WorkspaceConfig
+from negpy.kernel.system.i18n import tr
 from negpy.features.metadata.gear_models import FilmColorType
 from negpy.services.assets.gear import GearProfiles
 from negpy.services.export.contact_sheet import ContactSheetService
@@ -65,6 +66,8 @@ class ContactPrint:
         rows = roll["frames"]
         source = range(len(rows)) if indices is None else indices
         requested = [i for i in source if not keepers or rows[i]["status"] == "keep"]
+        if any("preview_sha256" in rows[i] for i in requested):
+            raise ValueError(tr("Wait for the original proofs before printing the sheet."))
         self.indices = [i for i in requested if "error" not in rows[i]]
         self.count = len(self.indices)
         self.omitted = len(requested) - self.count

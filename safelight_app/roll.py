@@ -15,6 +15,8 @@ class FrameData(TypedDict):
     history: list[dict]
     error: NotRequired[str]
     proof_sha256: NotRequired[str]
+    preview_sha256: NotRequired[str]
+    proof_failed: NotRequired[bool]
 
 
 class RollData(TypedDict):
@@ -52,6 +54,12 @@ def _check_frame(row: dict) -> None:
         raise ValueError("Invalid review data")
     if not isinstance(row.get("error", ""), str) or not isinstance(row.get("proof_sha256", ""), str):
         raise ValueError("Invalid proof metadata")
+    if "preview_sha256" in row:
+        digest = row["preview_sha256"]
+        if not isinstance(digest, str) or len(digest) != 64 or "proof_sha256" in row or "error" in row:
+            raise ValueError("Invalid preview metadata")
+    if "proof_failed" in row and ("preview_sha256" not in row or not isinstance(row["proof_failed"], bool)):
+        raise ValueError("Invalid pending proof")
     history = row.get("history")
     if not isinstance(history, list) or not history:
         raise ValueError("Missing print history")

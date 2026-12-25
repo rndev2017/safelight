@@ -6,6 +6,7 @@ import numpy as np
 from PyQt6.QtGui import QColorSpace, QImage
 
 from negpy.desktop.converters import ImageConverter
+from negpy.desktop.gpu_preview import PreviewReadback
 from negpy.desktop.workers.render import _decode_asset_preview_with_meta, gain_slices_for_asset
 from negpy.domain.models import ColorSpace, WorkspaceConfig
 from negpy.features.retouch.logic import downsample_ir
@@ -57,7 +58,10 @@ def _needs_export(config: WorkspaceConfig) -> bool:
 class LiveRenderer:
     """Use one serial worker for preparation, rendering and cleanup."""
 
-    def __init__(self):
+    def __init__(self, previews: PreviewManager | None = None):
+        self._previews = previews
+        self._display: PreviewReadback | None = None
+        self._display_failed = False
         self._source: _Source | None = None
         self._processor: ImageProcessor | None = None
         self._use_gpu = True
@@ -69,7 +73,7 @@ class LiveRenderer:
         source = self._source
         if source is None or source.asset != asset or source.revision != revision or source.token != token:
             _verified_asset(row)
-            raw, meta = _decode_asset_preview_with_meta(PreviewManager(), asset, config, WORKING_COLOR_SPACE)
+            raw, meta = _decode_asset_preview_with_meta(self._previews or PreviewManager(), asset, config, WORKING_COLOR_SPACE)
             if file_revision(asset["path"]) != revision:
                 _verified_asset(row)
             self._source = source = _Source(asset.copy(), revision, token, raw, meta)
@@ -125,6 +129,17 @@ class LiveRenderer:
         pixels, metrics = run()
         if metrics.get("gpu_fallback"):
             self._use_gpu = False
+        if isinstance(pixels, GPUTexture) and not self._display_failed:
+            try:
+                if self._display is None:
+                    self._display = PreviewReadback()
+                image = self._display.read(pixels)
+                image.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
+                return image
+            except Exception:
+                logger.warning("GPU display transform failed, using float readback", exc_info=True)
+                self._display_failed = True
+                self._close_display()
         if isinstance(pixels, GPUTexture):
             # NegPy reuses the output texture on the next render.
             try:
@@ -138,7 +153,17 @@ class LiveRenderer:
         image.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
         return image
 
+    def _close_display(self) -> None:
+        if self._display is not None:
+            display, self._display = self._display, None
+            try:
+                display.close()
+            except Exception:
+                logger.warning("GPU preview cleanup failed", exc_info=True)
+
     def close(self) -> None:
+        self._close_display()
+        self._display_failed = False
         self._source = None
         if self._processor is not None:
             self._processor.cleanup(collect=False)

@@ -395,6 +395,7 @@ def header(window, layout=None):
                 btn.setIconSize(QSize(19, 19))
         options = symbol("more", lambda: more(window, options))
         bar.addWidget(options)
+    window.add_proof_status(bar)
     window.add_import_status(bar)
     if layout is None:
         layout = window.content
@@ -464,7 +465,12 @@ def viewer(w, photo):
         info = QVBoxLayout()
         info.setSpacing(4)
         info.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-        info.addWidget(text(frame_count(w), f"font-weight:600;color:{PAPER}"))
+        title = frame_count(w)
+        if w.proof_status is not None:
+            frame = w.session.current_frame
+            preview = "preview_sha256" in frame and not frame["history"][-1]["settings"].get("crop_proof_sha256")
+            title += " · " + (tr("Preview") if preview else tr("Original proof"))
+        info.addWidget(text(title, f"font-weight:600;color:{PAPER}"))
         w.review_counts = text(review_counts(w.session), f"color:{SECONDARY};font-size:12px")
         w.review_counts.setWordWrap(True)
         info.addWidget(w.review_counts)

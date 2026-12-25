@@ -98,12 +98,7 @@ class LivePreview:
         baseline = dict(crop.proof_settings(row, saved), q=0, m=False)
         if _needs_export(print_base(row, baseline)):
             return crop.render_proof(row, saved)
-        image = self.renderer.render(row, baseline).convertToFormat(QImage.Format.Format_RGB888)
-        if image.isNull():
-            raise ValueError("Empty Straight Proof")
-        data = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), dtype=np.uint8)
-        pixels = data.reshape(image.height(), image.bytesPerLine())[:, : image.width() * 3].reshape(image.height(), image.width(), 3)
-        return encode_jpeg(pixels, icc=icc_bytes_for_space(ColorSpace.SRGB.value), quality=96)
+        return encode_preview(self.renderer.render(row, baseline))
 
     def comparisons(self, row, choices, edge, *, cancelled):
         images = []
@@ -112,3 +107,12 @@ class LivePreview:
                 raise CancelledError
             images.append(self.renderer.render(row, choice, edge))
         return images
+
+
+def encode_preview(image: QImage) -> bytes:
+    image = image.convertToFormat(QImage.Format.Format_RGB888)
+    if image.isNull():
+        raise ValueError("Empty Straight Proof")
+    data = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), dtype=np.uint8)
+    pixels = data.reshape(image.height(), image.bytesPerLine())[:, : image.width() * 3].reshape(image.height(), image.width(), 3)
+    return encode_jpeg(pixels, icc=icc_bytes_for_space(ColorSpace.SRGB.value), quality=96)

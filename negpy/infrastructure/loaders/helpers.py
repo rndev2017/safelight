@@ -86,7 +86,7 @@ def _read_exif_uncached(file_path: str) -> Optional[dict]:
     return None
 
 
-def read_orientation(file_path: str) -> int:
+def read_orientation(file_path: str, *, opened_raw: Any = None) -> int:
     """Read the EXIF orientation tag (1-8) from a file. Returns 1 (normal) when absent."""
     import piexif
 
@@ -112,14 +112,14 @@ def read_orientation(file_path: str) -> int:
         val = None
     if isinstance(val, int) and 1 <= val <= 8:
         return val
-    return _libraw_orientation(file_path)
+    return _libraw_orientation(file_path, opened_raw=opened_raw)
 
 
 # LibRaw's flip codes as EXIF orientations: 3 is 180 degrees, 5 is 90 CCW, 6 is 90 CW.
 _LIBRAW_FLIP_TO_EXIF = {0: 1, 3: 3, 5: 8, 6: 6}
 
 
-def _libraw_orientation(file_path: str) -> int:
+def _libraw_orientation(file_path: str, *, opened_raw: Any = None) -> int:
     """The orientation LibRaw reads from a camera RAW piexif cannot parse (CR3, RAF). 1 otherwise."""
     from negpy.infrastructure.loaders.constants import (
         SUPPORTED_JPEG_EXTENSIONS,
@@ -132,6 +132,8 @@ def _libraw_orientation(file_path: str) -> int:
     if os.path.splitext(file_path)[1].lower() not in camera_raw:
         return 1
     try:
+        if opened_raw is not None:
+            return _LIBRAW_FLIP_TO_EXIF.get(int(opened_raw.sizes.flip), 1)
         import rawpy
 
         with rawpy.imread(file_path) as raw:
