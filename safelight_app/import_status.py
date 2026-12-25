@@ -1,7 +1,7 @@
 """Import progress for the Archive and the current roll."""
 
 import qtawesome as qta
-from PyQt6.QtCore import QFileSystemWatcher, QPoint, QRectF, QSize, Qt
+from PyQt6.QtCore import QFileSystemWatcher, QObject, QPoint, QRectF, QSize, Qt, pyqtSlot
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QProgressBar, QVBoxLayout, QHBoxLayout, QLabel
 
@@ -39,23 +39,40 @@ def failure_hint(folder, reason):
     if reason != "folder":
         return text(tr("Could not read the scans. Check the files and retry."))
     hint = text("")
-    watcher = QFileSystemWatcher(hint)
+    _FolderWatcher(hint, folder)
+    return hint
 
-    def refresh():
-        if watcher.directories():
-            watcher.removePaths(watcher.directories())
-        if folder.is_dir():
+
+class _FolderWatcher(QObject):
+    def __init__(self, hint, folder):
+        super().__init__(hint)
+        self.folder = folder
+        self.watcher = QFileSystemWatcher(self)
+        self.refresh()
+
+    @pyqtSlot()
+    def refresh(self):
+        folder = self.folder
+        available = folder.is_dir()
+        hint = self.parent()
+        if available:
             hint.setText(tr("The folder is available. Retry the import."))
-            watcher.addPath(str(folder))
         else:
             hint.setText(tr("The folder is unavailable. Reconnect the drive and retry."))
-            for parent in folder.parents:
-                if parent.is_dir() and watcher.addPath(str(parent)):
-                    break
-
-    watcher.directoryChanged.connect(refresh)
-    refresh()
-    return hint
+        for directory in folder.parents:
+            if not directory.is_dir():
+                continue
+            path = str(directory)
+            if path in self.watcher.directories():
+                return
+            # A disconnected drive can leave a stale path in the native watcher.
+            watcher = QFileSystemWatcher(self)
+            if watcher.addPath(path):
+                watcher.directoryChanged.connect(self.refresh)
+                self.watcher.deleteLater()
+                self.watcher = watcher
+                return
+            watcher.deleteLater()
 
 
 def failure_cover(width, retry):

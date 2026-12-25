@@ -157,3 +157,39 @@ def test_card_and_panel_count_completed_scans_separately_from_failures(safelight
     w.refresh_import()
     assert w.import_status.detail.text() == "10 proofs ready · 2 failed scans"
     assert w.import_status.button.accessibleName() == "2 failed scans"
+
+
+def test_missing_folder_watch_follows_reconnect_and_stops_with_the_card(tmp_path, qapp):
+    from PyQt6 import sip
+    from PyQt6.QtCore import QFileSystemWatcher
+
+    from safelight_app.import_status import failure_hint
+
+    folder = tmp_path / "drive" / "roll"
+    hint = failure_hint(folder, "folder")
+
+    def watch(directory):
+        qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        (watcher,) = hint.findChildren(QFileSystemWatcher)
+        assert watcher.directories() == [str(directory)]
+        return watcher
+
+    parent = watch(tmp_path)
+    parent.directoryChanged.emit(str(tmp_path))
+    assert watch(tmp_path) is parent
+    folder.parent.mkdir()
+    parent.directoryChanged.emit(str(tmp_path))
+    drive = watch(folder.parent)
+    assert "unavailable" in hint.text()
+    folder.mkdir()
+    drive.directoryChanged.emit(str(folder.parent))
+    assert watch(folder.parent) is drive
+    assert "is available" in hint.text()
+    folder.rmdir()
+    drive.directoryChanged.emit(str(folder.parent))
+    disconnected = watch(folder.parent)
+    assert "unavailable" in hint.text()
+    hint.deleteLater()
+    qapp.sendPostedEvents(hint, QEvent.Type.DeferredDelete)
+    qapp.processEvents()
+    assert sip.isdeleted(disconnected)
