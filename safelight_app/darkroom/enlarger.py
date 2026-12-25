@@ -141,8 +141,13 @@ class LightTable(QWidget):
                 self.rotate,
             ]
         )
-        self.back = self.child(button("tools", tr("Back to Tools"), self.close_group, "back", text=True, size=32))
-        self.back.setStyleSheet(BUTTON + "QPushButton {font:20px Newsreader;padding:2px 0 0 0}")
+        self.back = self.child(button("tools", tr("Back to Tools"), self.close_group, text=True, size=32))
+        self.back.setStyleSheet(BUTTON + "QPushButton {font:20px Newsreader;padding:5px 0 0 20px}")
+        # Only the title needs the Newsreader baseline offset.
+        arrow = label("", parent=self.back)
+        arrow.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        arrow.setPixmap(symbol("back").pixmap(20, 20))
+        arrow.setGeometry(3, 0, 20, self.back.height())
         self.info = self.child(button("info", tr("Help"), self.help_requested.emit, "info", size=26))
         self.line = self.child(rule())
         self.zero = self.child(button("zero", tr("Reset"), self.reset, "reset", size=26))

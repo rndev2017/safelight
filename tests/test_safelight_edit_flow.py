@@ -457,6 +457,25 @@ def test_apply_preserves_exact_negpy_choices_after_reopen_and_finish(editor, sto
     assert result.lab.sharpen == 0.44
 
 
+def test_tool_header_centers_the_back_arrow_on_the_grip(editor, qapp):
+    editor.edit(0)
+    editor.show()
+    qapp.processEvents()
+    desk = editor.picture
+    back = desk.back
+    for group in ("print", "color", "finish"):
+        desk.open_group(group)
+        image = back.grab().toImage()
+        ratio = image.devicePixelRatio()
+        rows = [y for y in range(image.height()) if any(image.pixelColor(x, y).red() > 150 for x in range(round(20 * ratio)))]
+        center = back.y() + (min(rows) + max(rows) + 1) / (2 * ratio)
+        assert center == pytest.approx(desk.grip.y() + desk.grip.height() / 2, abs=0.5)
+        arrow = QPoint(13, back.height() // 2)
+        assert desk.box.childAt(back.pos() + arrow) is back
+        QTest.mouseClick(back, Qt.MouseButton.LeftButton, pos=arrow)
+        assert desk.group is None
+
+
 @pytest.mark.parametrize("edge", ["bottom", "left"])
 def test_adjustment_scale_shows_a_gold_outline_only_with_focus(editor, qapp, edge):
     from safelight_app.darkroom.widgets import GOLD
