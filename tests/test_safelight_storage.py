@@ -42,6 +42,7 @@ def test_partial_import_and_retry_preserve_frame_numbers(safelight, safelight_wi
             return data.getvalue()
 
     monkeypatch.setattr(safelight_engine, "_render", render)
+    monkeypatch.setattr(safelight, "render_proofs", lambda frames, publish: None)
     progress = []
     roll = safelight.ingest(scans, roll_metadata, progress.append)
     directory = safelight.ROOT / "rolls" / roll["key"]
@@ -82,6 +83,7 @@ def test_all_failed_proofs_publish_no_roll(safelight, scans, roll_metadata, monk
         raise ValueError("Unreadable scan")
 
     monkeypatch.setattr(safelight, "render", fail)
+    monkeypatch.setattr(safelight, "render_proofs", lambda frames, publish: None)
     progress = []
     with pytest.raises(RuntimeError, match="Unreadable scan"):
         safelight.ingest(scans, roll_metadata, progress.append)
@@ -158,6 +160,7 @@ def test_failed_roll_does_not_block_the_next_import(safelight, safelight_window,
             return data.getvalue()
 
     monkeypatch.setattr(safelight, "render", render)
+    monkeypatch.setattr(safelight, "render_proofs", lambda frames, publish: None)
     monkeypatch.setattr(safelight, "show_toast", lambda window, message: notices.append(message))
     window = safelight_window
     window.enqueue(
@@ -176,3 +179,45 @@ def test_failed_roll_does_not_block_the_next_import(safelight, safelight_window,
     assert roll["title"] == "Coast"
     assert [frame["asset"]["name"] for frame in roll["frames"]] == attempts[1:]
     assert all(store.proof_path(roll["key"], i).is_file() for i in range(3))
+
+
+def test_batch_proofs_keep_order_and_retry_only_missing_frames(safelight, scans, roll_metadata, monkeypatch):
+    def batch(frames, publish):
+        publish(2, b"last")
+        publish(0, b"first")
+
+    retries = []
+
+    def render(frame):
+        retries.append(frame.name)
+        return b"retry"
+
+    monkeypatch.setattr(safelight, "render_proofs", batch)
+    monkeypatch.setattr(safelight, "render", render)
+    progress = []
+    roll = safelight.ingest(scans, roll_metadata, progress.append)
+    directory = safelight.ROOT / "rolls" / roll["key"]
+    assert retries == ["2.tif"]
+    assert [(directory / f"{i}.jpg").read_bytes() for i in range(3)] == [b"first", b"retry", b"last"]
+    assert progress == [ProofProgress(0, 3), ProofProgress(1, 3, directory / "2.jpg"), ProofProgress(2, 3), ProofProgress(3, 3)]
+
+
+def test_import_worker_is_scoped_to_the_batch(safelight, scans, roll_metadata, monkeypatch):
+    from negpy.kernel.system.config import APP_CONFIG
+    from negpy.services.rendering.image_processor import ImageProcessor
+
+    previous = APP_CONFIG.low_vram_export_tiling
+    workers = []
+
+    def render(self, *args, **kwargs):
+        workers.append(self)
+        assert kwargs["prefer_gpu"]
+        return None, "GPU unavailable"
+
+    monkeypatch.setattr(ImageProcessor, "render_export", render)
+    monkeypatch.setattr(safelight, "render", lambda frame: b"cpu")
+    roll = safelight.ingest(scans, roll_metadata, lambda _: None)
+    assert len(workers) == 3 and len(set(workers)) == 1
+    assert workers[0].memory_bounded_export
+    assert APP_CONFIG.low_vram_export_tiling == previous
+    assert all(f["proof_sha256"] == sha256(b"cpu").hexdigest() for f in roll["frames"])

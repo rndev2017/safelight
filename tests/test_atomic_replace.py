@@ -2,7 +2,6 @@ import errno
 import os
 import stat
 import sys
-import threading
 from types import SimpleNamespace
 import numpy as np
 import pytest
@@ -162,10 +161,8 @@ def test_safe_unlink_removes_readonly_file(tmp_path):
 
 
 def test_export_worker_retries_and_succeeds_when_folder_watched(tmp_path, monkeypatch):
-    worker = export.ExportWorker.__new__(export.ExportWorker)
+    worker = export.ExportWorker()
     worker._processor = SimpleNamespace(encode_export=lambda *a, **k: (b"jpeg bits", ""))
-    worker._written = set()
-    worker._names_lock = threading.Lock()
 
     monkeypatch.setattr(export, "_export_resolution", lambda task: None)
     monkeypatch.setattr(export, "resolve_export_naming", lambda task: (str(tmp_path), "output", "jpg"))

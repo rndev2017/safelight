@@ -2,6 +2,7 @@ from negpy.kernel.system.i18n import tr
 from negpy.kernel.system import timing
 from negpy.kernel.system.logging import get_logger
 from collections import deque
+from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from typing import List, Optional, Any, Union
@@ -293,9 +294,12 @@ class ExportWorker(QObject):
     contact_sheet_written = pyqtSignal(str)  # the folder the sheets went to
     batch_written = pyqtSignal(str)  # the folder a finished batch wrote to, "" for several or none
 
-    def __init__(self) -> None:
+    def __init__(self, *, memory_bounded: bool = False, encoded_sink: Callable[[ExportTask, bytes], None] | None = None) -> None:
+        """An optional sink receives tagged output on the encode threads instead of writing export files."""
         super().__init__()
         self._processor = ImageProcessor()
+        self._processor.memory_bounded_export = memory_bounded
+        self._encoded_sink = encoded_sink
         self._cancel = threading.Event()
         self._written: set[str] = set()  # paths this batch wrote
         self._names_lock = threading.Lock()  # finishers pick output names one at a time
@@ -359,7 +363,7 @@ class ExportWorker(QObject):
                             resolution=_export_resolution(task),
                         )
 
-                    if task.export_settings.overwrite:
+                    if self._encoded_sink is None and task.export_settings.overwrite:
                         out_dir0, filename0, ext0 = resolve_export_naming(task)
                         if _export_target_is_a_source(os.path.join(out_dir0, f"{filename0}.{ext0}"), task):
                             self.error.emit(
@@ -474,6 +478,9 @@ class ExportWorker(QObject):
             else:
                 bits = embed_metadata(bits, task.metadata_config, task.source_exif, resolution=resolution)
         timing.lap("metadata")
+        if self._encoded_sink is not None:
+            self._encoded_sink(task, bits)
+            return None
 
         out_dir, filename, ext = resolve_export_naming(task)
         os.makedirs(out_dir, exist_ok=True)

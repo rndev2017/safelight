@@ -429,6 +429,7 @@ class ImageProcessor:
     """
 
     def __init__(self, use_gpu: bool = True) -> None:
+        self.memory_bounded_export = False
         self.engine_cpu = DarkroomEngine()
         self.engine_gpu: Optional[GPUEngine] = None
 
@@ -1566,6 +1567,7 @@ class ImageProcessor:
                     camera_wb=camera_wb,
                     source_hash=export_hash,
                     analysis_source_hash=export_hash,
+                    memory_bounded=self.memory_bounded_export,
                 )
             content_rect = _gpu_metrics.get("content_rect")
         else:

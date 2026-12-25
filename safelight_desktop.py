@@ -8,6 +8,7 @@ import traceback
 from collections import OrderedDict
 from pathlib import Path
 from functools import partial
+from threading import Lock
 
 ROOT = Path(os.environ.get("SAFELIGHT_HOME", Path.home() / "Library" / "Application Support" / "Safelight"))
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -30,7 +31,7 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
 )
 from PIL import Image
-from safelight_engine import develop, prepare, render
+from safelight_engine import develop, prepare, render, render_proofs
 from safelight_app.controls import FOCUS, IMPORT_ERROR, RollTitle, control, description
 from safelight_app.files import file_revision
 from safelight_app.archive_card import cover_widget, roll_caption
@@ -73,27 +74,57 @@ def ingest(folder, meta, progress):
     frames = prepare(paths, meta["bw"], meta["crop"])
     key = STORE.create()
     project: RollData = dict(**meta, folder=str(folder), key=key, frames=[], cursor=0)
-    failed = 0
+    for f in frames:
+        project["frames"].append(
+            FrameData(
+                asset=f.asset,
+                config=f.config.to_dict(),
+                status="",
+                note="",
+                history=[version(tr("Original proof"), PrintSettings().to_dict())],
+            )
+        )
+    failed = done = 0
     write_error = None
     has_cover = False
-    for i, f in enumerate(frames):
-        row = FrameData(
-            asset=f.asset, config=f.config.to_dict(), status="", note="", history=[version(tr("Original proof"), PrintSettings().to_dict())]
-        )
-        cover = None
-        try:
-            row["proof_sha256"] = STORE.write_proof(key, i, render(f))
-        except Exception as ex:
-            if isinstance(ex, RollStoreError):
-                write_error = ex
-            row["error"] = str(ex)
-            failed += 1
-        else:
-            if not has_cover:
+    lock = Lock()
+
+    def publish(i, data=None, error=None):
+        nonlocal done, failed, has_cover, write_error
+        # NegPy can finish JPEGs out of order. Serialize publication and progress together.
+        with lock:
+            row = project["frames"][i]
+            cover = None
+            if error is None:
+                try:
+                    row["proof_sha256"] = STORE.write_proof(key, i, data)
+                except Exception as exc:
+                    error = exc
+            if error is not None:
+                if isinstance(error, RollStoreError):
+                    write_error = error
+                row["error"] = str(error)
+                failed += 1
+            elif not has_cover:
                 cover = STORE.proof_path(key, i)
                 has_cover = True
-        progress(ProofProgress(i + 1, len(frames), cover, failed))
-        project["frames"].append(row)
+            done += 1
+            progress(ProofProgress(done, len(frames), cover, failed))
+
+    try:
+        render_proofs(frames, publish)
+    except Exception:
+        traceback.print_exc()
+    for i, frame in enumerate(frames):
+        row = project["frames"][i]
+        if "proof_sha256" in row or "error" in row:
+            continue
+        try:
+            data = render(frame)
+        except Exception as exc:
+            publish(i, error=exc)
+        else:
+            publish(i, data)
     if not has_cover:
         if write_error:
             raise write_error

@@ -3,7 +3,6 @@
 import os
 import pathlib
 import stat
-import threading
 from types import SimpleNamespace
 
 import numpy as np
@@ -33,10 +32,8 @@ def test_apply_umask_mode_opens_a_tempfile_file(tmp_path):
 def test_an_export_takes_the_umask_mode(tmp_path, monkeypatch):
     import negpy.desktop.workers.export as export
 
-    worker = export.ExportWorker.__new__(export.ExportWorker)
+    worker = export.ExportWorker()
     worker._processor = SimpleNamespace(encode_export=lambda *a, **k: (b"jpeg bytes", ""))
-    worker._written = set()
-    worker._names_lock = threading.Lock()
     monkeypatch.setattr(export, "_export_resolution", lambda task: None)
     monkeypatch.setattr(export, "resolve_export_naming", lambda task: (str(tmp_path), "frame", "jpg"))
     monkeypatch.setattr(export, "_export_target_is_a_source", lambda path, task: False)

@@ -261,6 +261,26 @@ def _output(cfg: WorkspaceConfig, edge: int):
     )
 
 
+def render_proofs(frames: list[SheetFrame], publish: Callable[[int, bytes], None]) -> None:
+    """Publish completed proofs by input index. The caller retries missing results on the CPU."""
+    indices = {frame.asset["path"]: i for i, frame in enumerate(frames)}
+
+    def accept(task: ExportTask, data: bytes) -> None:
+        publish(indices[task.file_info["path"]], data)
+
+    tasks = []
+    for frame in frames:
+        cfg = print_config(frame.config, PrintSettings(), use_proof_paper_and_finish=True)
+        out = _output(cfg, 1600)
+        tasks.append(
+            ExportTask(
+                frame.asset, replace(cfg, export=out), preset_from_export_config(out), gpu_enabled=True, metadata_config=cfg.metadata
+            )
+        )
+    worker = ExportWorker(memory_bounded=True, encoded_sink=accept)
+    worker.run_batch(tasks)
+
+
 def _render(frame: SheetFrame, edge: int) -> bytes:
     cfg = frame.config
     with TemporaryDirectory(prefix="proof-") as dest:
