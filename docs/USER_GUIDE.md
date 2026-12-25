@@ -60,7 +60,7 @@ A dot marks a change on another tab. Earlier versions of Safelight cannot open a
 *   **Full Frames** shows each choice across the complete photograph. Switch between Tone and Color to refine the same preview.
 *   **Compare** shows the current print on the left. Drag the divider. Choose Detail or Whole Frame. Hold Space to see the current print.
 *   **Apply** saves the tone and color choices as one version. Cancel discards both.
-*   **Pick Better** compares two alternatives with the current choice. Select Current to skip a change. The last round saves your choices.
+*   **Pick Better** compares three prints. Select a print, then click Continue. Skip keeps the current print for this round. Retry reloads the previews. Apply saves all changes as one version. Cancel discards all choices.
 *   **Show Proof** displays the Straight Proof with the current crop and orientation. Press Space to switch between the proof and your print.
 *   **Restore Proof…** saves the Straight Proof with the current crop as a new print version.
 *   **Compare Prints** opens the version history. Use the arrows or menus to compare dated versions. Current marks the latest print. Choose V0 to see the original framing. Select the print, then click Restore with its version number. This adds a copy and keeps all later versions. Cancel has focus when the window opens.

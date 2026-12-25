@@ -58,7 +58,7 @@ Un punto indica una modifica in un’altra scheda. Dopo una regolazione estesa o
 *   **Fotogrammi interi** mostra ogni scelta sull’intera foto. Passa da Tono a Colore per regolare la stessa anteprima.
 *   **Confronta** mostra a sinistra la stampa attuale. Trascina il divisore. Scegli Dettaglio o Intero fotogramma. Tieni premuta la barra spaziatrice per vedere la stampa attuale.
 *   **Applica** salva tono e colore in una versione. Annulla scarta entrambi.
-*   **Scegli il migliore** confronta due varianti con la scelta attuale. Scegli Attuale per saltare una modifica. L’ultimo turno salva le scelte.
+*   **Scegli il migliore** confronta tre stampe. Scegli una stampa e fai clic su Continua. Salta mantiene la stampa attuale per questo turno. Riprova ricarica le anteprime. Applica salva tutte le modifiche in una versione. Annulla scarta tutte le scelte.
 *   **Mostra provino** mostra il provino diretto con il ritaglio e l’orientamento attuali. Premi la barra spaziatrice per passare dal provino alla stampa e viceversa.
 *   **Ripristina provino…** salva il provino diretto con il ritaglio attuale come nuova versione della stampa.
 *   **Confronta stampe** apre la cronologia. Usa le frecce o i menu per confrontare le versioni con le rispettive date. Attuale indica l’ultima stampa. Scegli V0 per vedere l’inquadratura originale. Seleziona la stampa e fai clic su Ripristina con il numero della versione. Le versioni successive restano disponibili. All’apertura è selezionato Annulla.

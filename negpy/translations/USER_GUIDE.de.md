@@ -54,7 +54,7 @@ Ein Punkt zeigt eine Änderung auf einem anderen Reiter an. Nach einer erweitert
 *   **Ganze Bilder** zeigt alle Varianten im ganzen Bild. Wechsle zwischen Ton und Farbe für dieselbe Vorschau.
 *   **Vergleichen** zeigt links den aktuellen Abzug. Ziehe die Trennlinie. Wähle Ausschnitt oder Ganzes Bild. Halte die Leertaste für den aktuellen Abzug.
 *   **Anwenden** speichert Ton und Farbe zusammen. Abbrechen verwirft beides.
-*   **Besseres wählen** vergleicht zwei Varianten mit der aktuellen Wahl. Aktuell überspringt eine Änderung. Die letzte Runde speichert die Auswahl.
+*   **Besseres wählen** vergleicht drei Abzüge. Wähle einen Abzug und klicke auf Weiter. Überspringen behält den aktuellen Abzug für diese Runde. Erneut versuchen lädt die Vorschauen neu. Anwenden speichert alle Änderungen als eine Version. Abbrechen verwirft alle Entscheidungen.
 *   **Probeabzug zeigen** zeigt den direkten Probeabzug mit dem aktuellen Zuschnitt und der aktuellen Ausrichtung. Wechsle mit der Leertaste zwischen Probeabzug und Abzug.
 *   **Probeabzug wiederherstellen…** speichert den direkten Probeabzug mit dem aktuellen Zuschnitt als neue Version des Abzugs.
 *   **Abzüge vergleichen** öffnet den Verlauf. Vergleiche die datierten Versionen mit den Pfeilen oder Menüs. „Aktuell“ kennzeichnet den neuesten Abzug. Wähle V0 für den ursprünglichen Bildausschnitt. Wähle den Abzug und klicke auf Wiederherstellen mit der Versionsnummer. Die Kopie erhält alle späteren Versionen. Anfangs liegt der Fokus auf Abbrechen.

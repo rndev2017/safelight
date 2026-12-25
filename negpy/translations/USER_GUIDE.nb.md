@@ -54,7 +54,7 @@ En prikk viser en endring på en annen fane. Når du lagrer en utvidet justering
 *   **Hele bilder** viser hvert valg i hele bildet. Bytt mellom Tone og Farge for å justere samme forhåndsvisning.
 *   **Sammenlign** viser den gjeldende kopien til venstre. Dra skillelinjen. Velg Utsnitt eller Hele bildet. Hold mellomromstasten for å se gjeldende kopi.
 *   **Bruk** lagrer tone og farge i én versjon. Avbryt forkaster begge.
-*   **Velg bedre** sammenligner to alternativer med gjeldende valg. Velg Gjeldende for å hoppe over en endring. Siste runde lagrer valgene.
+*   **Velg bedre** sammenligner tre kopier. Velg en kopi og klikk på Fortsett. Hopp over beholder gjeldende kopi i denne runden. Prøv igjen laster inn forhåndsvisningene på nytt. Bruk lagrer alle endringene som én versjon. Avbryt forkaster alle valgene.
 *   **Vis prøvekopi** viser en rett prøve med gjeldende utsnitt og retning. Trykk på mellomromstasten for å veksle mellom prøven og kopien.
 *   **Gjenopprett prøvekopi…** lagrer den rette prøven med gjeldende utsnitt som en ny versjon av kopien.
 *   **Sammenlign kopier** åpner historikken. Bruk pilene eller menyene for å sammenligne daterte versjoner. Gjeldende viser den siste kopien. Velg V0 for å se det opprinnelige utsnittet. Velg kopien og klikk på Gjenopprett med versjonsnummeret. Du får en ny kopi og beholder senere versjoner. Avbryt har fokus når vinduet åpnes.

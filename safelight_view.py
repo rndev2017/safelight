@@ -51,6 +51,17 @@ def paper_button(text, tooltip, *, height=48):
     return btn
 
 
+def quiet_button(text, tooltip):
+    button = templates.labeled_action("", text, tooltip)
+    button.setFixedHeight(38)
+    button.setStyleSheet(f"""
+        QPushButton {{color:{PAPER};background:transparent;padding:0 15px;border-radius:7px;font-weight:500}}
+        QPushButton:hover {{background:#343331}}
+        QPushButton:focus {{border:1px solid #cdb491}}
+    """)
+    return button
+
+
 class SafelightDialog(QDialog):
     """A native window with a Safelight body and an optional fixed footer."""
 
@@ -112,7 +123,7 @@ class SafelightDialog(QDialog):
         else:
             self.setFixedHeight(self.sizeHint().height())
 
-    def footer(self, verb, *, cancel=True, safe_cancel=False, destructive=False, hint=None):
+    def footer(self, verb, *, cancel=True, safe_cancel=False, destructive=False, hint=None, secondary=None, cancel_tip=None):
         layout = QVBoxLayout()
         layout.setContentsMargins(self.INSET, 0, self.INSET, 22)
         layout.setSpacing(16)
@@ -126,18 +137,15 @@ class SafelightDialog(QDialog):
         self._footer = layout
         self.column.addLayout(layout)
         if hint is not None:
-            actions.addWidget(hint)
-        actions.addStretch()
+            actions.addWidget(hint, 1 if secondary is not None else 0)
+        if hint is None or secondary is None:
+            actions.addStretch()
         if cancel:
-            dismiss = templates.labeled_action("", tr("Cancel"), tr("Cancel"))
-            dismiss.setFixedHeight(38)
-            dismiss.setStyleSheet(f"""
-                QPushButton {{color:{PAPER};background:transparent;padding:0 15px;border-radius:7px;font-weight:500}}
-                QPushButton:hover {{background:#343331}}
-                QPushButton:focus {{border:1px solid #cdb491}}
-            """)
+            dismiss = quiet_button(tr("Cancel"), cancel_tip or tr("Cancel"))
             dismiss.clicked.connect(self.reject)
             actions.addWidget(dismiss)
+        if secondary is not None:
+            actions.addWidget(secondary)
         if destructive:
             action = templates.labeled_action("", verb, verb)
             action.setObjectName("delete_roll")

@@ -126,31 +126,141 @@ def test_batch_failure_releases_its_source(print_row):
         processor.cleanup.assert_called_once()
 
 
-@pytest.mark.parametrize(("pick", "accept"), [(0, True), (1, False), (2, False)])
-def test_pick_dialog_cancel_or_finish(editor, monkeypatch, save_roll, pick, accept):
-    from PyQt6.QtWidgets import QPushButton
+@pytest.mark.parametrize("edit_roll", [ProcessMode.BW, ProcessMode.C41], indirect=True)
+@pytest.mark.parametrize("pick", [0, 1, 2])
+def test_pick_dialog_cancel_or_finish(editor, monkeypatch, save_roll, store, pick):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
     from safelight_app import pick_dialog
 
-    row = editor.session.frames[5]
-    saved = latest_settings(row)
-    raw = Path(row["asset"]["path"]).read_bytes()
+    frame = editor.session.frames[5]
+    saved = latest_settings(frame)
     buf = BytesIO()
-    Image.open(BytesIO(raw)).save(buf, "PNG")
+    Image.open(frame["asset"]["path"]).save(buf, "PNG")
+    factors = ["contrast", "brightness"] if editor.session.roll["bw"] else ["contrast", "brightness", "warmth"]
+    expected = PickBetter(frame, saved)
 
     def execute(dialog):
-        buttons = [b for b in dialog.findChildren(QPushButton) if b.accessibleName() in ("A", "B", "Current")]
-        assert len(buttons) == 3
-        for _ in range(6 if pick != 2 else 2):
-            buttons[pick].click()
-        if pick == 2:
-            dialog.reject()
+        assert [button.accessibleName() for button in dialog.buttons] == ["A", "Current", "B"]
+        for i, factor in enumerate(factors * 2):
+            last = i == expected.rounds - 1
+            assert dialog.prompt.text() == ("Refine " if i >= len(factors) else "Compare ") + factor
+            assert dialog.counter.text() == f"Round {i + 1} of {expected.rounds}"
+            assert dialog.next_button.text() == ("Apply" if last else "Continue")
+            assert not dialog.next_button.isEnabled()
+            assert dialog.skip.isHidden() == last
+            assert not any(button.isChecked() for button in dialog.buttons)
+            assert dialog.hint.text() == ("Choose a print to finish." if last else "All three previews match. You can skip this round.")
+            dialog.buttons[pick].click()
+            assert dialog.buttons[pick].isChecked()
+            assert dialog.next_button.isEnabled()
+            assert dialog.picker.completed == i
+            save_roll.assert_not_called()
+            if pick == 2 and last:
+                QTest.keyClick(dialog.buttons[pick], Qt.Key.Key_Escape)
+                assert not dialog.result()
+                break
+            if i == 1:
+                dialog.skip.click()
+                expected.choose(1)
+            else:
+                if last:
+                    assert dialog.hint.text() == (
+                        "The print will stay unchanged." if pick == 1 else "Apply saves one version for this frame."
+                    )
+                dialog.next_button.click()
+                expected.choose(pick)
+            assert dialog.picker.current == expected.current
         return dialog.result()
 
     monkeypatch.setattr(pick_dialog.SafelightDialog, "exec", execute)
     monkeypatch.setattr(pick_dialog.PreviewQueue, "request", lambda self, channel, key, work, ready, failed: ready([buf.getvalue()] * 3))
     editor.edit(5)
-    result = pick_dialog.pick_better(editor, row, saved, editor.editor.live)
-    assert (result is not None) is accept
+    editor.editor.start("pick")
+    reopened = store.load(editor.session.roll["key"])["frames"][5]
+    if pick == 0:
+        save_roll.assert_called_once()
+        assert len(reopened["history"]) == 2
+        assert reopened["history"][-1]["name"] == "Pick Better"
+        assert latest_settings(reopened) == expected.current
+    else:
+        save_roll.assert_not_called()
+        assert reopened == frame
+
+
+def test_pick_focus_selection_and_retry(editor, monkeypatch, save_roll, qapp):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QImage
+    from PyQt6.QtTest import QTest
+    from safelight_app import pick_dialog
+
+    pending = []
+    monkeypatch.setattr(
+        pick_dialog.PreviewQueue, "request", lambda self, channel, key, work, ready, failed: pending.append((key, ready, failed))
+    )
+    editor.edit(5)
+    frame = editor.session.frames[5]
+    image = QImage(frame["asset"]["path"])
+    other = image.copy()
+    other.invertPixels()
+
+    def execute(dialog):
+        dialog.show()
+        qapp.processEvents()
+        assert dialog.loading.isVisible()
+        assert not dialog.next_button.isEnabled()
+        assert not dialog.skip.isVisible()
+        pending[-1][2]("failed")
+        assert dialog.hint.text() == "Your starting print is unchanged."
+        assert dialog.focusWidget() is dialog.next_button
+        dialog.next_button.click()
+        pending.pop(0)
+        pending[-1][1]([image, image, other])
+        assert dialog.hint.text() == "Print A looks the same as Current."
+        a, center, b = dialog.buttons
+        assert dialog.focusWidget() is center
+        QTest.keyClick(center, Qt.Key.Key_Left)
+        assert dialog.focusWidget() is a
+        QTest.keyClick(a, Qt.Key.Key_Left)
+        assert dialog.focusWidget() is b
+        assert not dialog.next_button.isEnabled()
+        QTest.keyClick(b, Qt.Key.Key_Return)
+        assert b.isChecked()
+        QTest.keyClick(b, Qt.Key.Key_Right)
+        assert dialog.focusWidget() is a
+        assert b.isChecked()
+        QTest.keyClick(a, Qt.Key.Key_Space)
+        assert a.isChecked() and not b.isChecked()
+        QTest.keyClick(a, Qt.Key.Key_Tab)
+        assert dialog.focusWidget().text() == "Cancel"
+        QTest.keyClick(dialog.focusWidget(), Qt.Key.Key_Tab)
+        assert dialog.focusWidget() is dialog.skip
+        QTest.keyClick(dialog.skip, Qt.Key.Key_Tab)
+        assert dialog.focusWidget() is dialog.next_button
+        assert len(pending) == 1
+        expected = dialog.choices[0]
+        dialog.next_button.click()
+        assert len(pending) == 2
+        pending[-1][2]("failed")
+        assert dialog.next_button.text() == "Retry"
+        assert dialog.hint.text() == "Your earlier choices are safe."
+        assert not dialog.skip.isVisible()
+        dialog.next_button.click()
+        assert not dialog.next_button.isEnabled()
+        assert pending[-1][0] == pending[-2][0]
+        pending[-1][1]([b"invalid"] * 3)
+        assert dialog.next_button.text() == "Retry"
+        dialog.next_button.click()
+        pending[-1][1]([other, image, image])
+        assert dialog.hint.text() == "Print B looks the same as Current."
+        assert dialog.picker.completed == 1
+        assert dialog.picker.current == expected
+        assert not dialog.next_button.isEnabled()
+        dialog.close()
+        return dialog.result()
+
+    monkeypatch.setattr(pick_dialog.SafelightDialog, "exec", execute)
+    editor.editor.start("pick")
     save_roll.assert_not_called()
 
 
