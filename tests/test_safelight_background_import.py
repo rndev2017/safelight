@@ -57,7 +57,7 @@ def test_background_completion_preserves_review_and_foreground_worker(
     popup.button.click()
     assert popup.isVisible()
     assert popup.open_button.isVisible() != failed
-    assert ("Import failed" if failed else "Retry") in popup.detail.text()
+    assert ("Import failed" if failed else "1 proof ready · 1 failed scan") in popup.detail.text()
     QTest.keyClick(popup, Qt.Key.Key_Escape)
     assert not popup.isVisible() and window.session.state == state
 
@@ -85,3 +85,75 @@ def test_import_panel_tracks_card_and_opens_only_on_request(safelight_window, ro
     assert w.mode == "Archive" and w.import_status.open_button.isVisible()
     w.import_status.open_button.click()
     assert w.session.roll["key"] == roll_file.parent.name and not w.import_status
+
+
+def test_failed_import_survives_restart_and_queues_one_retry(safelight, safelight_window, tmp_path, roll_metadata, monkeypatch, qapp):
+    from PyQt6.QtWidgets import QLabel
+
+    source = tmp_path / "Disconnected"
+    item = PendingRoll(source, 3, dict(roll_metadata, title="Big Sur", crop=True))
+    other = PendingRoll(tmp_path, 1, roll_metadata)
+    attempts = []
+
+    def ingest(folder, metadata, progress):
+        attempts.append((folder, metadata))
+        if not folder.is_dir():
+            raise FileNotFoundError(folder)
+        progress(ProofProgress(1, 1))
+        return {"key": "c" * 32}
+
+    def finish(window):
+        assert window.import_worker.wait(5000)
+        qapp.processEvents()
+
+    monkeypatch.setattr(safelight, "ingest", ingest)
+    safelight_window.enqueue([item])
+    finish(safelight_window)
+    assert safelight_window.failure_file.exists()
+    safelight_window.close()
+    w = safelight.Window()
+    w.show()
+    qapp.processEvents()
+    try:
+        assert w.imports.failures == {source: (item, "folder")}
+        button = w.page.findChild(QPushButton, "retry_import")
+        button.setFocus()
+        QTest.keyClick(button, Qt.Key.Key_Return)
+        finish(w)
+        assert w.imports.failures == {source: (item, "folder")}
+        source.mkdir()
+        w.enqueue([other])
+        w.page.findChild(QPushButton, "retry_import").click()
+        w.retry_import(item)
+        assert w.imports.pending == [other, item]
+        assert any(label.text() == "Queued for retry" for label in w.page.findChildren(QLabel))
+        finish(w)
+        finish(w)
+        assert not w.imports.failures and not w.failure_file.exists()
+        assert w.page.findChild(QPushButton, "retry_import") is None
+        assert attempts == [(i.folder, i.metadata) for i in (item, item, other, item)]
+    finally:
+        w.close()
+        w.deleteLater()
+        qapp.sendPostedEvents(w, QEvent.Type.DeferredDelete)
+
+
+def test_card_and_panel_count_completed_scans_separately_from_failures(safelight_window, tmp_path, roll_metadata, qapp):
+    w = safelight_window
+    w.imports.enqueue([PendingRoll(tmp_path, 12, roll_metadata)])
+    w.imports.begin()
+    w.archive()
+    w.show()
+    qapp.processEvents()
+    w.proof_progress(ProofProgress(6, 12))
+    assert w.phase.text() == "Making proofs"
+    assert w.count.text() == "6 of 12" and w.failed_scans.isHidden()
+    assert w.import_status.detail.text() == "Making proofs · 6 of 12"
+    w.proof_progress(ProofProgress(7, 12, failed=1))
+    assert w.failed_scans.text() == "1 failed scan" and w.failed_scans.isVisible()
+    assert w.import_status.detail.text() == "Making proofs · 7 of 12 · 1 failed scan"
+    w.proof_progress(ProofProgress(12, 12, failed=2))
+    w.imports.finish("a" * 32)
+    w.refresh_import()
+    assert w.import_status.detail.text() == "10 proofs ready · 2 failed scans"
+    assert w.import_status.button.accessibleName() == "2 failed scans"

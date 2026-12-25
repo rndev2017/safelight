@@ -14,6 +14,7 @@ from safelight_view import ART, INK, PAPER, RULE, SECONDARY
 CENTER = Qt.AlignmentFlag.AlignCenter
 EDGE = "#47443f"
 FOCUS = "#cdb491"
+IMPORT_ERROR = "#ffb4a4"
 ACTION_HINTS = {
     "sheet": tr("Return to contact sheet"),
     "flip": tr("Flip horizontally"),

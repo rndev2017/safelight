@@ -1,14 +1,83 @@
 """Import progress for the Archive and the current roll."""
 
-from PyQt6.QtCore import QPoint, QRectF, QSize, Qt
+import qtawesome as qta
+from PyQt6.QtCore import QFileSystemWatcher, QPoint, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
-from PyQt6.QtWidgets import QFrame, QProgressBar, QVBoxLayout
+from PyQt6.QtWidgets import QFrame, QProgressBar, QVBoxLayout, QHBoxLayout, QLabel
 
+from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.styles.templates import icon_text
 from negpy.kernel.system.i18n import tr
+from negpy.kernel.system.text import count_of
 from safelight_view import PAPER, SECONDARY
-from .controls import EDGE, FOCUS, control, icon, paint_popup, text
+from .controls import EDGE, FOCUS, IMPORT_ERROR, control, icon, paint_popup, text
 from .imports import ImportQueue
+
+
+def failed_count(count):
+    return count_of(count, "failed scan")
+
+
+def proof_summary(state):
+    ready = count_of(state.proofs, "proof ready", "proofs ready")
+    return ready + " · " + failed_count(state.failed) if state.failed else ready
+
+
+def failure_hint(folder, reason):
+    if reason == "storage":
+        return text(tr("Could not save the roll. Check disk space and permissions, then retry."))
+    if reason != "folder":
+        return text(tr("Could not read the scans. Check the files and retry."))
+    hint = text("")
+    watcher = QFileSystemWatcher(hint)
+
+    def refresh():
+        if watcher.directories():
+            watcher.removePaths(watcher.directories())
+        if folder.is_dir():
+            hint.setText(tr("The folder is available. Retry the import."))
+            watcher.addPath(str(folder))
+        else:
+            hint.setText(tr("The folder is unavailable. Reconnect the drive and retry."))
+            for parent in folder.parents:
+                if parent.is_dir() and watcher.addPath(str(parent)):
+                    break
+
+    watcher.directoryChanged.connect(refresh)
+    refresh()
+    return hint
+
+
+def failure_cover(width, retry):
+    cover = QFrame()
+    cover.setFixedSize(width, 199)
+    cover.setStyleSheet("QFrame#missingProof {background:#252524;border-radius:8px}")
+    cover.setObjectName("missingProof")
+    layout = QVBoxLayout(cover)
+    layout.setContentsMargins(8, 8, 8, 8)
+    layout.setSpacing(0)
+    strip = QFrame()
+    strip.setObjectName("failureStrip")
+    strip.setStyleSheet(f"QFrame#failureStrip {{background:rgba(18,18,18,200);border:1px solid {EDGE};border-radius:7px}}")
+    row = QHBoxLayout(strip)
+    row.setContentsMargins(12, 3, 5, 3)
+    warning = QLabel()
+    warning.setStyleSheet("background:transparent")
+    warning.setPixmap(qta.icon("mdi6.alert-outline", color=IMPORT_ERROR).pixmap(19, 19))
+    row.addWidget(warning)
+    message = text(tr("Import failed"), f"background:transparent;color:{IMPORT_ERROR}")
+    message.setWordWrap(True)
+    row.addWidget(message, 1)
+    button = control("retry_import", retry, caption=tr("Retry"))
+    button.setStyleSheet(button.styleSheet() + f"QPushButton {{color:{IMPORT_ERROR}}}")
+    row.addWidget(button)
+    layout.addWidget(strip)
+    image = QLabel()
+    image.setStyleSheet("background:transparent")
+    image.setPixmap(qta.icon("mdi6.image-outline", color=THEME.text_hint).pixmap(42, 42))
+    layout.addWidget(image, 1, Qt.AlignmentFlag.AlignCenter)
+    layout.addSpacing(strip.sizeHint().height())
+    return cover
 
 
 def proof_meter():
@@ -72,18 +141,20 @@ class ImportStatus(QFrame):
         counts = tr("{done} of {total}", done=state.done, total=state.total)
         if current:
             caption = tr("Importing · {count}", count=counts)
-            detail = tr("Making proofs · {count}", count=counts) if state.done else tr("Checking scans")
+            detail = tr("Making proofs") + " · " + counts if state.done else tr("Checking scans")
+            if state.failed:
+                detail += " · " + failed_count(state.failed)
             glyph = progress_icon(state.done, state.total)
         elif not queue.last_key:
             caption = detail = tr("Import failed")
             glyph = icon("x")
         elif state.failed:
-            caption = tr("Retry") + f" · {state.failed}"
-            detail = tr("Proofs {proofs} · Retry {failed}", proofs=state.proofs, failed=state.failed)
+            caption = failed_count(state.failed)
+            detail = proof_summary(state)
             glyph = icon("x")
         else:
             caption = tr("Import complete")
-            detail = tr("Proofs ready · {count}", count=counts)
+            detail = proof_summary(state)
             glyph = icon("check")
         self.button.setText(icon_text(caption + " ▾"))
         self.button.setAccessibleName(caption)

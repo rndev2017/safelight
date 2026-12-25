@@ -1,10 +1,13 @@
 """Per-folder choices and the ordered Safelight import queue."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from safelight_archive import PendingRoll, ProofProgress
+
+from .storage import atomic
 
 
 @dataclass
@@ -44,6 +47,39 @@ class ImportQueue:
     last_title: str = ""
     last_key: str | None = None
     search_folder: Path | None = None
+    failures: dict[Path, tuple[PendingRoll, str]] = field(default_factory=dict)
+
+    def load_failures(self, path: Path):
+        try:
+            rows = json.loads(path.read_bytes())
+        except FileNotFoundError:
+            return
+        if not isinstance(rows, list):
+            raise ValueError("Invalid import list")
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            meta, folder, count, reason = (row.get(k) for k in ("metadata", "folder", "count", "reason"))
+            if not isinstance(folder, str) or "\0" in folder or not Path(folder).is_absolute():
+                continue
+            if not isinstance(count, int) or not 0 < count <= 2**31 - 1 or reason not in ("storage", "folder", "scans"):
+                continue
+            if not isinstance(meta, dict) or not all(isinstance(meta.get(k), str) for k in ("title", "camera", "film")):
+                continue
+            if not all(isinstance(meta.get(k), bool) for k in ("bw", "crop")):
+                continue
+            item = PendingRoll(Path(folder), count, meta)
+            self.failures[item.folder] = item, reason
+
+    def save_failures(self, path: Path):
+        rows = [
+            dict(folder=str(item.folder), count=item.count, metadata=item.metadata, reason=reason)
+            for item, reason in self.failures.values()
+        ]
+        if rows:
+            atomic(path, json.dumps(rows).encode())
+        else:
+            path.unlink(missing_ok=True)
 
     @property
     def has_status(self) -> bool:
@@ -67,9 +103,15 @@ class ImportQueue:
     def record(self, state: ProofProgress):
         self.progress = replace(state, cover=state.cover or self.progress.cover)
 
-    def finish(self, key: str | None):
-        self.last_title = self.pending.pop(0).metadata["title"]
+    def finish(self, key: str | None, reason: str = "scans") -> bool:
+        """Return whether the saved list of failed folders needs an update."""
+        item = self.pending.pop(0)
+        self.last_title = item.metadata["title"]
         self.last_key = key
+        if key:
+            return self.failures.pop(item.folder, None) is not None
+        self.failures[item.folder] = item, reason
+        return True
 
     def dismiss(self, key: str):
         if key == self.last_key:

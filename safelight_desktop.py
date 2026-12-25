@@ -12,7 +12,7 @@ from functools import partial
 ROOT = Path(os.environ.get("SAFELIGHT_HOME", Path.home() / "Library" / "Application Support" / "Safelight"))
 ROOT.mkdir(parents=True, exist_ok=True)
 os.environ["NEGPY_USER_DIR"] = str(ROOT / "engine")
-from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal, QTimer, QSize, QLockFile
+from PyQt6.QtCore import QDateTime, QLocale, QEvent, Qt, QThread, pyqtSignal, QTimer, QSize, QLockFile
 from PyQt6.QtGui import QPixmap, QIcon, QFontDatabase, QImage, QKeySequence, QKeyEvent
 from PyQt6.QtWidgets import (
     QApplication,
@@ -26,13 +26,12 @@ from PyQt6.QtWidgets import (
     QScrollArea,
     QFileDialog,
     QDialog,
-    QComboBox,
     QWIDGETSIZE_MAX,
     QSizePolicy,
 )
 from PIL import Image
 from safelight_engine import develop, prepare, render
-from safelight_app.controls import FOCUS, RollTitle, control, description
+from safelight_app.controls import FOCUS, IMPORT_ERROR, RollTitle, control, description
 from safelight_app.files import file_revision
 from safelight_app.edits import EditDraft, StaleEdit, prepare_edits, version
 from safelight_app.orientation import OrientationAction
@@ -43,7 +42,9 @@ from safelight_app.review import ReviewSession
 from safelight_app.roll import FrameData, RollData, latest_settings
 from safelight_app.storage import RollStore, RollStoreError, atomic
 from safelight_app.imports import ImportQueue
-from safelight_app.import_status import ImportStatus, proof_meter
+from safelight_app.import_status import ImportStatus, proof_meter, failed_count, proof_summary, failure_cover, failure_hint
+from negpy.desktop.view.widgets.step_combo import StepCombo
+from negpy.desktop.view.widgets.elided_label import ElidedLabel
 from safelight_archive import ProofProgress, files_at, scan_subfolders
 from safelight_import import RollDialog
 import safelight_review as review_ui
@@ -52,7 +53,7 @@ from safelight_view import SafelightAlert as QMessageBox, SafelightDialog
 from safelight_view import ART, FEEDBACK_INSET, FEEDBACK_SIZE, PAPER, RULE, SECONDARY, EmptyArchive, feedback_button, import_button
 from negpy.desktop.view.keyboard_shortcuts import bind_safelight_actions, safelight_shortcut
 from negpy.desktop.view.shortcut_registry import REGISTRY, SAFELIGHT_ACTIONS
-from negpy.kernel.system.i18n import tr
+from negpy.kernel.system.i18n import language, tr
 from safelight_app.darkroom.editor import Editor
 from safelight_app.darkroom.enlarger import Position
 
@@ -72,6 +73,7 @@ def ingest(folder, meta, progress):
     key = STORE.create()
     project: RollData = dict(**meta, folder=str(folder), key=key, frames=[], cursor=0)
     failed = 0
+    write_error = None
     has_cover = False
     for i, f in enumerate(frames):
         row = FrameData(
@@ -81,6 +83,8 @@ def ingest(folder, meta, progress):
         try:
             row["proof_sha256"] = STORE.write_proof(key, i, render(f))
         except Exception as ex:
+            if isinstance(ex, RollStoreError):
+                write_error = ex
             row["error"] = str(ex)
             failed += 1
         else:
@@ -90,6 +94,8 @@ def ingest(folder, meta, progress):
         progress(ProofProgress(i + 1, len(frames), cover, failed))
         project["frames"].append(row)
     if not has_cover:
+        if write_error:
+            raise write_error
         raise RuntimeError(project["frames"][0]["error"])
     STORE.save(project)
     return project
@@ -126,12 +132,20 @@ def pdf(r, indices, marks):
     return ContactPrint(r, proof, indices=indices, marks=marks).pdf()
 
 
+class ImportFailure(Exception):
+    pass
+
+
 def background_import(item, progress):
     import negpy_core
 
     negpy_core.set_background_thread(True)
     try:
         return ingest(item.folder, item.metadata, progress)
+    except RollStoreError as error:
+        raise ImportFailure("storage") from error
+    except Exception as error:
+        raise ImportFailure("scans" if item.folder.is_dir() else "folder") from error
     finally:
         negpy_core.set_background_thread(False)
 
@@ -147,8 +161,9 @@ class Task(QThread):
     def run(self):
         try:
             self.result = self.fn(self.progress.emit)
-        except Exception:
+        except Exception as error:
             self.error = traceback.format_exc()
+            self.reason = str(error) if isinstance(error, ImportFailure) else "scans"
 
 
 def button(text, action, style=""):
@@ -181,6 +196,26 @@ def line(layout, *items):
             box.addWidget(item)
     layout.addLayout(box)
     return box
+
+
+class VersionCombo(StepCombo):
+    def _step_target(self, step: int) -> int:
+        target = self.currentIndex() + step
+        return target if 0 <= target < self.count() else -1
+
+
+def edit_time(entry, current):
+    stamp = QDateTime.fromString(str(entry.get("time", "")), Qt.DateFormat.ISODate)
+    parts = []
+    if stamp.isValid():
+        local = stamp.toLocalTime()
+        locale = QLocale(language())
+        date_format = "MMM d, yyyy" if language() == "en" else locale.dateFormat(QLocale.FormatType.ShortFormat)
+        parts.append(locale.toString(local.date(), date_format))
+        parts.append(locale.toString(local.time(), QLocale.FormatType.ShortFormat))
+    if current:
+        parts.append(tr("Current"))
+    return " · ".join(parts)
 
 
 class Photo(QLabel):
@@ -261,6 +296,11 @@ class Window(QWidget):
         self.busy = False
         self.covers = OrderedDict()
         self.imports = ImportQueue()
+        self.failure_file = ROOT / "failed-imports.json"
+        try:
+            self.imports.load_failures(self.failure_file)
+        except (OSError, ValueError, RecursionError):
+            traceback.print_exc()
         self.import_worker = None
         self.import_status = None
         self.discovery = None
@@ -319,7 +359,7 @@ class Window(QWidget):
             if (
                 isinstance(obj, QPushButton)
                 and (obj.window() is self or obj.window().parentWidget() is self)
-                and obj.objectName() in ("tile", "historyChoice", "restoreVersion", "import_progress", "open_import")
+                and obj.objectName() in ("tile", "retry_import", "historyChoice", "restoreVersion", "import_progress", "open_import")
                 and obj.hasFocus()
                 and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
             ):
@@ -479,7 +519,13 @@ class Window(QWidget):
         sub.setCursor(Qt.CursorShape.PointingHandCursor)
         sub.setEnabled(self.discovery is None)
         bind_safelight_actions({"safelight_subfolders": (sub, self.new_subfolders)})
-        if not archive.loaded and not archive.unloaded and not self.imports.has_status and not archive.failures:
+        if (
+            not archive.loaded
+            and not archive.unloaded
+            and not self.imports.has_status
+            and not self.imports.failures
+            and not archive.failures
+        ):
             empty = EmptyArchive(self.new, sub)
             empty.setEnabled(self.discovery is None)
             self.content.addWidget(empty, 1)
@@ -504,11 +550,13 @@ class Window(QWidget):
             )
             restore.setEnabled(idle)
             bar.addWidget(restore)
-        if not archive.loaded and not pending:
+        queued = {item.folder for item in pending}
+        cards = [self.failure_card(item, reason) for folder, (item, reason) in self.imports.failures.items() if folder not in queued]
+        cards.extend(self.import_card(item, j == 0) for j, item in enumerate(pending))
+        if not archive.loaded and not cards:
             self.content.addWidget(label(tr("No rolls loaded"), "brand"))
             self.content.addStretch()
             return
-        cards = [self.import_card(item, j == 0) for j, item in enumerate(pending)]
         for r in archive.loaded:
             panel = QWidget()
             col = QVBoxLayout(panel)
@@ -532,7 +580,12 @@ class Window(QWidget):
             info = label("   /   ".join(filter(None, (r.film, r.camera))), "mono")
             info.setWordWrap(True)
             col.addWidget(info)
-            col.addWidget(label(tr("{total} frames · {kept} keepers · {left} unreviewed", total=r.total, kept=r.kept, left=r.unreviewed)))
+            if r.key == self.imports.last_key and self.imports.progress.failed:
+                col.addWidget(label(proof_summary(self.imports.progress)))
+            else:
+                col.addWidget(
+                    label(tr("{total} frames · {kept} keepers · {left} unreviewed", total=r.total, kept=r.kept, left=r.unreviewed))
+                )
             col.addStretch()
             cards.append(panel)
         self.content.addWidget(ArchiveGrid(cards), 1)
@@ -605,11 +658,32 @@ class Window(QWidget):
         else:
             show_toast(self, tr("Roll restored"))
 
+    def failure_card(self, item, reason):
+        panel = QWidget()
+        col = QVBoxLayout(panel)
+        col.addWidget(failure_cover(ArchiveGrid.CARD_WIDTH - 20, partial(self.retry_import, item)))
+        col.addSpacing(10)
+        col.addWidget(ArchiveGrid.title(item.metadata["title"]))
+        folder = label(str(item.folder), "mono")
+        folder.setToolTip(str(item.folder))
+        folder.setText(folder.fontMetrics().elidedText(str(item.folder), Qt.TextElideMode.ElideMiddle, ArchiveGrid.CARD_WIDTH - 28))
+        col.addWidget(folder)
+        hint = failure_hint(item.folder, reason)
+        hint.setWordWrap(True)
+        col.addWidget(hint)
+        col.addStretch()
+        return panel
+
+    def retry_import(self, item):
+        if item.folder in self.imports.failures and self.imports.available({item.folder: item.count}):
+            self.enqueue([item])
+
     def import_card(self, item, active):
         meta = item.metadata
         panel = QWidget()
         col = QVBoxLayout(panel)
-        cover = label(tr("Checking scans") if active else tr("Queued"))
+        waiting = tr("Queued for retry") if item.folder in self.imports.failures else tr("Queued")
+        cover = label(tr("Checking scans") if active else waiting)
         cover.setAlignment(CENTER)
         cover.setFixedSize(ArchiveGrid.CARD_WIDTH - 20, 199)
         cover.setStyleSheet(f"background:#292827;color:{SECONDARY};border-radius:8px")
@@ -626,6 +700,9 @@ class Window(QWidget):
             line(col, self.phase, None, self.count)
             self.meter = proof_meter()
             col.addWidget(self.meter)
+            self.failed_scans = label("")
+            self.failed_scans.setStyleSheet(f"color:{IMPORT_ERROR}")
+            col.addWidget(self.failed_scans)
             self.draw_progress()
         else:
             col.addWidget(label(tr("{count} frames", count=item.count)))
@@ -641,9 +718,10 @@ class Window(QWidget):
 
     def draw_progress(self):
         state = self.imports.progress
-        if state.done:
-            self.phase.setText(tr("Proofs {proofs} · Retry {failed}", proofs=state.proofs, failed=state.failed))
-        else:
+        self.phase.setText(tr("Making proofs") if state.done else tr("Checking scans"))
+        self.failed_scans.setVisible(bool(state.failed))
+        self.failed_scans.setText(failed_count(state.failed) if state.failed else "")
+        if not state.done:
             self.cover.setText(tr("{count} frames", count=state.total))
         self.count.setText(tr("{done} of {total}", done=state.done, total=state.total))
         self.meter.setRange(0, state.total)
@@ -695,7 +773,7 @@ class Window(QWidget):
 
     def finish_import(self):
         worker, self.import_worker = self.import_worker, None
-        self.imports.finish(None if worker.error else worker.result["key"])
+        save_failures = self.imports.finish(None if worker.error else worker.result["key"], worker.reason if worker.error else "")
         title = self.imports.last_title
         if worker.error:
             try:
@@ -707,8 +785,14 @@ class Window(QWidget):
             state = self.imports.progress
             message = tr("{title} is ready", title=title)
             if state.failed:
-                message = title + " · " + tr("Proofs {proofs} · Retry {failed}", proofs=state.proofs, failed=state.failed)
+                message = title + " · " + proof_summary(state)
             show_toast(self, message)
+        if save_failures:
+            try:
+                self.imports.save_failures(self.failure_file)
+            except OSError:
+                traceback.print_exc()
+                show_toast(self, tr("Could not save the failed import list. Check disk space and permissions."))
         if self.imports.pending:
             self.start_import()
         else:
@@ -1041,13 +1125,20 @@ class Window(QWidget):
         frame = self.session.frames[self.edit_index]
         hist = frame["history"]
         d = SafelightDialog(self, tr("Compare Prints"))
-        d.resize(920, 570)
+        d.resize(min(920, self.width() - 40), 570)
         content = d.body
-        boxes = [QComboBox(), QComboBox()]
-        for b in boxes:
-            b.addItems([f"V{j}   {v['name']}" for j, v in enumerate(hist)])
+        labels = [f"V{j}   {v['name']}" for j, v in enumerate(hist)]
+        boxes = [VersionCombo.of(labels, tr("Choose a saved print.")) for _ in range(2)]
         boxes[1].setCurrentIndex(len(hist) - 1)
+        stamps = [label("") for _ in boxes]
+        for box, stamp in zip(boxes, stamps, strict=True):
+            box.setFixedHeight(38)
+            box.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            stamp.setStyleSheet(f"color:{SECONDARY}")
         line(content, *boxes)
+        stamp_row = line(content, *stamps)
+        stamp_row.setStretch(0, 1)
+        stamp_row.setStretch(1, 1)
         photos = [Photo(QPixmap(2, 2)), Photo(QPixmap(2, 2))]
         choices = []
         for photo in photos:
@@ -1068,7 +1159,12 @@ class Window(QWidget):
             QVBoxLayout(choice).addWidget(photo)
             choices.append(choice)
         line(content, *choices)
-        action = d.footer(description("restore_version"), safe_cancel=True)
+        caption = self.session.roll["title"] + " · " + tr("Frame {number}", number=f"{self.edit_index + 1:02}")
+        hint = ElidedLabel(caption)
+        hint.setTextFormat(Qt.TextFormat.PlainText)
+        hint.setToolTip(caption)
+        hint.setStyleSheet(f"color:{SECONDARY}")
+        action = d.footer(description("restore_version"), safe_cancel=True, hint=hint)
         action.setObjectName("restoreVersion")
         action.setToolTip(tr("Restore this version"))
         live = self.editor.live
@@ -1097,7 +1193,10 @@ class Window(QWidget):
         def refresh(side, index):
             select()
             choices[side].setEnabled(False)
-            choices[side].setAccessibleName(boxes[side].currentText())
+            stamp = edit_time(hist[index], index == len(hist) - 1)
+            stamps[side].setText(stamp)
+            boxes[side].setAccessibleName(boxes[side].toolTip() + " " + stamp)
+            choices[side].setAccessibleName(boxes[side].currentText() + " " + stamp)
             saved = hist[index]["settings"]
             photo = photos[side]
             photo.show_message(tr("Preparing proof…"))

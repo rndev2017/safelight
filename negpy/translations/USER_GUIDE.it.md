@@ -15,9 +15,9 @@ Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elen
 *   **Importa rullino…** Cerca la pellicola, la fotocamera o l’obiettivo. Scrivi il nome se manca. Scegli Colore o B/N. Le diapositive non sono disponibili.
 *   **Data dello scatto** accetta otto cifre per mese, giorno e anno, in questo ordine. Safelight aggiunge le barre. Puoi anche incollare 2026-12-14 o aprire il calendario. Fai clic sul titolo per vedere i mesi e poi gli anni. Oggi seleziona la data corrente. Cancella data svuota il campo.
 *   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
-*   **Prepara provini** avvia il lavoro. L’archivio mostra il primo provino e conta i provini pronti e i fotogrammi da riprovare.
+*   **Prepara provini** avvia l’importazione. La scheda e il pannello contano le scansioni elaborate. Mostrano a parte quelle non riuscite.
 *   **Importazione** mostra i progressi mentre lavori su un altro rullino. Al termine fai clic su Importazione completata, poi su Apri rullino. Il fotogramma attuale resta aperto finché non cambi rullino.
-*   **Riprova** crea un nuovo provino per il fotogramma non riuscito. Se il salvataggio non riesce, controlla lo spazio disponibile sul disco e riprova.
+*   **Riprova** importa la stessa cartella con le stesse impostazioni dopo i rullini in coda. Per un singolo fotogramma ricrea il provino.
 *   **Chiudi…** nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
 *   **Rullini chiusi** elenca i rullini nascosti. Scegli **Ripristina** per riportare un rullino in archivio.
 *   **Elimina rullino** rimuove definitivamente provini, segni, note e cronologia delle modifiche. Le scansioni originali e le foto esportate restano sul disco.
@@ -61,7 +61,7 @@ Un punto indica una modifica in un’altra scheda. Dopo una regolazione estesa o
 *   **Scegli il migliore** confronta due varianti con la scelta attuale. Scegli Attuale per saltare una modifica. L’ultimo turno salva le scelte.
 *   **Mostra provino** mostra il provino diretto con il ritaglio e l’orientamento attuali. Premi la barra spaziatrice per passare dal provino alla stampa e viceversa.
 *   **Ripristina provino…** salva il provino diretto con il ritaglio attuale come nuova versione della stampa.
-*   **Confronta stampe** apre la cronologia. Cambia versione su uno dei due lati durante il caricamento. Scegli V0 per vedere l’inquadratura originale. Seleziona la stampa e fai clic su Ripristina con il numero della versione. Le versioni successive restano disponibili. All’apertura è selezionato Annulla.
+*   **Confronta stampe** apre la cronologia. Usa le frecce o i menu per confrontare le versioni con le rispettive date. Attuale indica l’ultima stampa. Scegli V0 per vedere l’inquadratura originale. Seleziona la stampa e fai clic su Ripristina con il numero della versione. Le versioni successive restano disponibili. All’apertura è selezionato Annulla.
 *   **Esporta…** salva un JPEG a piena risoluzione.
 
 ### Ritagliare un fotogramma

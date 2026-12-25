@@ -16,9 +16,9 @@ If the list of unloaded rolls is unreadable, Safelight shows all readable rolls 
 *   **Import Roll…** opens a folder picker. Choose a folder, then search for a film stock, camera or lens. Type a name if it is missing. Choose Color or B&W.
 *   **Date shot** accepts eight digits in month, day and year order. Safelight adds the slashes. You can also paste 2026-12-14 or open the calendar. Click the heading to browse months, then years. Today selects the current date. Clear Date leaves the field blank.
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
-*   **Prepare Proofs** starts the import. The archive shows the first proof. It counts completed proofs and frames to retry.
+*   **Prepare Proofs** starts the import. The archive shows the first proof. The card and progress panel count processed scans. They show failed scans separately.
 *   **Importing** shows progress while you work on another roll. When the import finishes, click Import complete, then Open Roll. Your current frame stays open until you switch rolls.
-*   **Retry** makes a new proof for a failed frame. If the save fails, check the available disk space and try again.
+*   **Retry** on a failed roll imports the same folder with the same settings after queued rolls finish. On a failed frame, it makes a new proof. If the save fails, check the available disk space and try again.
 *   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
 *   **Unloaded Rolls** lists hidden rolls. Choose **Restore** to return a roll to the archive.
 *   **Delete Roll** permanently removes the unloaded roll’s proofs, marks, notes and edit history. Original scans and exports stay on disk.
@@ -63,7 +63,7 @@ A dot marks a change on another tab. Earlier versions of Safelight cannot open a
 *   **Pick Better** compares two alternatives with the current choice. Select Current to skip a change. The last round saves your choices.
 *   **Show Proof** displays the Straight Proof with the current crop and orientation. Press Space to switch between the proof and your print.
 *   **Restore Proof…** saves the Straight Proof with the current crop as a new print version.
-*   **Compare Prints** opens the version history. Change either side while previews load. Choose V0 to see the original framing. Select the print, then click Restore with its version number. This adds a copy and keeps all later versions. Cancel has focus when the window opens.
+*   **Compare Prints** opens the version history. Use the arrows or menus to compare dated versions. Current marks the latest print. Choose V0 to see the original framing. Select the print, then click Restore with its version number. This adds a copy and keeps all later versions. Cancel has focus when the window opens.
 *   **Export…** saves a full-size JPEG.
 
 ### Crop a frame

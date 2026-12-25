@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QComboBox, QPushButton, QSlider
 
@@ -167,3 +167,35 @@ def test_compare_return_cancels_until_a_print_and_restore_are_chosen(editor, saf
     monkeypatch.setattr(safelight.SafelightDialog, "exec", inspect)
     editor.history()
     save_roll.assert_called_once()
+
+
+def test_version_steps_show_dates_and_current_print(editor, safelight, monkeypatch, qapp):
+    from PyQt6.QtWidgets import QLabel
+    from negpy.desktop.view.widgets.step_combo import StepCombo
+    from safelight_app.darkroom import editor as darkroom
+
+    editor.edit(1)
+    monkeypatch.setattr(safelight, "PreviewQueue", darkroom.PreviewQueue)
+
+    def inspect(dialog):
+        dialog.show()
+        qapp.processEvents()
+        left, right = dialog.findChildren(StepCombo)
+        assert left.currentIndex() == 0 and right.currentIndex() == 1
+        assert "2026" in left.accessibleName() and "Current" not in left.accessibleName()
+        assert "Current" in right.accessibleName()
+        assert any(x.text().endswith("Coast · Frame 02") for x in dialog.findChildren(QLabel))
+        dialog.findChild(QPushButton, "historyChoice").click()
+        restore = dialog.findChild(QPushButton, "restoreVersion")
+        assert restore.isEnabled()
+        QTest.mouseClick(left, Qt.MouseButton.LeftButton, pos=left.rect().topRight() + QPoint(-8, 12))
+        assert left.currentIndex() == 1 and not restore.isEnabled()
+        assert left.accessibleName() == right.accessibleName()
+        QTest.mouseClick(left, Qt.MouseButton.LeftButton, pos=left.rect().topRight() + QPoint(-8, 12))
+        assert left.currentIndex() == 1
+        dialog.reject()
+
+    monkeypatch.setattr(safelight.SafelightDialog, "exec", inspect)
+    editor.history()
+    assert safelight.edit_time({}, False) == ""
+    assert safelight.edit_time({"time": "bad date"}, True) == "Current"

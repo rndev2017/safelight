@@ -11,9 +11,9 @@ Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis list
 *   **Importer rull…** Søk etter filmtype, kamera eller objektiv. Skriv inn navn som mangler. Velg farge eller svart-hvitt. Lysbilder er ikke tilgjengelige.
 *   **Opptaksdato** tar åtte sifre i rekkefølgen måned, dag og år. Safelight setter inn skråstrekene. Du kan også lime inn 2026-12-14 eller åpne kalenderen. Klikk på overskriften for å se måneder og deretter år. I dag velger dagens dato. Fjern dato tømmer feltet.
 *   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
-*   **Lag prøvebilder** starter behandlingen. Arkivet viser det første prøvebildet og teller ferdige prøvebilder og bilder som må prøves på nytt.
+*   **Lag prøvebilder** starter importen. Kortet og fremdriftspanelet teller behandlede skanninger. De viser mislykkede skanninger separat.
 *   **Importerer** viser fremdriften mens du arbeider med en annen rull. Klikk på Import fullført og deretter på Åpne rull. Bildet forblir åpent til du bytter rull.
-*   **Prøv igjen** lager et nytt prøvebilde for rammen som feilet. Hvis lagringen mislykkes, sjekk ledig diskplass og prøv igjen.
+*   **Prøv igjen** importerer mappen med de samme innstillingene etter rullene i køen. For ett bilde lages et nytt prøvebilde.
 *   **Last ut…** skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
 *   **Utlastede ruller** viser skjulte ruller. Velg **Gjenopprett** for å hente en rull tilbake til arkivet.
 *   **Slett rull** fjerner prøvebilder, merker, notater og redigeringshistorikk permanent. De opprinnelige skanningene og eksporterte bildene blir på disken.
@@ -57,7 +57,7 @@ En prikk viser en endring på en annen fane. Når du lagrer en utvidet justering
 *   **Velg bedre** sammenligner to alternativer med gjeldende valg. Velg Gjeldende for å hoppe over en endring. Siste runde lagrer valgene.
 *   **Vis prøvekopi** viser en rett prøve med gjeldende utsnitt og retning. Trykk på mellomromstasten for å veksle mellom prøven og kopien.
 *   **Gjenopprett prøvekopi…** lagrer den rette prøven med gjeldende utsnitt som en ny versjon av kopien.
-*   **Sammenlign kopier** åpner historikken. Bytt versjon på en av sidene mens bildene lastes. Velg V0 for å se det opprinnelige utsnittet. Velg kopien og klikk på Gjenopprett med versjonsnummeret. Du får en ny kopi og beholder senere versjoner. Avbryt har fokus når vinduet åpnes.
+*   **Sammenlign kopier** åpner historikken. Bruk pilene eller menyene for å sammenligne daterte versjoner. Gjeldende viser den siste kopien. Velg V0 for å se det opprinnelige utsnittet. Velg kopien og klikk på Gjenopprett med versjonsnummeret. Du får en ny kopi og beholder senere versjoner. Avbryt har fokus når vinduet åpnes.
 *   **Eksporter…** lagrer en JPEG i full størrelse.
 
 ### Beskjær et bilde

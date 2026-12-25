@@ -11,9 +11,9 @@ Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterh
 *   **Rolle importieren…** Suche die Filmsorte, die Kamera oder das Objektiv. Gib fehlende Namen ein. Wähle Farbe oder S/W. Dias sind nicht verfügbar.
 *   **Aufnahmedatum** nimmt acht Ziffern für Monat, Tag und Jahr an. Safelight ergänzt die Schrägstriche. Du kannst auch 2026-12-14 einfügen oder den Kalender öffnen. Klicke auf die Überschrift, um Monate und dann Jahre zu sehen. Heute wählt das aktuelle Datum. Datum löschen leert das Feld.
 *   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
-*   **Proben erstellen** startet die Verarbeitung. Das Archiv zeigt die erste Probe und zählt fertige Proben und Bilder für einen neuen Versuch.
+*   **Proben erstellen** startet den Import. Karte und Fortschrittsanzeige zählen bearbeitete Scans. Fehlgeschlagene Scans erscheinen getrennt.
 *   **Import** zeigt den Fortschritt, während du an einer anderen Rolle arbeitest. Klicke nach dem Import auf „Import abgeschlossen“ und dann auf „Rolle öffnen“. Das aktuelle Bild bleibt bis zum Wechsel geöffnet.
-*   **Erneut versuchen** erstellt die fehlgeschlagene Probe erneut. Falls das Speichern scheitert, prüfe den freien Speicherplatz und versuche es erneut.
+*   **Erneut versuchen** importiert den Ordner nach den wartenden Rollen mit denselben Einstellungen. Bei einem einzelnen Bild erstellt es die Probe erneut.
 *   **Entladen…** blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
 *   **Entladene Rollen** zeigt ausgeblendete Rollen. **Wiederherstellen** holt die Rolle ins Archiv zurück.
 *   **Rolle löschen** entfernt Proben, Markierungen, Notizen und Bearbeitungsverlauf endgültig. Originalscans und Exporte bleiben auf der Festplatte.
@@ -57,7 +57,7 @@ Ein Punkt zeigt eine Änderung auf einem anderen Reiter an. Nach einer erweitert
 *   **Besseres wählen** vergleicht zwei Varianten mit der aktuellen Wahl. Aktuell überspringt eine Änderung. Die letzte Runde speichert die Auswahl.
 *   **Probeabzug zeigen** zeigt den direkten Probeabzug mit dem aktuellen Zuschnitt und der aktuellen Ausrichtung. Wechsle mit der Leertaste zwischen Probeabzug und Abzug.
 *   **Probeabzug wiederherstellen…** speichert den direkten Probeabzug mit dem aktuellen Zuschnitt als neue Version des Abzugs.
-*   **Abzüge vergleichen** öffnet den Verlauf. Wechsle beim Laden der Vorschauen die Version auf einer Seite. Wähle V0 für den ursprünglichen Bildausschnitt. Wähle den Abzug und klicke auf Wiederherstellen mit der Versionsnummer. Die Kopie erhält alle späteren Versionen. Anfangs liegt der Fokus auf Abbrechen.
+*   **Abzüge vergleichen** öffnet den Verlauf. Vergleiche die datierten Versionen mit den Pfeilen oder Menüs. „Aktuell“ kennzeichnet den neuesten Abzug. Wähle V0 für den ursprünglichen Bildausschnitt. Wähle den Abzug und klicke auf Wiederherstellen mit der Versionsnummer. Die Kopie erhält alle späteren Versionen. Anfangs liegt der Fokus auf Abbrechen.
 *   **Exportieren…** speichert ein JPEG in voller Größe.
 
 ### Ein Bild zuschneiden
