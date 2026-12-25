@@ -12,7 +12,7 @@ from functools import partial
 ROOT = Path(os.environ.get("SAFELIGHT_HOME", Path.home() / "Library" / "Application Support" / "Safelight"))
 ROOT.mkdir(parents=True, exist_ok=True)
 os.environ["NEGPY_USER_DIR"] = str(ROOT / "engine")
-from PyQt6.QtCore import QDateTime, QLocale, QEvent, Qt, QThread, pyqtSignal, QTimer, QSize, QLockFile
+from PyQt6.QtCore import QDateTime, QLocale, QEvent, Qt, QThread, pyqtSignal, QTimer, QLockFile
 from PyQt6.QtGui import QPixmap, QIcon, QFontDatabase, QImage, QKeySequence, QKeyEvent
 from PyQt6.QtWidgets import (
     QApplication,
@@ -33,6 +33,7 @@ from PIL import Image
 from safelight_engine import develop, prepare, render
 from safelight_app.controls import FOCUS, IMPORT_ERROR, RollTitle, control, description
 from safelight_app.files import file_revision
+from safelight_app.archive_card import cover_widget, roll_caption
 from safelight_app.edits import EditDraft, StaleEdit, prepare_edits, version
 from safelight_app.orientation import OrientationAction
 from safelight_app.previews import PreviewQueue, preview_key
@@ -43,7 +44,7 @@ from safelight_app.roll import FrameData, RollData, latest_settings
 from safelight_app.storage import RollStore, RollStoreError, atomic
 from safelight_app.imports import ImportQueue
 from safelight_app.import_status import ImportStatus, proof_meter, failed_count, proof_summary, failure_cover, failure_hint
-from negpy.desktop.view.widgets.step_combo import StepCombo
+from safelight_app.controls import version_selector
 from negpy.desktop.view.widgets.elided_label import ElidedLabel
 from safelight_archive import ProofProgress, files_at, scan_subfolders
 from safelight_import import RollDialog
@@ -136,6 +137,16 @@ class ImportFailure(Exception):
     pass
 
 
+def background_retry(frame, _progress):
+    import negpy_core
+
+    negpy_core.set_background_thread(True)
+    try:
+        return develop(frame, BASE, 1600)
+    finally:
+        negpy_core.set_background_thread(False)
+
+
 def background_import(item, progress):
     import negpy_core
 
@@ -198,12 +209,6 @@ def line(layout, *items):
     return box
 
 
-class VersionCombo(StepCombo):
-    def _step_target(self, step: int) -> int:
-        target = self.currentIndex() + step
-        return target if 0 <= target < self.count() else -1
-
-
 def edit_time(entry, current):
     stamp = QDateTime.fromString(str(entry.get("time", "")), Qt.DateFormat.ISODate)
     parts = []
@@ -245,7 +250,7 @@ class Photo(QLabel):
 
 
 class ArchiveGrid(QScrollArea):
-    CARD_WIDTH = 348
+    CARD_WIDTH = 360
 
     @classmethod
     def title(cls, text, reserved=0):
@@ -263,18 +268,20 @@ class ArchiveGrid(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         canvas = QWidget()
         self.grid = QGridLayout(canvas)
-        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
         self.grid.setContentsMargins(0, 0, 0, FEEDBACK_SIZE + FEEDBACK_INSET)
         self.grid.setSpacing(24)
+        self.setStyleSheet(review_ui.SCROLL_STYLE)
         self.reflow()
         self.setWidget(canvas)
 
     def reflow(self):
         gap = self.grid.spacing()
-        columns = max(1, (self.viewport().width() + gap) // (self.CARD_WIDTH + gap))
+        columns = min(2, max(1, (self.viewport().width() + gap) // (self.CARD_WIDTH + gap)))
         if self.columns == columns:
             return
         self.columns = columns
+        self.grid.setColumnMinimumWidth(1, self.CARD_WIDTH if columns == 2 else 0)
         for i, card in enumerate(self.cards):
             card.setFixedWidth(self.CARD_WIDTH)
             self.grid.removeWidget(card)
@@ -301,6 +308,9 @@ class Window(QWidget):
             self.imports.load_failures(self.failure_file)
         except (OSError, ValueError, RecursionError):
             traceback.print_exc()
+        self.retries = {}
+        self.retry_errors = {}
+        self.retry_worker = None
         self.import_worker = None
         self.import_status = None
         self.discovery = None
@@ -352,14 +362,25 @@ class Window(QWidget):
             self.editor.table.hold(False)
             return True
         if event.type() == QEvent.Type.KeyPress and isinstance(obj, QWidget):
-            if isinstance(obj, QPushButton) and obj.objectName() == "import_progress" and event.key() == Qt.Key.Key_Space:
+            if isinstance(obj, QPushButton) and obj.objectName() in ("import_progress", "retry") and event.key() == Qt.Key.Key_Space:
                 return False
             if isinstance(obj, RollTitle) and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
                 return False
             if (
                 isinstance(obj, QPushButton)
                 and (obj.window() is self or obj.window().parentWidget() is self)
-                and obj.objectName() in ("tile", "retry_import", "historyChoice", "restoreVersion", "import_progress", "open_import")
+                and obj.objectName()
+                in (
+                    "tile",
+                    "unload",
+                    "failed_scans",
+                    "retry",
+                    "retry_import",
+                    "historyChoice",
+                    "restoreVersion",
+                    "import_progress",
+                    "open_import",
+                )
                 and obj.hasFocus()
                 and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
             ):
@@ -418,7 +439,7 @@ class Window(QWidget):
         dialog.deleteLater()
 
     def closeEvent(self, e):
-        if self.busy or self.import_worker is not None or self.discovery is not None:
+        if self.busy or self.retries or self.import_worker is not None or self.discovery is not None:
             show_toast(self, tr("Wait for processing to finish."))
             e.ignore()
         else:
@@ -536,10 +557,16 @@ class Window(QWidget):
         sub.setFixedHeight(38)
         buttons.addWidget(sub)
         add = import_button(self.new)
-        add.setFixedHeight(38)
         add.setEnabled(self.discovery is None)
         buttons.addWidget(add)
-        bar = line(self.content, label(tr("All rolls"), "title"), None)
+        heading = QWidget()
+        heading.setFixedWidth(ArchiveGrid.CARD_WIDTH * 2 + 24)
+        heading.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        bar = QHBoxLayout(heading)
+        bar.setContentsMargins(0, 0, 0, 0)
+        bar.addWidget(label(tr("All rolls"), "title"))
+        bar.addStretch()
+        self.content.addWidget(heading, 0, Qt.AlignmentFlag.AlignHCenter)
         self.add_import_status(bar)
         if archive.unloaded:
             restore = control(
@@ -560,37 +587,31 @@ class Window(QWidget):
         for r in archive.loaded:
             panel = QWidget()
             col = QVBoxLayout(panel)
-            b = button("", partial(self.open_saved_roll, r.key), "tile")
-            b.setAccessibleName(r.title)
-            b.setToolTip(tr("Open “{title}”", title=r.title))
-            b.setStyleSheet(f"""
-                QPushButton {{border:2px solid transparent;border-radius:8px;padding:7px 9px}}
-                QPushButton:focus {{border-color:{FOCUS}}}
-            """)
-            b.setEnabled(self.discovery is None)
-            cover = self.roll_thumbnail(r, (640, 420))
-            if cover is not None:
-                b.setIcon(QIcon(cover))
-            b.setIconSize(QSize(310, 200))
-            col.addWidget(b)
-            unload = templates.labeled_action("", tr("Unload…"), "")
-            unload.setEnabled(idle and archive.index_error is None)
-            bind_safelight_actions({"safelight_unload": (unload, partial(self.unload, r))})
-            line(col, ArchiveGrid.title(r.title, unload.sizeHint().width() + 16), None, unload)
+            col.setContentsMargins(0, 0, 0, 0)
+            col.setSpacing(8)
+            cover = cover_widget(
+                r,
+                self.roll_thumbnail(r, (720, 480)),
+                ArchiveGrid.CARD_WIDTH,
+                partial(self.open_saved_roll, r.key),
+                partial(self.open_saved_roll, r.key, failed_only=True),
+                partial(self.unload, r),
+                enabled=self.discovery is None,
+                can_unload=idle and archive.index_error is None and not any(key == r.key for key, _ in self.retries),
+            )
+            col.addWidget(cover)
+            col.addWidget(ArchiveGrid.title(r.title))
             info = label("   /   ".join(filter(None, (r.film, r.camera))), "mono")
             info.setWordWrap(True)
             col.addWidget(info)
-            if r.key == self.imports.last_key and self.imports.progress.failed:
-                col.addWidget(label(proof_summary(self.imports.progress)))
-            else:
-                col.addWidget(
-                    label(tr("{total} frames · {kept} keepers · {left} unreviewed", total=r.total, kept=r.kept, left=r.unreviewed))
-                )
+            caption = label(roll_caption(r))
+            caption.setWordWrap(True)
+            col.addWidget(caption)
             col.addStretch()
             cards.append(panel)
         self.content.addWidget(ArchiveGrid(cards), 1)
 
-    def open_saved_roll(self, key):
+    def open_saved_roll(self, key, *, failed_only=False):
         try:
             roll = STORE.load(key)
         except RollStoreError:
@@ -598,7 +619,7 @@ class Window(QWidget):
                 self.archive()
             review_ui.notice(self, tr("Could not update the roll. Check the archive files."), [])
             return
-        self.open_roll(roll)
+        self.open_roll(roll, failed_only=failed_only)
 
     def roll_thumbnail(self, roll, size=(240, 160)):
         if roll.cover is None:
@@ -854,8 +875,8 @@ class Window(QWidget):
             QMessageBox.warning(self, tr("Review"), tr("Could not save the review. Check the available disk space and try again."))
             return False
 
-    def open_roll(self, roll: RollData):
-        session = self._run_review(ReviewSession, roll, STORE.save)
+    def open_roll(self, roll: RollData, *, failed_only=False):
+        session = self._run_review(partial(ReviewSession, failed_only=failed_only), roll, STORE.save)
         if not session:
             return
         self.imports.dismiss(roll["key"])
@@ -866,6 +887,8 @@ class Window(QWidget):
         self.thumbs = {}
         self.zoom = False
         self._show_review()
+        if failed_only and self.sheet_area and session.state.filter == "Failed":
+            self.focus_frame(session.state.index)
 
     @property
     def session(self) -> ReviewSession:
@@ -1062,20 +1085,62 @@ class Window(QWidget):
         self._draw_sheet()
 
     def retry(self, i):
-        def done(data):
-            try:
-                candidate = STORE.prepare_retry(self.session.roll, i, data)
-                self.session.replace_roll(candidate)
-            except OSError:
-                message = tr(
-                    "Could not save the proof for {name}. Check the available disk space and try again.",
-                    name=self.session.frames[i]["asset"]["name"],
-                )
-                QMessageBox.warning(self, self.session.roll["title"], message)
-                return
-            self.sheet()
+        frame = self.session.frames[i]
+        token = self.session.roll["key"], i
+        if "error" not in frame or token in self.retries:
+            return
+        self.retry_errors.pop(token, None)
+        self.retries[token] = frame
+        if self.mode == "Contact sheet":
+            self._draw_sheet()
+        if self.retry_worker is None:
+            self._start_retry()
 
-        self.work("Retrying…", lambda _: develop(self.session.frames[i], BASE, 1600), done)
+    def _start_retry(self):
+        frame = next(iter(self.retries.values()))
+        self.retry_worker = Task(partial(background_retry, frame))
+        self.retry_worker.finished.connect(self._finish_retry)
+        self.retry_worker.start(QThread.Priority.LowPriority)
+
+    def _finish_retry(self):
+        worker, self.retry_worker = self.retry_worker, None
+        token = next(iter(self.retries))
+        key, index = token
+        original = self.retries.pop(token)
+        session = self._session if self._session and self._session.roll["key"] == key else None
+        name = original["asset"]["name"]
+        message = ""
+        if worker.error:
+            message = tr("Could not read {name}. Check the file and retry.", name=name)
+        else:
+            try:
+                # Merge the proof into the latest marks and edits, even after a roll switch.
+                roll = session.roll if session else STORE.load(key)
+                if index < len(roll["frames"]) and roll["frames"][index] == original:
+                    candidate = STORE.prepare_retry(roll, index, worker.result)
+                    if session:
+                        session.replace_roll(candidate)
+                    else:
+                        STORE.save(candidate)
+                else:
+                    session = None
+            except (OSError, ValueError):
+                message = tr("Could not save the proof for {name}. Check the available disk space and try again.", name=name)
+        if message:
+            self.retry_errors[token] = message
+        if self.mode == "Archive":
+            self.refresh_import()
+        elif session:
+            if self.mode == "Contact sheet":
+                self._draw_sheet()
+            elif self.mode == "Review" and not self.zoom:
+                self.review_counts.setText(review_ui.review_counts(session))
+            if message:
+                show_toast(self, message)
+            else:
+                show_toast(self, tr("Frame {number} is ready for review.", number=f"{index + 1:02}"))
+        if self.retries:
+            self._start_retry()
 
     def edit(self, i, queue=None):
         self.edit_index = i
@@ -1127,13 +1192,10 @@ class Window(QWidget):
         d = SafelightDialog(self, tr("Compare Prints"))
         d.resize(min(920, self.width() - 40), 570)
         content = d.body
-        labels = [f"V{j}   {v['name']}" for j, v in enumerate(hist)]
-        boxes = [VersionCombo.of(labels, tr("Choose a saved print.")) for _ in range(2)]
+        boxes = [version_selector(hist) for _ in range(2)]
         boxes[1].setCurrentIndex(len(hist) - 1)
         stamps = [label("") for _ in boxes]
-        for box, stamp in zip(boxes, stamps, strict=True):
-            box.setFixedHeight(38)
-            box.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        for stamp in stamps:
             stamp.setStyleSheet(f"color:{SECONDARY}")
         line(content, *boxes)
         stamp_row = line(content, *stamps)

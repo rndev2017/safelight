@@ -14,6 +14,8 @@ from negpy.kernel.system.i18n import tr
 from safelight_view import SafelightDialog, ART, PAPER, RULE, SECONDARY
 
 _ALIASES = {
+    "␣": "space",
+    "↩": "return enter",
     "←": "left",
     "→": "right",
     "↑": "up",
@@ -80,9 +82,10 @@ def _button(caption, callback):
 
 
 class ShortcutBrowser(SafelightDialog):
-    def __init__(self, parent):
+    def __init__(self, parent, *, sections=None):
         super().__init__(parent, SAFELIGHT_ACTIONS["safelight_keys"].description, full_bleed=True)
-        self.setFixedSize(self.LIST, 480)
+        darkroom = sections is not None
+        self.setFixedSize(self.LIST, 550 if darkroom else 480)
         self.setStyleSheet(
             self.styleSheet()
             + f"""
@@ -146,9 +149,12 @@ class ShortcutBrowser(SafelightDialog):
         groups = QVBoxLayout(content)
         groups.setContentsMargins(25, 17, 25, 23)
         groups.setSpacing(0)
+        self.category = None
         self.categories = []
         self.sections = []
-        for name, glyph, commands in [(tr("All shortcuts"), "keys", []), *_groups(parent.mode == "Contact sheet")]:
+        if sections is None:
+            sections = _groups(parent.mode == "Contact sheet")
+        for name, glyph, commands in [(tr("All shortcuts"), "keys", []), *sections]:
             button = _button(templates.icon_text(name), partial(self.select, name))
             button.setCheckable(True)
             button.setIcon(_icon(glyph))
@@ -173,6 +179,8 @@ class ShortcutBrowser(SafelightDialog):
         groups.addWidget(self.empty, 1)
         groups.addStretch()
         self.results.setWidget(content)
+        if darkroom:
+            self.footer(tr("Close"), cancel=False, quiet=True).clicked.connect(self.accept)
         templates.pin_dialog_default(None, scope=self)
         self.query.textChanged.connect(lambda: self.filter())
         self.filter()
@@ -220,11 +228,14 @@ class ShortcutBrowser(SafelightDialog):
                 cap.setFixedHeight(27)
                 line.addWidget(cap)
             groups.addWidget(row)
-            terms = " ".join([name, caption, *keys, "".join(keys), *(_ALIASES.get(k, "") for k in keys)]).casefold()
+            terms = " ".join(
+                [name, caption, key_for("safelight_" + action), *keys, "".join(keys), *(_ALIASES.get(k, "") for k in keys)]
+            ).casefold()
             rows.append((row, terms, {k.casefold() for k in keys}))
         self.sections.append((name, divider, heading, rows))
 
-    def filter(self, category=None):
+    def filter(self):
+        category = self.category
         query = self.query.text().strip().casefold()
         exact = len(query) == 1 and any(query in keys for _, _, _, rows in self.sections for _, _, keys in rows)
         self.clear.setVisible(bool(self.query.text()))
@@ -245,10 +256,11 @@ class ShortcutBrowser(SafelightDialog):
         self.results.verticalScrollBar().setValue(0)
 
     def select(self, category):
-        self.query.clear()
-        self.filter(None if category == self.categories[0][0] else category)
+        self.category = None if category == self.categories[0][0] else category
+        self.filter()
 
     def clear_search(self):
+        self.category = None
         self.query.clear()
         self.query.setFocus()
 

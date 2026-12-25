@@ -13,8 +13,9 @@ Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis list
 *   **Finn bildekantene automatisk** finner kantene på hvert bilde. Slå av funksjonen for å beholde hele skanningen.
 *   **Lag prøvebilder** starter importen. Kortet og fremdriftspanelet teller behandlede skanninger. De viser mislykkede skanninger separat.
 *   **Importerer** viser fremdriften mens du arbeider med en annen rull. Klikk på Import fullført og deretter på Åpne rull. Bildet forblir åpent til du bytter rull.
-*   **Prøv igjen** importerer mappen med de samme innstillingene etter rullene i køen. For ett bilde lages et nytt prøvebilde.
-*   **Last ut…** skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
+*   **Prøv igjen** importerer mappen med de samme innstillingene etter rullene i køen. For ett bilde lages et nytt prøvebilde. Du kan vurdere andre bilder imens. Hvis lagringen mislykkes, sjekk ledig diskplass og prøv igjen.
+*   **Mislyktes** viser skanninger uten prøvebilde. Velg varselet på forsiden av rullen. Ikke vurdert teller bare bilder med prøvebilde.
+*   **Last ut…** på forsiden skjuler rullen. Skanninger, prøvebilder og redigeringer blir på disken.
 *   **Utlastede ruller** viser skjulte ruller. Velg **Gjenopprett** for å hente en rull tilbake til arkivet.
 *   **Slett rull** fjerner prøvebilder, merker, notater og redigeringshistorikk permanent. De opprinnelige skanningene og eksporterte bildene blir på disken.
 *   **Vis alle tilbakemeldinger…** i tilbakemeldingsmenyen viser rapportene og de merkede skjermbildene, med de nyeste først.
@@ -29,7 +30,7 @@ Hvis Safelight ikke kan lese en rull, kan du fremdeles åpne de andre. Hvis list
 *   **Fjern merke** over bildet setter bildet tilbake til Ikke vurdert. Du kan legge til eller endre et notat på avviste bilder.
 *   **Kontaktark** filtrerer etter valg. Åpne et bilde med mellomrom. Bla med piltastene. Endre valget eller fjern merket med viskelæret. **Skjul merker** skjuler strekene. Bruk **Velg** for å rotere flere bilder samtidig.
 *   **Fjern merker** setter de valgte bildene tilbake til Ikke vurdert. Notater og endringer blir værende på bildene. Trykk Z for å gjenopprette merkene. **Opphev alle valg** beholder merkene.
-*   Åpne **Hurtigtaster** med ?. Søk etter handling eller tast. Trykk Esc for å tømme søket og Esc igjen for å lukke vinduet.
+*   Åpne **Hurtigtaster** under vurdering og i mørkerommet med ?. Søk etter handling eller tast. Trykk Esc for å tømme søket og Esc igjen for å lukke vinduet.
 *   **Rediger favoritter** åpner bildene du har beholdt. Pilen under miniatyren åpner ett bilde.
 *   **Skriv ut kontaktark…** i menyen med tre prikker viser prøvene på mørkt papir. Fettstiftmerker er valgfrie for hele rullen. Favoritter beholder numrene og skrives ut uten merker. Velg samme papirstørrelse i begge dialogene. Kontroller sidene før utskrift eller lagring som PDF.
 
@@ -58,6 +59,7 @@ En prikk viser en endring på en annen fane. Når du lagrer en utvidet justering
 *   **Vis prøvekopi** viser en rett prøve med gjeldende utsnitt og retning. Trykk på mellomromstasten for å veksle mellom prøven og kopien.
 *   **Gjenopprett prøvekopi…** lagrer den rette prøven med gjeldende utsnitt som en ny versjon av kopien.
 *   **Sammenlign kopier** åpner historikken. Bruk pilene eller menyene for å sammenligne daterte versjoner. Gjeldende viser den siste kopien. Velg V0 for å se det opprinnelige utsnittet. Velg kopien og klikk på Gjenopprett med versjonsnummeret. Du får en ny kopi og beholder senere versjoner. Avbryt har fokus når vinduet åpnes.
+*   **Kopiinnstillinger…** viser profilen og justeringene for hver versjon. Bruk pilene eller menyen for å se en annen versjon uten å endre kopien.
 *   **Eksporter…** lagrer en JPEG i full størrelse.
 
 ### Beskjær et bilde

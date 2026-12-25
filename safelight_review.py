@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from functools import partial
 
+import qtawesome as qta
 from PyQt6.sip import isdeleted
 from PyQt6.QtCore import QDate, QEvent, QLocale, QObject, QPoint, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPixmap, QTextLayout
@@ -26,6 +27,8 @@ from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
 from safelight_view import SafelightDialog, SafelightAlert, INK, PAPER, SECONDARY
 from safelight_app.orientation import OrientationAction
+from safelight_app.import_status import failed_count, proof_meter
+from safelight_app.controls import IMPORT_ERROR
 from safelight_app.review import FILTERS, DECISIONS
 from safelight_marks import pencil
 from safelight_shortcuts import ShortcutBrowser, keycaps
@@ -460,17 +463,12 @@ def viewer(w, photo):
     else:
         info = QVBoxLayout()
         info.setSpacing(4)
-        info.setAlignment(CENTER)
+        info.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         info.addWidget(text(frame_count(w), f"font-weight:600;color:{PAPER}"))
-        counts = tr(
-            "{kept} kept · {rejected} rejected · {left} left",
-            kept=w.session.count("Keepers"),
-            rejected=w.session.count("Rejected"),
-            left=len(w.session.pending()),
-        )
-        info.addWidget(text(counts, f"color:{SECONDARY};font-size:12px"))
-        left.addLayout(info)
-        left.addStretch()
+        w.review_counts = text(review_counts(w.session), f"color:{SECONDARY};font-size:12px")
+        w.review_counts.setWordWrap(True)
+        info.addWidget(w.review_counts)
+        left.addLayout(info, 1)
         undo = control("undo", w.revert, glyph="undo", caption="" if w.width() < 1030 else tr("Undo"))
         undo.setEnabled(bool(w.session.state.undo))
         bar.addWidget(undo)
@@ -486,6 +484,19 @@ def viewer(w, photo):
     bar.addLayout(right, 1)
 
 
+def review_counts(session):
+    counts = tr(
+        "{kept} kept · {rejected} rejected · {left} unreviewed",
+        kept=session.count("Keepers"),
+        rejected=session.count("Rejected"),
+        left=session.count("Unreviewed"),
+    )
+    failed = session.count("Failed")
+    if failed:
+        counts += " · " + failed_count(failed)
+    return " · ".join(part.replace(" ", "\u00a0") for part in counts.split(" · "))
+
+
 @dataclass(frozen=True)
 class TileData:
     name: str
@@ -494,6 +505,8 @@ class TileData:
     failed: bool
     thumbnail_key: tuple
     profile: str = ""
+    retrying: bool = False
+    retry_error: str = ""
 
     @classmethod
     def read(cls, window, index):
@@ -504,7 +517,17 @@ class TileData:
             from safelight_app.roll import latest_settings
 
             profile = Profile.read(frame, latest_settings(frame)).title
-        return cls(frame["asset"]["name"], frame["status"], frame["note"], "error" in frame, window.thumbnail_key(index), profile)
+        token = window.session.roll["key"], index
+        return cls(
+            frame["asset"]["name"],
+            frame["status"],
+            frame["note"],
+            "error" in frame,
+            window.thumbnail_key(index),
+            profile,
+            token in window.retries,
+            window.retry_errors.get(token, ""),
+        )
 
 
 class Tile(QWidget):
@@ -528,6 +551,7 @@ class Tile(QWidget):
         self.photo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.photo.installEventFilter(self)
         box.addWidget(self.photo)
+        self.failure = None
         self.tick = text("")
         self.tick.setParent(self.photo)
         self.tick.setFixedSize(20, 20)
@@ -539,6 +563,36 @@ class Tile(QWidget):
         self.actions = []
         self.note_button = None
 
+    def _failure_controls(self):
+        self.failure = QWidget(self.photo)
+        self.failure.setStyleSheet("background:transparent")
+        status = QVBoxLayout(self.failure)
+        status.setContentsMargins(10, 4, 10, 4)
+        status.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        self.failure_text = text("", f"color:{IMPORT_ERROR}")
+        self.failure_text.setAlignment(CENTER)
+        self.failure_text.setTextFormat(Qt.TextFormat.PlainText)
+        self.failure_text.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.busy = proof_meter()
+        self.busy.setRange(0, 0)
+        self.busy.setFixedWidth(100)
+        self.retry_button = control("retry", partial(self.retried.emit, self.index), compact=True)
+        self.warning = text("")
+        self.warning.setPixmap(qta.icon("mdi6.alert-outline", color=IMPORT_ERROR).pixmap(19, 19))
+        status.addWidget(self.warning, 0, CENTER)
+        status.addWidget(self.busy, 0, CENTER)
+        status.addWidget(self.failure_text)
+        status.addWidget(self.retry_button, 0, CENTER)
+        self.retry_button.setStyleSheet(
+            self.retry_button.styleSheet() + f"QPushButton {{border-color:{EDGE}}} QPushButton:focus {{border-color:{FOCUS}}}"
+        )
+        self.failure.setGeometry(self.photo.rect())
+
+    def fit_failure(self, width):
+        self.failure.setGeometry(0, 0, width, width * 2 // 3)
+        message = self.failure_message
+        self.failure_text.setText(self.failure_text.fontMetrics().elidedText(message, Qt.TextElideMode.ElideMiddle, max(1, width - 24)))
+
     def display(self, data, thumbnail):
         previous = self.data
         if data == previous:
@@ -546,12 +600,26 @@ class Tile(QWidget):
         self.data = data
         if previous is None or data.thumbnail_key != previous.thumbnail_key or data.failed != previous.failed:
             self.photo.setIcon(QIcon() if data.failed else QIcon(thumbnail(self.index)))
-            self.photo.setText(tr("Failed") + " · " + data.name if data.failed else "")
+        if self.failure is not None:
+            self.failure.setVisible(data.failed)
+        if data.failed:
+            if self.failure is None:
+                self._failure_controls()
+            self.warning.setVisible(not data.retrying)
+            self.busy.setVisible(data.retrying)
+            self.retry_button.setVisible(not data.retrying)
+            status = tr("Retrying…") if data.retrying else tr("Retry failed") if data.retry_error else tr("Failed")
+            self.failure_message = status + " · " + data.name
+            self.failure_text.setToolTip(self.failure_message)
+            self.fit_failure(self.failure.width())
+            self.retry_button.setAccessibleName(tr("Retry") + " " + data.name)
+            self.photo.setAccessibleName(status + " · " + data.name)
         if previous and (data.status, data.note, data.failed) == (previous.status, previous.note, previous.failed):
             return
-        title = tr("Frame {number}", number=f"{self.index + 1:02}")
-        status = tr("Failed") if data.failed else {"": tr("Unreviewed"), "keep": tr("Kept"), "reject": tr("Rejected")}[data.status]
-        self.photo.setAccessibleName(title + " · " + status)
+        if not data.failed:
+            title = tr("Frame {number}", number=f"{self.index + 1:02}")
+            status = {"": tr("Unreviewed"), "keep": tr("Kept"), "reject": tr("Rejected")}[data.status]
+            self.photo.setAccessibleName(title + " · " + status)
         self.photo.setToolTip(data.name)
         self.photo.setProperty("tipLabel", data.name)
         self.photo.setProperty("tipAction", "")
@@ -592,9 +660,7 @@ class Tile(QWidget):
                 self.actions.append(note)
         if not data.profile:
             cap.addStretch()
-        if data.failed:
-            cap.addWidget(control("retry", partial(self.retried.emit, i), compact=True))
-        else:
+        if not data.failed:
             for target in DECISIONS[data.status]:
                 action, glyph = SYMBOLS[target]
                 btn = symbol(action, partial(self.marked.emit, target, i), glyph, True)
@@ -611,8 +677,8 @@ class Tile(QWidget):
             return
         self.selection = selecting, chosen
         self.photo.setStyleSheet(f"""
-            QPushButton{{padding:0;border:2px solid {PAPER if chosen else "transparent"};background:transparent}}
-            QPushButton:focus{{border-color:{FOCUS}}}
+            QPushButton#loupe{{padding:0;border:2px solid {PAPER if chosen else "transparent"};background:{PANEL if self.data.failed else "transparent"}}}
+            QPushButton#loupe:focus{{border-color:{FOCUS}}}
         """)
         self.tick.setText("✓" if chosen else "")
         self.tick.setStyleSheet(f"background:{PAPER if chosen else INK};color:{INK};border:1px solid {PAPER};border-radius:5px")
@@ -699,6 +765,8 @@ class SheetArea(QScrollArea):
             self.columns = columns
         for tile in self.tiles.values():
             tile.photo.setFixedHeight(tile_width * 2 // 3)
+            if tile.failure is not None:
+                tile.fit_failure(tile_width)
             tile.photo.setIconSize(QSize(tile_width - 6, tile_width * 2 // 3 - 6))
 
     def resizeEvent(self, event):
@@ -738,8 +806,10 @@ def sheet_controls(w):
         done.setStyleSheet(done.styleSheet() + f"QPushButton:!hover{{background:{PANEL}}} QPushButton:!focus{{border-color:{EDGE}}}")
         bar.addWidget(done)
     else:
-        for name, label in zip(FILTERS, (tr("All"), tr("Unreviewed"), tr("Keepers"), tr("Rejected")), strict=True):
+        for name, label in zip(FILTERS, (tr("All"), tr("Unreviewed"), tr("Keepers"), tr("Rejected"), tr("Failed")), strict=True):
             count = session.count(name)
+            if name == "Failed" and not count:
+                continue
             btn = control("filter", partial(w.filter_by, name), caption=f"{label}   {count}")
             btn.setToolTip(label)
             btn.setFixedHeight(34)
@@ -756,6 +826,15 @@ def sheet_controls(w):
             bar.addWidget(separator(True))
         if session.selectable():
             bar.addWidget(control("select", w.begin_selection))
+    for i in visible:
+        error = w.retry_errors.get((session.roll["key"], i))
+        if not error and state.filter == "Failed" and (session.roll["key"], i) not in w.retries:
+            error = tr("Could not read {name}. Check the file and retry.", name=session.frames[i]["asset"]["name"])
+        if error:
+            hint = text(error, f"color:{IMPORT_ERROR};padding:0 32px 12px")
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
+            break
     return group
 
 
@@ -781,7 +860,7 @@ def sheet(w):
         w.sheet_area = SheetArea(w, visible)
         w.content.addWidget(w.sheet_area, 1)
     else:
-        empty = {"Unreviewed": tr("Every frame has a mark."), "Keepers": tr("No keepers yet."), "Rejected": tr("No rejected frames.")}
+        empty = {"Unreviewed": tr("No unreviewed frames."), "Keepers": tr("No keepers yet."), "Rejected": tr("No rejected frames.")}
         w.content.addStretch(2)
         w.content.addWidget(text(empty[state.filter], f"font:36px 'Newsreader';color:{PAPER}"), 0, CENTER)
         w.content.addSpacing(18)

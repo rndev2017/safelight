@@ -5,7 +5,8 @@ from functools import partial
 from PyQt6.QtCore import QEvent, Qt, QTimer
 from PyQt6.QtWidgets import QAbstractButton, QSizePolicy, QStackedLayout, QVBoxLayout, QWidget
 
-from negpy.desktop.view.shortcut_registry import display_key, key_for
+from safelight_shortcuts import ShortcutBrowser
+from .details import PrintDetails
 from negpy.desktop.view.widgets.elided_label import ElidedLabel
 from negpy.kernel.system.i18n import tr
 from safelight_app import comparisons, crop
@@ -463,40 +464,36 @@ class Editor(QWidget):
             self.host.change(tr("Restore Proof"), self.baseline_settings)
 
     def details(self):
-        dialog = SafelightAlert(self.host, tr("Print Settings"))
-        dialog.paragraph(self.row["asset"]["name"] + f"   /   V{len(self.row['history']) - 1}")
-        dialog.paragraph(tr("Print Profile") + "    " + self.desk.profile_title)
-        settings = controls(self.row, self.saved)
-        for name, dial in self.desk.dials.items():
-            if self.bw and name in ("warmth", "tint", "cyan", "color_intensity"):
-                continue
-            dialog.paragraph(dial.title + "    " + signed(round(getattr(settings, name), 2)))
-        dialog.run()
+        dialog = PrintDetails(self.host, self.row, self.desk)
+        dialog.exec()
+        dialog.deleteLater()
 
     def shortcuts(self):
-        dialog = SafelightAlert(self.host, tr("Keyboard Shortcuts"))
-        for action, title in (
-            ("loupe", tr("Show Proof")),
-            ("prev", tr("Previous frame")),
-            ("next", tr("Next frame")),
-            ("left", tr("Rotate left")),
-            ("right", tr("Rotate right")),
-            ("flip", tr("Flip horizontal")),
-            ("vertical", tr("Flip vertical")),
-            ("escape", tr("Collapse Tools")),
-            ("print_tools", tr("Print")),
-            ("compare", tr("Color")),
-            ("split", tr("Finish")),
-            ("accept", tr("Enter Value")),
-            ("scale_min", tr("Minimum")),
-            ("scale_max", tr("Maximum")),
-        ):
-            if action != "compare" or not self.bw:
-                dialog.paragraph(display_key(key_for("safelight_" + action)) + "     " + title)
+        tools = [("print_tools", tr("Print"))]
+        if not self.bw:
+            tools.append(("compare", tr("Color")))
+        tools.extend([("split", tr("Finish")), ("escape", tr("Collapse Tools"))])
+        adjustments = [("accept", tr("Enter Value")), ("scale_min", tr("Minimum")), ("scale_max", tr("Maximum"))]
         if self.desk.group and not self.desk.position.folded:
-            for action, name in zip(SELECT_ROW, self.desk.names(self.desk.group)):
-                dialog.paragraph(display_key(key_for("safelight_" + action)) + "     " + self.desk.dials[name].caption)
-        dialog.run()
+            adjustments.extend((key, self.desk.dials[name].caption) for key, name in zip(SELECT_ROW, self.desk.names(self.desk.group)))
+        sections = [
+            (tr("Navigation"), "grid", [("prev", tr("Previous frame")), ("next", tr("Next frame")), ("loupe", tr("Show Proof"))]),
+            (
+                tr("Orientation"),
+                "flip",
+                [
+                    ("left", tr("Rotate left")),
+                    ("right", tr("Rotate right")),
+                    ("flip", tr("Flip horizontally")),
+                    ("vertical", tr("Flip vertically")),
+                ],
+            ),
+            (tr("Tools"), "more", tools),
+            (tr("Adjustments"), "info", adjustments),
+        ]
+        dialog = ShortcutBrowser(self.host, sections=sections)
+        dialog.exec()
+        dialog.deleteLater()
 
     def help(self):
         if self.table:

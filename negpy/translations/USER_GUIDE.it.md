@@ -17,8 +17,9 @@ Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elen
 *   **Rileva automaticamente i bordi dei fotogrammi** trova i bordi di ogni fotogramma. Disattivalo per tenere la scansione intera.
 *   **Prepara provini** avvia l’importazione. La scheda e il pannello contano le scansioni elaborate. Mostrano a parte quelle non riuscite.
 *   **Importazione** mostra i progressi mentre lavori su un altro rullino. Al termine fai clic su Importazione completata, poi su Apri rullino. Il fotogramma attuale resta aperto finché non cambi rullino.
-*   **Riprova** importa la stessa cartella con le stesse impostazioni dopo i rullini in coda. Per un singolo fotogramma ricrea il provino.
-*   **Chiudi…** nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
+*   **Riprova** importa la stessa cartella con le stesse impostazioni dopo i rullini in coda. Per un singolo fotogramma ricrea il provino. Puoi esaminare altri fotogrammi nel frattempo. Se il salvataggio fallisce, controlla lo spazio libero e riprova.
+*   **Errore** mostra le scansioni senza provino. Seleziona l’avviso sulla copertina del rullino. Da esaminare conta solo i fotogrammi con provino.
+*   **Chiudi…** sulla copertina nasconde il rullino. Scansioni, provini e modifiche restano sul disco.
 *   **Rullini chiusi** elenca i rullini nascosti. Scegli **Ripristina** per riportare un rullino in archivio.
 *   **Elimina rullino** rimuove definitivamente provini, segni, note e cronologia delle modifiche. Le scansioni originali e le foto esportate restano sul disco.
 *   **Vedi tutti i feedback…** nel menu Feedback mostra le segnalazioni e le istantanee annotate, a partire dalle più recenti.
@@ -33,7 +34,7 @@ Se Safelight non riesce a leggere un rullino, puoi aprire gli altri. Se l’elen
 *   **Rimuovi segno** sopra la foto riporta il fotogramma in Da esaminare. Per i fotogrammi scartati puoi aggiungere o modificare una nota.
 *   **Provino a contatto** filtra per decisione. Premi la barra spaziatrice per aprire il fotogramma. Sfoglia con le frecce. Cambia la decisione o cancella il segno con la gomma. **Nascondi segni** nasconde i tratti. Usa **Seleziona** per ruotare più fotogrammi insieme.
 *   **Rimuovi segni** riporta i fotogrammi selezionati in Da esaminare. Le note e le modifiche restano associate ai fotogrammi. Premi Z per ripristinare i segni. **Deseleziona tutto** conserva i segni.
-*   Apri **Scorciatoie da tastiera** con ?. Cerca per azione o per tasto. Premi Esc per cancellare la ricerca. Premi ancora Esc per chiudere la finestra.
+*   Apri **Scorciatoie da tastiera** durante la revisione e in camera oscura con ?. Cerca per azione o per tasto. Premi Esc per cancellare la ricerca. Premi ancora Esc per chiudere la finestra.
 *   **Modifica preferiti** apre i fotogrammi tenuti. La freccia sotto una miniatura apre un solo fotogramma.
 *   **Stampa provino a contatto…** nel menu a tre punti mostra le prove su carta scura. I segni sono facoltativi per il rullino intero. I preferiti mantengono i numeri e non mostrano segni. Scegli lo stesso formato in entrambe le finestre. Controlla le pagine prima di stampare o salvare il PDF.
 
@@ -62,6 +63,7 @@ Un punto indica una modifica in un’altra scheda. Dopo una regolazione estesa o
 *   **Mostra provino** mostra il provino diretto con il ritaglio e l’orientamento attuali. Premi la barra spaziatrice per passare dal provino alla stampa e viceversa.
 *   **Ripristina provino…** salva il provino diretto con il ritaglio attuale come nuova versione della stampa.
 *   **Confronta stampe** apre la cronologia. Usa le frecce o i menu per confrontare le versioni con le rispettive date. Attuale indica l’ultima stampa. Scegli V0 per vedere l’inquadratura originale. Seleziona la stampa e fai clic su Ripristina con il numero della versione. Le versioni successive restano disponibili. All’apertura è selezionato Annulla.
+*   **Impostazioni di stampa…** mostra il profilo e le regolazioni di ogni versione. Usa le frecce o il menu per vedere un’altra versione senza modificare la stampa.
 *   **Esporta…** salva un JPEG a piena risoluzione.
 
 ### Ritagliare un fotogramma

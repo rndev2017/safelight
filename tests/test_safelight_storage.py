@@ -67,8 +67,9 @@ def test_partial_import_and_retry_preserve_frame_numbers(safelight, safelight_wi
     assert window.session.state.index == 1
     window.sheet()
     unreadable.clear()
-    monkeypatch.setattr(window, "work", lambda text, task, done: done(task(None)))
     window.retry(0)
+    assert window.retry_worker.wait(10000)
+    safelight.QApplication.processEvents()
     saved["cursor"] = 1
     del frames[0]["error"]
     frames[0]["proof_sha256"] = sha256((directory / "0.jpg").read_bytes()).hexdigest()
