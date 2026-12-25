@@ -123,7 +123,7 @@ class SafelightDialog(QDialog):
         else:
             self.setFixedHeight(self.sizeHint().height())
 
-    def footer(self, verb, *, cancel=True, safe_cancel=False, destructive=False, hint=None, secondary=None, cancel_tip=None):
+    def footer(self, verb, *, cancel=True, safe_cancel=False, destructive=False, hint=None, secondary=None, cancel_tip=None, quiet=False):
         layout = QVBoxLayout()
         layout.setContentsMargins(self.INSET, 0, self.INSET, 22)
         layout.setSpacing(16)
@@ -156,6 +156,8 @@ class SafelightDialog(QDialog):
                 QPushButton:hover {{background:rgba(255,104,104,26)}}
                 QPushButton:focus {{border:2px solid {THEME.error_text}}}
             """)
+        elif quiet:
+            action = quiet_button(verb, verb)
         else:
             action = paper_button(verb, verb, height=38)
             action.setObjectName("done")

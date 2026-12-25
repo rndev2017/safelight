@@ -69,7 +69,7 @@ def test_summary_tracks_saved_changes_visibility_and_external_replacement(store,
     from safelight_app.storage import RollStoreError
 
     (first,) = store.summaries().loaded
-    assert first.total == 8 and first.kept == 3 and first.unreviewed == 3
+    assert first.total == 8 and first.kept == 3 and first.unreviewed == 2 and first.failed == 1
     assert first.cover == 0 and first.orientation.quarter_turns == 0
     roll = store.load(first.key)
     roll["frames"][0]["history"][-1]["settings"]["q"] = 1
@@ -77,7 +77,7 @@ def test_summary_tracks_saved_changes_visibility_and_external_replacement(store,
     store.save(roll)
     store.set_unloaded(first.key, True)
     (current,) = store.summaries().unloaded
-    assert current.kept == 2 and current.unreviewed == 4
+    assert current.kept == 2 and current.unreviewed == 3 and current.failed == 1
     assert current.orientation.quarter_turns == 1
     assert not hasattr(current, "frames")
     roll_file.write_text(json.dumps(dict(roll, title="Renamed")))

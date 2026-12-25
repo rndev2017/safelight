@@ -128,7 +128,7 @@ def test_bad_index_disables_unload_and_keeps_the_roll_openable(safelight_window,
         safelight_window.archive()
     assert "unloaded.json" in warning.call_args.args[2]
     buttons = safelight_window.page.findChildren(QPushButton)
-    unload = next(b for b in buttons if b.text() == safelight.tr("Unload…"))
+    unload = next(b for b in buttons if b.objectName() == "unload")
     assert not unload.isEnabled()
     assert not any(b.objectName() == "unloaded" for b in buttons)
     next(b for b in buttons if b.objectName() == "tile").click()
@@ -202,7 +202,6 @@ def test_retry_keeps_the_error_until_both_files_are_saved(safelight_window, safe
     window.sheet()
     data = (roll_file.parent / "0.jpg").read_bytes()
     monkeypatch.setattr(safelight, "develop", lambda *args: data)
-    monkeypatch.setattr(window, "work", lambda text, task, done: done(task(None)))
     replace = Path.replace
 
     def fail_manifest(path, target):
@@ -212,11 +211,15 @@ def test_retry_keeps_the_error_until_both_files_are_saved(safelight_window, safe
 
     with patch.object(Path, "replace", fail_manifest), patch.object(safelight.QMessageBox, "warning") as warning:
         window.retry(2)
-    warning.assert_called_once()
-    assert "03.tif" in warning.call_args.args[2]
+        assert window.retry_worker.wait(10000)
+        safelight.QApplication.processEvents()
+    warning.assert_not_called()
+    assert "03.tif" in window.sheet_area.tiles[2].data.retry_error
     assert (roll_file.parent / "2.jpg").read_bytes() == data
     assert window.session.roll == json.loads(before) and roll_file.read_bytes() == before
     assert 2 not in window.session.selectable()
     window.retry(2)
+    assert window.retry_worker.wait(10000)
+    safelight.QApplication.processEvents()
     assert window.session.roll == json.loads(roll_file.read_bytes())
     assert "error" not in window.session.frames[2] and 2 in window.session.selectable()

@@ -13,8 +13,9 @@ Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterh
 *   **Bildränder automatisch erkennen** findet die Ränder jedes Bildes. Schalte die Option für den ganzen Scan aus.
 *   **Proben erstellen** startet den Import. Karte und Fortschrittsanzeige zählen bearbeitete Scans. Fehlgeschlagene Scans erscheinen getrennt.
 *   **Import** zeigt den Fortschritt, während du an einer anderen Rolle arbeitest. Klicke nach dem Import auf „Import abgeschlossen“ und dann auf „Rolle öffnen“. Das aktuelle Bild bleibt bis zum Wechsel geöffnet.
-*   **Erneut versuchen** importiert den Ordner nach den wartenden Rollen mit denselben Einstellungen. Bei einem einzelnen Bild erstellt es die Probe erneut.
-*   **Entladen…** blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
+*   **Erneut versuchen** importiert den Ordner nach den wartenden Rollen mit denselben Einstellungen. Bei einem einzelnen Bild erstellt es die Probe erneut. Sichte dabei weitere Bilder. Prüfe bei einem Speicherfehler den freien Speicherplatz und versuche es erneut.
+*   **Fehlgeschlagen** zeigt Scans ohne Probe. Wähle die Warnung auf dem Titelbild der Rolle. Ungesichtet zählt nur Bilder mit Probe.
+*   **Entladen…** auf dem Titelbild blendet die Rolle aus. Scans, Proben und Bearbeitungen bleiben auf der Festplatte.
 *   **Entladene Rollen** zeigt ausgeblendete Rollen. **Wiederherstellen** holt die Rolle ins Archiv zurück.
 *   **Rolle löschen** entfernt Proben, Markierungen, Notizen und Bearbeitungsverlauf endgültig. Originalscans und Exporte bleiben auf der Festplatte.
 *   **Gesamtes Feedback anzeigen…** im Menü Feedback zeigt Berichte und markierte Bildschirmfotos, die neuesten zuerst.
@@ -29,7 +30,7 @@ Wenn Safelight eine Rolle nicht lesen kann, kannst du die anderen Rollen weiterh
 *   **Markierung entfernen** über dem Foto setzt das Bild auf Ungesichtet. Bei verworfenen Bildern kannst du eine Notiz hinzufügen oder bearbeiten.
 *   **Kontaktbogen** filtert nach Entscheidung. Öffne ein Bild mit der Leertaste. Blättere mit den Pfeiltasten. Ändere die Entscheidung oder entferne die Markierung mit dem Radierer. **Markierungen ausblenden** verbirgt die Striche. Mit **Auswählen** drehst du mehrere Bilder zusammen.
 *   **Markierungen entfernen** setzt die ausgewählten Bilder auf Ungesichtet. Notizen und Änderungen bleiben erhalten. Z stellt die Markierungen wieder her. **Auswahl aufheben** behält die Markierungen bei.
-*   Öffne **Tastenkürzel** mit ?. Suche nach einer Aktion oder Taste. Esc leert die Suche. Drücke erneut Esc, um das Fenster zu schließen.
+*   Öffne **Tastenkürzel** bei der Sichtung und in der Dunkelkammer mit ?. Suche nach einer Aktion oder Taste. Esc leert die Suche. Drücke erneut Esc, um das Fenster zu schließen.
 *   **Favoriten bearbeiten** öffnet die behaltenen Bilder. Der Pfeil unter einem Bild öffnet es einzeln.
 *   **Kontaktbogen drucken…** im Dreipunktmenü zeigt die Proben auf dunklem Papier. Bei allen Bildern sind Fettstiftmarkierungen optional. Favoriten behalten ihre Nummern und bleiben unmarkiert. Wähle in beiden Dialogen dasselbe Papierformat. Prüfe jede Seite vor dem Drucken oder Speichern als PDF.
 
@@ -58,6 +59,7 @@ Ein Punkt zeigt eine Änderung auf einem anderen Reiter an. Nach einer erweitert
 *   **Probeabzug zeigen** zeigt den direkten Probeabzug mit dem aktuellen Zuschnitt und der aktuellen Ausrichtung. Wechsle mit der Leertaste zwischen Probeabzug und Abzug.
 *   **Probeabzug wiederherstellen…** speichert den direkten Probeabzug mit dem aktuellen Zuschnitt als neue Version des Abzugs.
 *   **Abzüge vergleichen** öffnet den Verlauf. Vergleiche die datierten Versionen mit den Pfeilen oder Menüs. „Aktuell“ kennzeichnet den neuesten Abzug. Wähle V0 für den ursprünglichen Bildausschnitt. Wähle den Abzug und klicke auf Wiederherstellen mit der Versionsnummer. Die Kopie erhält alle späteren Versionen. Anfangs liegt der Fokus auf Abbrechen.
+*   **Abzugseinstellungen…** zeigt Profil und Einstellungen jeder Version. Wechsle mit den Pfeilen oder dem Menü zwischen den Versionen. Der Abzug bleibt unverändert.
 *   **Exportieren…** speichert ein JPEG in voller Größe.
 
 ### Ein Bild zuschneiden

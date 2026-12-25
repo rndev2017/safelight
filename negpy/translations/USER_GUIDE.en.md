@@ -18,8 +18,9 @@ If the list of unloaded rolls is unreadable, Safelight shows all readable rolls 
 *   **Detect frame edges automatically** finds the borders of each frame. Turn it off to keep the full scan.
 *   **Prepare Proofs** starts the import. The archive shows the first proof. The card and progress panel count processed scans. They show failed scans separately.
 *   **Importing** shows progress while you work on another roll. When the import finishes, click Import complete, then Open Roll. Your current frame stays open until you switch rolls.
-*   **Retry** on a failed roll imports the same folder with the same settings after queued rolls finish. On a failed frame, it makes a new proof. If the save fails, check the available disk space and try again.
-*   **Unload…** hides the roll. Scans, proofs and edits stay on disk.
+*   **Retry** on a failed roll imports the same folder with the same settings after queued rolls finish. On a failed frame, it makes a new proof while you review other frames. If the save fails, check the available disk space and try again.
+*   **Failed** shows scans without a proof. Select the warning on the roll cover to open this filter. Unreviewed counts only frames with proofs.
+*   **Unload…** on the cover hides the roll. Scans, proofs and edits stay on disk.
 *   **Unloaded Rolls** lists hidden rolls. Choose **Restore** to return a roll to the archive.
 *   **Delete Roll** permanently removes the unloaded roll’s proofs, marks, notes and edit history. Original scans and exports stay on disk.
 *   **View All Feedback…** in the Feedback menu shows your reports and marked screenshots, newest first.
@@ -34,7 +35,7 @@ If the list of unloaded rolls is unreadable, Safelight shows all readable rolls 
 *   **Clear Mark** above the photo returns a frame to Unreviewed. On rejected frames, choose **Add Note…** or **Edit Note…**.
 *   **Contact Sheet** filters the roll by decision. Open a frame with Space. Use the arrows to browse. Change the decision or clear the mark with the eraser. **Hide Marks** hides the pencil strokes. Use **Select** to turn several frames together.
 *   **Clear Marks** returns selected frames to Unreviewed. Notes and edits stay with each frame. Press Z to restore the group. **Deselect All** keeps the marks.
-*   **Keyboard Shortcuts** opens with ?. Search by action or key. Press Esc to clear a search, then Esc again to close the window.
+*   **Keyboard Shortcuts** opens with ? in review and the Darkroom. Search by action or key. Press Esc to clear a search, then Esc again to close the window.
 *   **Edit Keepers** opens the kept frames. To edit one frame, use the arrow below its thumbnail.
 *   **Print Sheet…** in the three-dot menu shows the proofs on dark paper. **All** offers optional grease marks. **Keepers** prints clean and keeps the frame numbers. Choose the same paper size in both dialogs. Check each page before printing or saving a PDF.
 
@@ -63,6 +64,7 @@ A dot marks a change on another tab. Earlier versions of Safelight cannot open a
 *   **Pick Better** compares three prints. Select a print, then click Continue. Skip keeps the current print for this round. Retry reloads the previews. Apply saves all changes as one version. Cancel discards all choices.
 *   **Show Proof** displays the Straight Proof with the current crop and orientation. Press Space to switch between the proof and your print.
 *   **Restore Proof…** saves the Straight Proof with the current crop as a new print version.
+*   **Print Settings…** shows the saved profile and adjustments for each version. Use the arrows or menu to inspect another version without changing the print.
 *   **Compare Prints** opens the version history. Use the arrows or menus to compare dated versions. Current marks the latest print. Choose V0 to see the original framing. Select the print, then click Restore with its version number. This adds a copy and keeps all later versions. Cancel has focus when the window opens.
 *   **Export…** saves a full-size JPEG.
 

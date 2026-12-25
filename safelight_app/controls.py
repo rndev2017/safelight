@@ -8,6 +8,7 @@ from negpy.desktop.view.shortcut_registry import SAFELIGHT_ACTIONS, display_key,
 from negpy.desktop.view.styles import templates
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.elided_label import ElidedLabel
+from negpy.desktop.view.widgets.step_combo import StepCombo
 from negpy.kernel.system.i18n import tr
 from safelight_view import ART, INK, PAPER, RULE, SECONDARY
 
@@ -22,6 +23,20 @@ ACTION_HINTS = {
     "undo": tr("Undo decision"),
     "all": tr("Select all visible frames"),
 }
+
+
+class VersionCombo(StepCombo):
+    def _step_target(self, step: int) -> int:
+        target = self.currentIndex() + step
+        return target if 0 <= target < self.count() else -1
+
+
+def version_selector(history):
+    labels = [f"V{j}   {v['name']}" for j, v in enumerate(history)]
+    box = VersionCombo.of(labels, tr("Choose a saved print."))
+    box.setFixedHeight(38)
+    box.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+    return box
 
 
 class RollTitle(ElidedLabel):

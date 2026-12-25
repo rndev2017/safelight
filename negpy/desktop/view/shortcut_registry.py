@@ -130,6 +130,7 @@ SAFELIGHT_ACTIONS = {
     "safelight_rolls": ShortcutEntry("", tr("All rolls"), "Safelight", "safelight"),
     "safelight_more": ShortcutEntry("", tr("More options"), "Safelight", "safelight"),
     "safelight_reset": ShortcutEntry("", tr("Deselect All"), "Safelight", "safelight"),
+    "safelight_failed_scans": ShortcutEntry("", tr("Show failed scans on the contact sheet."), "Safelight", "safelight"),
     "safelight_retry_import": ShortcutEntry("", tr("Retry this import with the same settings."), "Safelight", "safelight"),
     "safelight_retry": ShortcutEntry("", tr("Retry"), "Safelight", "safelight"),
     "safelight_up": ShortcutEntry("Up", tr("Previous row"), "Safelight", "safelight"),

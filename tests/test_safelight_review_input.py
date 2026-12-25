@@ -123,11 +123,11 @@ def test_sheet_selection_routes_space_and_click_to_the_same_rotation(window, sav
     qapp.processEvents()
     QTest.mouseClick(window.sheet_area.tiles[5].photo, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    for i in (2, 6):
-        photo = window.sheet_area.tiles[i].photo
-        photo.setFocus()
-        QTest.keyClick(photo, Qt.Key.Key_Space)
-        qapp.processEvents()
+    assert 2 not in window.sheet_area.tiles
+    photo = window.sheet_area.tiles[6].photo
+    photo.setFocus()
+    QTest.keyClick(photo, Qt.Key.Key_Space)
+    qapp.processEvents()
     assert window.session.state.selected == {5, 6}
     assert window.mode == "Contact sheet"
     save_roll.assert_not_called()

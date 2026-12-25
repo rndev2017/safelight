@@ -190,9 +190,9 @@ def test_filter_uses_original_indices_and_falls_back_to_last_remaining_frame(rev
     assert (review.session.visible(), review.session.state.index) == ([0, 3, 7], 3)
 
 
-def test_loupe_returns_to_sheet_when_only_a_failed_proof_matches(review):
+def test_failed_scan_stays_out_of_unreviewed_through_loupe_and_undo(review):
     review.filter_by("Unreviewed")
-    assert review.session.visible() == [2, 5, 6]
+    assert review.session.visible() == [5, 6]
     review.open_frame(2)
     assert review.mode == "Contact sheet"
     review.open_frame(5)
@@ -200,10 +200,10 @@ def test_loupe_returns_to_sheet_when_only_a_failed_proof_matches(review):
     review.decide("keep")
     assert (review.mode, review.session.state.index) == ("Loupe", 6)
     review.decide("reject")
-    assert (review.mode, review.session.visible()) == ("Contact sheet", [2])
+    assert (review.mode, review.session.visible()) == ("Contact sheet", [])
     assert not review.session.selectable()
     review.revert()
-    assert (review.session.state.filter, review.session.visible(), review.session.state.index) == ("Unreviewed", [2, 6], 6)
+    assert (review.session.state.filter, review.session.visible(), review.session.state.index) == ("Unreviewed", [6], 6)
 
 
 def test_repeated_marks_failed_proofs_and_selection_block_decisions(review, roll_file, save_roll):

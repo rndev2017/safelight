@@ -480,10 +480,10 @@ with TemporaryDirectory() as temp:
         dialog.findChild(QPushButton, "done").click()
 
     QTimer.singleShot(0, lambda: QTest.keyClick(app.activeModalWidget(), Qt.Key.Key_Return))
-    next(b for b in w.page.findChildren(QPushButton) if b.text() == "Unload…").click()
+    next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "unload").click()
     assert w.page.findChild(QPushButton, "tile") and saved == roll_files()
     QTimer.singleShot(0, confirm_unload)
-    next(b for b in w.page.findChildren(QPushButton) if b.text() == "Unload…").click()
+    next(b for b in w.page.findChildren(QPushButton) if b.objectName() == "unload").click()
     wait()
     assert not any(b.objectName() == "tile" for b in w.page.findChildren(QPushButton))
     assert json.loads((Path(temp) / "unloaded.json").read_text()) == [key]

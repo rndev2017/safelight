@@ -42,6 +42,7 @@ class RollSummary:
     orientation: Orientation
     revision: FileRevision
     cover_digest: str | None = None
+    failed: int = 0
 
     @property
     def cover_settings(self) -> dict:
@@ -59,12 +60,13 @@ class RollSummary:
             roll["film"],
             roll.get("date", ""),
             len(frames),
-            sum(f["status"] == "keep" for f in frames),
-            sum(not f["status"] for f in frames),
+            sum(f["status"] == "keep" and "error" not in f for f in frames),
+            sum(not f["status"] and "error" not in f for f in frames),
             cover,
             saved_orientation(settings) if settings is not None else Orientation(),
             revision,
             crop_proof_digest(settings) if settings is not None else None,
+            failed=sum("error" in f for f in frames),
         )
 
 

@@ -6,7 +6,7 @@ from typing import Literal
 
 from .roll import FrameData, RollData, Status, with_frame_updates
 
-FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject"}
+FILTERS = {"All": None, "Unreviewed": "", "Keepers": "keep", "Rejected": "reject", "Failed": None}
 DECISIONS = {"": ("reject", "keep"), "keep": ("reject", ""), "reject": ("keep", "")}
 
 
@@ -28,9 +28,13 @@ class ReviewState:
 
 
 def _indices(roll: RollData, title: str, *, readable: bool = False) -> list[int]:
+    if title == "Failed":
+        return [] if readable else [i for i, row in enumerate(roll["frames"]) if "error" in row]
     status = FILTERS[title]
     return [
-        i for i, row in enumerate(roll["frames"]) if (status is None or row["status"] == status) and (not readable or "error" not in row)
+        i
+        for i, row in enumerate(roll["frames"])
+        if (status is None or row["status"] == status) and ("error" not in row or (title == "All" and not readable))
     ]
 
 
@@ -57,11 +61,14 @@ def _guided(roll: RollData, state: ReviewState) -> ReviewState:
 class ReviewSession:
     """Publish the roll and review state together after a successful save."""
 
-    def __init__(self, roll: RollData, save_roll: Callable[[RollData], None]):
+    def __init__(self, roll: RollData, save_roll: Callable[[RollData], None], *, failed_only=False):
         self._save = save_roll
         self.roll = roll
         self.state = ReviewState(roll["cursor"])
-        self.resume()
+        if failed_only and self.count("Failed"):
+            self.filter_by("Failed")
+        else:
+            self.resume()
 
     def _commit(self, state: ReviewState, candidate: RollData | None = None) -> bool:
         roll = self.roll if candidate is None else candidate
@@ -89,7 +96,12 @@ class ReviewSession:
             raise ValueError("Cannot change rolls or reorder frames during review")
         if candidate == self.roll:
             return False
-        return self._commit(self.state, candidate)
+        state = self.state
+        if state.surface == "Contact sheet" and state.filter == "Failed":
+            if not _indices(candidate, "Failed"):
+                state = replace(state, filter="All")
+            state = _sheet(candidate, state)
+        return self._commit(state, candidate)
 
     @property
     def frames(self) -> list[FrameData]:

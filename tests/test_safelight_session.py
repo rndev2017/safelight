@@ -121,7 +121,7 @@ def test_no_writes_for_view_changes_ignored_decisions_or_unchanged_notes(session
     session.show_sheet()
     session.filter_by("Unreviewed")
     session.decide("keep", 2)
-    assert session.count("Unreviewed") == 3 and session.pending() == [5, 6]
+    assert session.count("Unreviewed") == 2 and session.count("Failed") == 1 and session.pending() == [5, 6]
     assert session.keepers() == [0, 3, 7]
     assert not session.state.undo
     save.assert_not_called()
